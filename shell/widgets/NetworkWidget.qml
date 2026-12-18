@@ -11,7 +11,6 @@ WidgetBase {
     // the Bluetooth widget; the network's name is the detail of a large cell.
     label: ""
     detail: NetworkService.summary
-    maxLabelWidth: 160
     name: "Network"
     // An item may ask for bars (`options.glyph: "bars"`): four rising
     // bars in the accent, lit by signal strength, the rest in the muted ink.
@@ -22,8 +21,9 @@ WidgetBase {
     readonly property int litBars: NetworkService.signalBars(barCount)
     // A wired connection is drawn: a screen on its stand, as Windows shows one (the font's
     // RJ45 jack and computer read as strangers).
+    // Before the bars: a cable has no signal to show.
     readonly property bool wired: NetworkService.wiredConnected && !NetworkService.current
-    glyph: bars ? barsGlyph : wired ? wiredGlyph : inGroup || inNotch || iconOnly || !NetworkService.wifiAvailable ? null : wifiSwitched
+    glyph: wired ? wiredGlyph : bars ? barsGlyph : inGroup || iconOnly || !NetworkService.wifiAvailable ? null : wifiSwitched
 
     Component {
         id: wifiSwitched

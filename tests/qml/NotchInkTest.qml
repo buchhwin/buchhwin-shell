@@ -8,9 +8,9 @@ import "../../services/appearance/ContrastLogic.js" as C
 
 // What a widget is handed on the notch: the glyph's neutral ink, which a
 // state colour still overrides; the notch's own accent and dim ink, readable
-// on black; and the room of a cell, which a label ends in "…" inside rather
-// than running past. No window here, so the layout is never polished: the
-// bounds are read where the label takes them, not off the laid-out widths.
+// on black; and the cap a long label ends in "…" at rather than running on.
+// No window here, so the layout is never polished: the bound is read where the
+// label takes it, not off the laid-out widths.
 ShellRoot {
     id: root
     readonly property string longText: "A window title far too long for any cell of the notch's overview"
@@ -23,18 +23,8 @@ ShellRoot {
             property bool warning: false
             iconColor: warning ? "#ff0000" : glyphInk
         }
-        WidgetBase { id: bounded; icon: "x"; label: root.longText; availableWidth: 150 }
         WidgetBase { id: wide; icon: "x"; label: root.longText }
-        WidgetBase {
-            id: large
-            sizeClass: "large"
-            icon: "x"
-            label: root.longText
-            detail: root.longText
-            availableWidth: 300
-        }
-        WidgetBase { id: roomy; sizeClass: "large"; icon: "x"; label: "42%"; detail: "2 h left"; availableWidth: 400 }
-        WidgetBase { id: stacked; vertical: true; icon: "x"; label: "42%"; availableWidth: 30 }
+        WidgetBase { id: large; sizeClass: "large"; icon: "x"; label: root.longText; detail: root.longText }
         WidgetBase { id: dark; icon: "x"; label: "<img src=\"http://127.0.0.1:9/x.png\"> - Brave" }
     }
 
@@ -94,33 +84,13 @@ ShellRoot {
         const before = C.toHex({ r: muted.a * 0.4, g: muted.a * 0.4, b: muted.a * 0.4 })
         T.ok(C.contrast(before, black) < 2, "where the dimmed muted ink did not (" + before + ")")
 
-        // ---- the room of a cell ----------------------------------------
+        // ---- the cap of a long label -----------------------------------
         const wideLabel = labelOf(wide)
-        T.eq(wide.labelRoom, Infinity, "no room granted: nothing but the cap")
-        T.eq(wideLabel.Layout.maximumWidth, 220, "the 220-px cap as before")
-
-        const boundedLabel = labelOf(bounded)
-        T.ok(boundedLabel !== undefined && boundedLabel.elide === Text.ElideRight, "the label elides")
-        T.ok(boundedLabel.Layout.maximumWidth < 150, "a granted room bounds the label below the cap")
-        T.near(boundedLabel.Layout.maximumWidth + bounded.fixedWidth, 150,
-               "the glyph and the label fill the room, no more", 0.5)
-        bounded.availableWidth = -1
-        T.eq(boundedLabel.Layout.maximumWidth, 220, "and letting go of it brings the cap back")
-
-        // Label and detail both too long: the detail keeps a third.
-        const largeLabel = labelOf(large)
+        T.ok(wideLabel !== undefined && wideLabel.elide === Text.ElideRight, "the label elides")
+        T.eq(wideLabel.Layout.maximumWidth, 220, "at the 220-px cap")
         const largeDetail = detailOf(large)
         T.ok(largeDetail !== undefined && largeDetail.elide === Text.ElideRight, "the detail elides too")
-        T.near(largeDetail.Layout.maximumWidth, large.spareWidth / 3, "a long detail keeps a third of the room", 0.5)
-        T.near(largeLabel.Layout.maximumWidth + largeDetail.Layout.maximumWidth, large.spareWidth,
-               "and the label the rest", 0.5)
-        T.ok(large.fixedWidth + large.spareWidth + large.columnSpacing <= 300.5, "together inside the room")
-
-        // Both short: neither is touched.
-        T.ok(labelOf(roomy).Layout.maximumWidth >= labelOf(roomy).implicitWidth, "a short label keeps its length")
-        T.ok(detailOf(roomy).Layout.maximumWidth >= detailOf(roomy).implicitWidth, "and so does a short detail")
-
-        T.eq(stacked.labelRoom, 30, "stacked, each line has the whole width")
+        T.eq([labelOf(large).Layout.maximumWidth, largeDetail.Layout.maximumWidth], [220, 220], "at the same cap")
 
         T.finish("NotchInkTest")
     }

@@ -13,7 +13,7 @@ WidgetBase {
     name: "Bluetooth"
     // What is actually connected, which the switch has no room for.
     detail: BluetoothService.connected.length ? BluetoothService.connected.map(d => d.name).join(", ") : ""
-    glyph: inGroup || inNotch || iconOnly || !BluetoothService.available ? null : switched
+    glyph: inGroup || iconOnly || !BluetoothService.available ? null : switched
 
     Component {
         id: switched

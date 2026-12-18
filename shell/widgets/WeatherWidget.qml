@@ -7,10 +7,8 @@ import qs.services
 // small: icon and temperature. medium: plus condition and today's range.
 // icon (pill bar): condition icon only.
 // Hidden until a forecast exists (no location, disabled, first load).
-// On a bar that runs down the screen this stacks: the glyph above the temperature.
-GridLayout {
+RowLayout {
     id: root
-    property bool vertical: false
     property var instance: null
     property real scaleFactor: 1
     property string sizeClass: "small"
@@ -27,17 +25,12 @@ GridLayout {
     readonly property var current: WeatherService.current
     property bool hasData: current !== null
     readonly property bool detailed: sizeClass !== "small" && !inGroup
-    // The condition line ends in "…" rather than running past the edge of a narrow cell.
-    // Capped like WidgetBase's labels, and by the room a surface that sizes its cells
-    // grants (`availableWidth`, below zero none) less the glyph beside it.
+    // The condition line ends in "…" rather than running past the edge of a narrow cell,
+    // capped like WidgetBase's labels.
     property int maxLabelWidth: 220
-    property real availableWidth: -1
-    readonly property real detailRoom: availableWidth < 0 ? Infinity
-        : Math.max(0, availableWidth - (vertical ? 0 : weatherGlyph.implicitWidth + columnSpacing))
 
-    columns: vertical ? 1 : 1000
-    columnSpacing: Metrics.spaceSm * scaleFactor
-    rowSpacing: Metrics.spaceSm * scaleFactor
+    // WidgetBase's gap between the glyph and the value, so the strip's readouts sit alike.
+    spacing: Metrics.spaceXs * scaleFactor
 
     Component.onCompleted: WeatherService.track()
     Component.onDestruction: WeatherService.untrack()
@@ -63,7 +56,7 @@ GridLayout {
         }
         Text {
             visible: root.detailed && root.current !== null
-            Layout.maximumWidth: Math.min(root.maxLabelWidth * root.scaleFactor, root.detailRoom)
+            Layout.maximumWidth: root.maxLabelWidth * root.scaleFactor
             elide: Text.ElideRight
             text: root.current ? root.current.label + " · " + WeatherService.formatTemperature(root.current.max)
                 + " / " + WeatherService.formatTemperature(root.current.min) : ""

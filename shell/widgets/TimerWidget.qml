@@ -16,8 +16,6 @@ Item {
     property bool hovered: false
     property string alignment: "right"
     property bool inGroup: false
-    // A bar down the screen stacks the glyph above the time (WidgetBase).
-    property bool vertical: false
     // The surface's inks, handed on: the notch's overview is black in both
     // themes and gives its own.
     property color textColor: Colors.text
@@ -25,7 +23,6 @@ Item {
     property color glyphInk: textColor
     property color trackColor: Colors.track
     property bool onDark: false
-    property real availableWidth: -1
     readonly property bool hasData: TimerService.running
 
     implicitWidth: content.implicitWidth
@@ -37,13 +34,11 @@ Item {
         scaleFactor: root.scaleFactor
         sizeClass: root.sizeClass
         inGroup: root.inGroup
-        vertical: root.vertical
         textColor: root.textColor
         mutedTextColor: root.mutedTextColor
         glyphInk: root.glyphInk
         trackColor: root.trackColor
         onDark: root.onDark
-        availableWidth: root.availableWidth
         // On hover the stop it will do, in the text's ink: the muted one
         // read as a disabled glyph rather than as the click's action.
         icon: stopMouse.containsMouse ? Icons.stop : "󰔛"

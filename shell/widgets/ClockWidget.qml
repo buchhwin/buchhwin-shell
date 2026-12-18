@@ -17,11 +17,6 @@ Item {
     property bool hovered: false
     property string alignment: "right"
     property bool inGroup: false
-    // The surface runs down the screen (a bar on the left or right edge).
-    // "18:52" is wider than such a strip, so the hours go above the minutes -
-    // which needs neither a rotation nor a wider bar.
-    property bool vertical: false
-    readonly property bool stacked: vertical && inGroup
     // The surface decides the ink: the notch is black in both themes, so a
     // widget placed there is handed its colours instead of the theme's.
     property color textColor: Colors.text
@@ -124,21 +119,15 @@ Item {
         }
     }
 
-    // A DigitText, not a Text: tabular figures, a stacked two-line time too.
+    // A DigitText, not a Text: tabular figures.
     DigitText {
         id: time
         // Centred clocks shift right by half the indicator width so time and
         // hints are centred together.
         x: root.alignment === "center" ? root.indicatorWidth / 2 : 0
         width: root.alignment === "left" ? root.width - root.indicatorWidth : root.width
-        horizontalAlignment: root.stacked ? Text.AlignHCenter : root.textAlign
-        // No colon when it is two lines: the break is the separator, and a
-        // colon hanging at the end of the hours reads as a missing number.
-        // `lineHeight` pulls the pair together so it reads as one time.
-        lineHeight: root.stacked ? 0.92 : 1
-        text: root.stacked
-            ? TimeFormat.hour(WallClock.minute, SettingsService.twelveHourClock) + "\n" + TimeFormat.minute(WallClock.minute)
-            : root.inGroup ? TimeFormat.time(WallClock.minute, SettingsService.twelveHourClock, ":")
+        horizontalAlignment: root.textAlign
+        text: root.inGroup ? TimeFormat.time(WallClock.minute, SettingsService.twelveHourClock, ":")
             : TimeFormat.time(WallClock.minute, SettingsService.twelveHourClock, " : ")
         color: root.textColor
         pixelSize: root.timeSize

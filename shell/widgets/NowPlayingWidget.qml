@@ -9,10 +9,8 @@ import qs.shell.components
 // icon (Compact)      cover only, the title slides in on hover
 // small (Title)       cover and "title – artist"
 // expanded (Expanded) cover, title and artist on two lines, previous, play/pause and next
-// On a bar that runs down the screen this stacks: the cover above the title.
-GridLayout {
+RowLayout {
     id: root
-    property bool vertical: false
     property var instance: null
     property real scaleFactor: 1
     property string sizeClass: "small"
@@ -27,9 +25,9 @@ GridLayout {
     readonly property bool expanded: sizeClass === "expanded"
     readonly property bool compactCover: (inGroup || sizeClass === "icon" || expanded) && MprisService.artUrl.length > 0
     readonly property bool showTitle: sizeClass !== "icon" || (inGroup && hovered)
-    columns: vertical ? 1 : 1000
-    columnSpacing: Metrics.spaceSm * scaleFactor
-    rowSpacing: Metrics.spaceSm * scaleFactor
+    // WidgetBase's gap between a glyph and its value, so the strip's readouts sit alike; a
+    // cover beside the title keeps a little more.
+    spacing: (compactCover || sizeClass === "medium" && !inGroup ? Metrics.spaceSm : Metrics.spaceXs) * scaleFactor
 
     RoundedImage {
         visible: root.sizeClass === "medium" && !root.inGroup
@@ -106,22 +104,21 @@ GridLayout {
         MouseArea { anchors.fill: parent; anchors.margins: -Metrics.spaceXs; cursorShape: Qt.PointingHandCursor; onClicked: MprisService.togglePlaying() }
     }
 
-    // Controls of the expanded pill.
+    // Controls of the expanded pill. The same three while it is expanded: the play glyph
+    // changes on its own button rather than the three being built again.
     Repeater {
-        model: root.expanded ? [
-            { icon: Icons.previous, action: "previous" },
-            { icon: MprisService.playing ? Icons.pause : Icons.play, action: "toggle" },
-            { icon: Icons.next, action: "next" }
-        ] : []
+        model: root.expanded ? ["previous", "toggle", "next"] : []
         Text {
-            required property var modelData
-            text: modelData.icon
+            required property string modelData
+            readonly property string action: modelData
+            text: action === "previous" ? Icons.previous : action === "next" ? Icons.next
+                : MprisService.playing ? Icons.pause : Icons.play
             // The surface's ink, like the title: `accentForeground` is made
             // for the theme's panels and vanishes on the black notch in the
             // light theme.
             color: controlMouse.containsMouse ? root.textColor : root.mutedTextColor
             font.family: Typography.iconFamily
-            font.pixelSize: (modelData.action === "toggle" ? Typography.titleSize : Typography.bodyLargeSize) * root.scaleFactor
+            font.pixelSize: (action === "toggle" ? Typography.titleSize : Typography.bodyLargeSize) * root.scaleFactor
             textFormat: Text.PlainText
             renderType: Typography.renderType
             MouseArea {
@@ -130,8 +127,8 @@ GridLayout {
                 anchors.margins: -Metrics.spaceXs
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: modelData.action === "previous" ? MprisService.previous()
-                    : modelData.action === "next" ? MprisService.next() : MprisService.togglePlaying()
+                onClicked: parent.action === "previous" ? MprisService.previous()
+                    : parent.action === "next" ? MprisService.next() : MprisService.togglePlaying()
             }
         }
     }

@@ -5,6 +5,7 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../../services/tray/TrayLogic.js" as TrayLogic
+import "../../components/WheelLogic.js" as Wheel
 
 // StatusNotifier items, clicked as the tray widget's icons are (TrayLogic.clickAction): left
 // click activates, middle click secondary action, right click opens the application's menu
@@ -114,7 +115,12 @@ ColumnLayout {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: event => tile.click(event.button === Qt.RightButton ? "right"
                         : event.button === Qt.MiddleButton ? "middle" : "left")
-                    onWheel: event => tile.modelData.scroll(event.angleDelta.y, false)
+                    // In steps, as the tray widget's (WheelLogic).
+                    property var wheelCarry: null
+                    onWheel: event => {
+                        wheelCarry = Wheel.step(wheelCarry, event.phase, event.angleDelta.y, event.pixelDelta.y)
+                        if (wheelCarry.steps !== 0) tile.modelData.scroll(wheelCarry.steps * Wheel.NOTCH, false)
+                    }
                 }
             }
         }

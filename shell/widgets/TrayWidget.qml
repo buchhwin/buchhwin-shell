@@ -5,6 +5,7 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../services/tray/TrayLogic.js" as Logic
+import "../components/WheelLogic.js" as Wheel
 
 // The tray: an icon for every background app that has something to show, with a dot on the
 // ones asking for attention. A left click is the app's own (most open their window), a
@@ -21,7 +22,6 @@ Grid {
     property bool hovered: false
     property string alignment: "right"
     property bool inGroup: false
-    property bool vertical: false
     property color textColor: Colors.text
     property color mutedTextColor: Colors.mutedText
     // The dot's ink: the theme's warning on a panel, its on-dark one on the
@@ -31,8 +31,7 @@ Grid {
     readonly property bool hasData: TrayService.shownItems.length > 0
 
     readonly property real iconSize: Metrics.iconSm * scaleFactor
-    rows: vertical ? -1 : 1
-    columns: vertical ? 1 : -1
+    rows: 1
     spacing: Metrics.spaceXs * scaleFactor
 
     // Where this widget's window sits on its screen (TrayLogic.surfaceOrigin):
@@ -105,7 +104,14 @@ Grid {
                     }
                     TrayService.click(icon.modelData, button, args)
                 }
-                onWheel: wheel => icon.modelData.scroll(wheel.angleDelta.y, false)
+                // In steps, as the volume widget's (WheelLogic): a notch, or 40 px of a swipe,
+                // goes to the app as one notch. Each event was a D-Bus call - a swipe is 12 to
+                // 41 - and the swipe's last one, with no delta, a direction to some apps.
+                property var wheelCarry: null
+                onWheel: wheel => {
+                    wheelCarry = Wheel.step(wheelCarry, wheel.phase, wheel.angleDelta.y, wheel.pixelDelta.y)
+                    if (wheelCarry.steps !== 0) icon.modelData.scroll(wheelCarry.steps * Wheel.NOTCH, false)
+                }
             }
             ToolTipHost {
                 id: tip

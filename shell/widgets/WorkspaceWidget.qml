@@ -56,11 +56,9 @@ Grid {
         HyprlandService.activeWorkspaceOn(instance ? instance.screen : ""),
         HyprlandService.offsetFor(instance ? instance.screen : ""),
         HyprlandService.focusedWorkspace !== null ? HyprlandService.focusedWorkspace.id : -1)
-    property bool vertical: false
     // One row rather than a column count nothing reaches, which adds a
     // gap to the width.
-    rows: vertical ? -1 : 1
-    columns: vertical ? 1 : -1
+    rows: 1
     // Bars carry their air in their slots (the capsule takes some of its
     // neighbours').
     spacing: 0
@@ -104,14 +102,11 @@ Grid {
             Rectangle {
                 id: pip
                 anchors.centerIn: parent
-                // A name is as wide as it needs, up to a cap, and elides past it. Down a
-                // vertical bar the capsule keeps the strip's width and the name elides
-                // inside it.
+                // A name is as wide as it needs, up to a cap, and elides past it.
                 readonly property real labelBase: (slot.current ? Metrics.iconXl : slot.unit) * root.scaleFactor
                 width: slot.labelled
-                    ? (root.vertical ? labelBase
-                       : Math.max(labelBase, Math.min(label.implicitWidth + Metrics.spaceSm * root.scaleFactor,
-                                                      Metrics.workspaceLabelMax * root.scaleFactor)))
+                    ? Math.max(labelBase, Math.min(label.implicitWidth + Metrics.spaceSm * root.scaleFactor,
+                                                   Metrics.workspaceLabelMax * root.scaleFactor))
                     : (slot.current ? Metrics.workspaceBarActiveWidth : Metrics.workspaceBarWidth) * root.scaleFactor
                 height: slot.labelled ? slot.height
                     : (slot.current ? Metrics.workspaceBarHeight : Metrics.workspaceBarWidth) * root.scaleFactor

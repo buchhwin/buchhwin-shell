@@ -12,10 +12,7 @@ import qs.shell.components
 // medium  the name in front of it, readable without knowing the glyphs
 // large   and the meter or the detail line, for a widget that has one
 // A widget that has nothing more to say leaves `name`, `meter` and `detail` unset and stops
-// growing; the registry says per type which sizes it offers. On a bar that runs down the
-// screen the row becomes a column: the glyph above the value instead of beside it.
-// `vertical` is how the surface says which it is; a widget that has nothing to change
-// ignores it.
+// growing; the registry says per type which sizes it offers.
 GridLayout {
     id: root
     property var instance: null
@@ -24,10 +21,6 @@ GridLayout {
     property bool hovered: false
     property string alignment: "right"
     property bool inGroup: false
-    // Placed by the notch's overview: Wi-Fi and Bluetooth leave their switch out there - a
-    // tap on the cell opens their popup.
-    property bool inNotch: false
-    property bool vertical: false
     // "icon" (pill bar, icon only) hides the label.
     readonly property bool iconOnly: sizeClass === "icon"
     // Set to false when there is nothing to show; the frame then hides itself.
@@ -70,12 +63,8 @@ GridLayout {
     // icon's place; the icon's colour is the widget's to use inside it.
     property Component glyph: null
     property string label: ""
+    // A longer label (or detail line) ends in "…".
     property int maxLabelWidth: 220
-    // The room the surface grants the whole row, in pixels. Below zero it grants none and
-    // the caps decide alone, which is every surface that sizes itself to its widget. Where
-    // a cell has a fixed size, a longer label ends in "…" instead of being cut off
-    // mid-letter.
-    property real availableWidth: -1
     // What the widget is called, shown from `medium` up. Not the value.
     property string name: ""
     // A second line of value, shown at `large`: what is left, how long, where.
@@ -85,13 +74,7 @@ GridLayout {
     property real meter: -1
     property color meterColor: levelFill
 
-    // Across a vertical bar there is room for a short value - "79%", "21°", a count, an
-    // elapsed "12:34" - and nothing longer; a longer label gives way to the glyph alone.
-    // Counted in characters rather than measured, so a battery does not lose its number at
-    // 100 % and get it back at 99.
-    readonly property int verticalLabelChars: 5
     readonly property bool showsLabel: label.length > 0 && !iconOnly
-        && (!vertical || label.length <= verticalLabelChars)
     readonly property bool showsName: !iconOnly && !inGroup
         && (sizeClass === "medium" || sizeClass === "large") && name.length > 0
     readonly property bool showsMeter: !iconOnly && !inGroup
@@ -99,44 +82,23 @@ GridLayout {
     readonly property bool showsDetail: !iconOnly && !inGroup
         && sizeClass === "large" && detail.length > 0
 
-    // How that room is shared. The glyph, the name and the meter keep their
-    // widths; the label and the detail line split what is left. Both at full
-    // length when they fit; otherwise the detail keeps up to a third and the
-    // label - the value, which is what the widget is for - takes the rest.
-    // Natural widths and the caps only, never the laid-out ones, so no bound
-    // feeds back into the width it bounds. Stacked, each line has it all.
-    readonly property real fixedWidth: (glyph !== null ? glyphSlot.implicitWidth + columnSpacing : 0)
-        + (icon.length > 0 && glyph === null ? iconText.implicitWidth + columnSpacing : 0)
-        + (showsName ? nameText.implicitWidth + columnSpacing : 0)
-        + (showsMeter ? meterBar.implicitWidth + columnSpacing : 0)
     readonly property real labelCap: maxLabelWidth * scaleFactor
-    readonly property real labelNeeds: showsLabel ? Math.min(labelText.implicitWidth, labelCap) : 0
-    readonly property real detailNeeds: showsDetail ? Math.min(detailText.implicitWidth, labelCap) : 0
-    readonly property real spareWidth: availableWidth - fixedWidth
-        - (showsLabel && showsDetail ? columnSpacing : 0)
-    readonly property real detailRoom: availableWidth < 0 ? Infinity : vertical ? availableWidth
-        : Math.max(0, spareWidth - labelNeeds, Math.min(detailNeeds, spareWidth / 3))
-    readonly property real labelRoom: availableWidth < 0 ? Infinity : vertical ? availableWidth
-        : Math.max(0, spareWidth - Math.min(detailNeeds, detailRoom))
 
-    // One column stacks, a count nothing will reach lays them in a line.
-    columns: vertical ? 1 : 1000
+    // One line: a count nothing will reach.
+    columns: 1000
     columnSpacing: Metrics.spaceXs * scaleFactor
-    // Tighter than the gap across a row: two lines of a readout are one thing,
-    // and the row's own spacing between them reads as two.
-    rowSpacing: Metrics.spaceXxs * scaleFactor
 
     Loader {
         id: glyphSlot
         visible: root.glyph !== null
         active: root.glyph !== null
-        Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+        Layout.alignment: Qt.AlignVCenter
         sourceComponent: root.glyph
     }
     Text {
         id: iconText
         visible: root.icon.length > 0 && root.glyph === null
-        Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+        Layout.alignment: Qt.AlignVCenter
         text: root.icon
         color: root.iconColor
         font.family: Typography.iconFamily
@@ -149,7 +111,7 @@ GridLayout {
     Text {
         id: nameText
         visible: root.showsName
-        Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+        Layout.alignment: Qt.AlignVCenter
         text: root.name
         color: root.mutedTextColor
         font.family: Typography.family
@@ -161,8 +123,8 @@ GridLayout {
     Text {
         id: labelText
         visible: root.showsLabel
-        Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
-        Layout.maximumWidth: Math.min(root.labelCap, root.labelRoom)
+        Layout.alignment: Qt.AlignVCenter
+        Layout.maximumWidth: root.labelCap
         text: root.label
         elide: Text.ElideRight
         color: root.textColor
@@ -180,7 +142,7 @@ GridLayout {
     Rectangle {
         id: meterBar
         visible: root.showsMeter
-        Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+        Layout.alignment: Qt.AlignVCenter
         implicitWidth: Metrics.widgetMeterWidth * root.scaleFactor
         implicitHeight: Metrics.widgetMeterHeight * root.scaleFactor
         // Flattened with the shell's corners, as every level.
@@ -196,8 +158,8 @@ GridLayout {
     Text {
         id: detailText
         visible: root.showsDetail
-        Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
-        Layout.maximumWidth: Math.min(root.labelCap, root.detailRoom)
+        Layout.alignment: Qt.AlignVCenter
+        Layout.maximumWidth: root.labelCap
         text: root.detail
         elide: Text.ElideRight
         color: root.mutedTextColor
