@@ -145,25 +145,54 @@ ShellPanel {
         width: parent.width
         spacing: Metrics.panelGap
 
-        // The header every panel has, the time where the control center
-        // has its own.
+        // The header over the month: the pane's day, large, with the way to a new event and
+        // to Merkuro. The time stands over the pane (`headerClock` below).
         PanelHeader {
             id: header
             Layout.fillWidth: true
-            leading: DigitText {
-                id: headerClock
+            leading: RowLayout {
                 Layout.alignment: Qt.AlignVCenter
-                text: NotchLogic.timeText(WallClock.minute, SettingsService.twelveHourClock)
-                color: Colors.text
-                opacity: root.clockFlying ? 0 : headerClockMouse.pressed ? Effects.mutedOpacity : Effects.notchClockGlass
-                pixelSize: Typography.headlineSize
-                weight: Typography.bold
-                letterSpacing: Typography.pillClockTracking
-                MouseArea {
-                    id: headerClockMouse
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: PanelService.close("dashboard")
+                spacing: Metrics.spaceSm
+                // Today's number in the accent, as the month marks it.
+                DigitText {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: String(root.selectedDay.getDate())
+                    color: root.selectedIsToday ? Colors.accentForeground : Colors.text
+                    pixelSize: Typography.headlineSize
+                    weight: Typography.bold
+                }
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 0
+                    ShellText {
+                        text: SettingsService.locale.toString(root.selectedDay, "dddd")
+                        role: "small"
+                        font.weight: Typography.semibold
+                    }
+                    ShellText {
+                        text: SettingsService.locale.toString(root.selectedDay, "MMMM")
+                        role: "small"
+                        muted: true
+                    }
+                }
+                Item { implicitWidth: Metrics.spaceSm }
+                ShellButton {
+                    focusOnTab: false
+                    visible: !root.pane || root.pane.mode === "list"
+                    icon: Icons.add
+                    variant: "ghost"
+                    compact: true
+                    // Merkuro takes it while the shell cannot write.
+                    toolTip: CalendarService.writesBlocked ? "New event in Merkuro" : "New event"
+                    onClicked: if (root.pane) root.pane.newEvent()
+                }
+                ShellButton {
+                    focusOnTab: false
+                    icon: "󰃭"
+                    variant: "ghost"
+                    compact: true
+                    toolTip: "Open in Merkuro"
+                    onClicked: CalendarService.openManager()
                 }
             }
         }
@@ -254,6 +283,28 @@ ShellPanel {
             }
         }
     }
+    // The time, over the pane's top left: the notch's one clock (ShellPanel.clockItem), as
+    // the control center's and the session menu's - it flies in out of the notch, the band
+    // or the panel before, and a click on it sends the dashboard back where it came from.
+    DigitText {
+        id: headerClock
+        x: -root.sideShown
+        y: (header.height - height) / 2
+        visible: root.sideShown > 0
+        text: NotchLogic.timeText(WallClock.minute, SettingsService.twelveHourClock)
+        color: Colors.text
+        opacity: root.clockFlying ? 0 : headerClockMouse.pressed ? Effects.mutedOpacity : Effects.notchClockGlass
+        pixelSize: Typography.headlineSize
+        weight: Typography.bold
+        letterSpacing: Typography.pillClockTracking
+        MouseArea {
+            id: headerClockMouse
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: PanelService.close("dashboard")
+        }
+    }
+
     // The most the pane may be tall: the room below the panel's top.
     readonly property real paneRoom: Math.max(0, root.roomBelowTop - Metrics.panelPadding * 2)
 

@@ -5,8 +5,8 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// The dashboard's day pane, beside the month (DashboardPanel): the day as its title, level
-// with the panel's header, and under it a card level with the month's - all of the day's
+// The dashboard's day pane, beside the month (DashboardPanel): under the panel's time a card
+// level with the month's - all of the day's
 // events (it scrolls), or the event form (EventForm) an event or the + opens. The arrow goes
 // back to the list. Built on the dashboard's first open, kept from then on; the form on its
 // first use.
@@ -65,12 +65,12 @@ Item {
         formLoader.item.begin({ mode: "details", event: event })
     }
 
-    // ---- the day -----------------------------------------------------------------
+    // ---- over the card: the way back from the form, at the right (the panel's time
+    // stands at the left) -----------------------------------------------------------
     RowLayout {
         width: parent.width
         height: root.headerHeight
-        spacing: Metrics.spaceSm
-
+        Item { Layout.fillWidth: true }
         ShellButton {
             focusOnTab: false
             visible: root.mode === "form"
@@ -80,51 +80,6 @@ Item {
             compact: true
             onClicked: root.back()
         }
-        // The day's number large, today's in the accent, as the month marks it.
-        DigitText {
-            Layout.alignment: Qt.AlignVCenter
-            text: String(root.day.getDate())
-            color: root.isToday ? Colors.accentForeground : Colors.text
-            pixelSize: Typography.headlineSize
-            weight: Typography.bold
-        }
-        ColumnLayout {
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 0
-            ShellText {
-                text: SettingsService.locale.toString(root.day, "dddd")
-                role: "small"
-                font.weight: Typography.semibold
-            }
-            ShellText {
-                text: SettingsService.locale.toString(root.day, "MMMM")
-                role: "small"
-                muted: true
-            }
-        }
-        // Beside the day rather than at the pane's far end, where they would stand against
-        // the panel's clock.
-        Item { implicitWidth: Metrics.spaceSm }
-        ShellButton {
-            focusOnTab: false
-            visible: root.mode === "list"
-            icon: Icons.add
-            variant: "ghost"
-            compact: true
-            // Merkuro takes it while the shell cannot write.
-            toolTip: CalendarService.writesBlocked ? "New event in Merkuro" : "New event"
-            onClicked: root.newEvent()
-        }
-        ShellButton {
-            focusOnTab: false
-            visible: root.mode === "list"
-            icon: "󰃭"
-            variant: "ghost"
-            compact: true
-            toolTip: "Open in Merkuro"
-            onClicked: CalendarService.openManager()
-        }
-        Item { Layout.fillWidth: true }
     }
 
     // ---- the day's events, or the form --------------------------------------------
