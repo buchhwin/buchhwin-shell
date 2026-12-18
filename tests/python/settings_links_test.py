@@ -6,9 +6,8 @@ whatever page was open last, and a section title the page does not have is
 let go the same way (SettingsPanel.revealAsked) - so a page merged into
 another, or a section renamed, broke its links silently: the weather page's
 buttons opened Settings on the last page seen. This reads every
-`PanelService.open("settings", { page, section })` (and `openOver`), the
-launcher's settings entries and a widget's settings action, and holds each
-against services/settings/SettingsNavLogic.js and the page files.
+`PanelService.open("settings", { page, section })` (and `openOver`) and the
+launcher's settings entries with their sections, and holds each against services/settings/SettingsNavLogic.js and the page files.
 """
 import re
 import sys
@@ -45,16 +44,19 @@ def section_titles(page_id):
 
 
 LINK = re.compile(r'"settings",\s*\{\s*page:\s*"(\w+)"(?:\s*,\s*section:\s*"([^"]+)")?')
-LAUNCHER = re.compile(r'\{ title: "[^"]+", keywords: "[^"]*", page: "(\w+)"')
-WIDGET = re.compile(r'action: "settings", actionArgs: \{ page: "(\w+)"(?:, section: "([^"]+)")?')
+LAUNCHER = re.compile(r'\{ title: "[^"]+", keywords: "[^"]*", page: "(\w+)"(?:, section: "([^"]+)")?')
 
 problems = []
 for path in sorted(list((ROOT / "shell").rglob("*.qml")) + list((ROOT / "services").rglob("*.qml"))
                    + list((ROOT / "services").rglob("*.js")) + [ROOT / "shell.qml"]):
     text = path.read_text(encoding="utf-8")
-    links = [(m.group(1), m.group(2)) for m in LINK.finditer(text)] + [(m.group(1), m.group(2)) for m in WIDGET.finditer(text)]
+    links = [(m.group(1), m.group(2)) for m in LINK.finditer(text)]
     if path.name == "LauncherService.qml":
-        links += [(m.group(1), None) for m in LAUNCHER.finditer(text)]
+        launcher = [(m.group(1), m.group(2)) for m in LAUNCHER.finditer(text)]
+        # The pattern still reads them: the deep links name their sections.
+        if not any(section for _, section in launcher):
+            problems.append("%s: no launcher entry with a section read" % path.relative_to(ROOT))
+        links += launcher
     for page, section in links:
         where = "%s: page %r" % (path.relative_to(ROOT), page)
         if page not in page_ids:

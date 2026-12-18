@@ -61,6 +61,8 @@ if command -v systemd-escape >/dev/null 2>&1; then
   check '[[ -L $dropin && $(readlink -f -- "$dropin") == "$checkout/systemd/autostart-skip.conf" ]]' 'each skipped autostart entry gets the drop-in'
   "$checkout/install/install.sh" > "$sandbox/dropin-dry.log" 2>&1 || true
   check 'grep -qF "@autostart.service.d/buchhwin-shell.conf" "$sandbox/dropin-dry.log"' 'and the dry run lists the drop-ins'
+else
+  printf 'install test: systemd-escape missing, the autostart drop-ins are not checked\n'
 fi
 check '[[ $(readlink -f -- "$link") == "$checkout" ]]' 'the session link points at the checkout'
 
@@ -147,7 +149,8 @@ check '[[ $(readlink -f -- "$session") == "$stable" ]]' 'a run from the developm
 check '[[ $(readlink -f -- "$repohome/.local/bin/buchhwin") == "$stable/scripts/buchhwin" ]]' 'and the other links with it'
 check '! compgen -G "$session.backup-*" > /dev/null' 'and takes no backup'
 check 'grep -q "stable worktree" "$sandbox/dev.log" && grep -q -- "--relink" "$sandbox/dev.log"' 'and says so, with the way out'
-in_repohome "$dev/install/install.sh" > "$sandbox/dev-dry.log" 2>&1
+in_repohome "$dev/install/install.sh" > "$sandbox/dev-dry.log" 2>&1 \
+  || { printf 'FAIL install: the dry run from the development checkout exited non-zero\n'; cat "$sandbox/dev-dry.log"; exit 1; }
 check 'grep -q -- "-> $stable" "$sandbox/dev-dry.log" && ! grep -q -- "-> $dev" "$sandbox/dev-dry.log"' 'the dry run shows the same'
 
 in_repohome "$dev/install/install.sh" --apply --relink > "$sandbox/relink.log" 2>&1 \
@@ -160,7 +163,8 @@ in_repohome "$stable/install/install.sh" --apply > "$sandbox/init.log" 2>&1 \
   || { printf 'FAIL install: --apply from the stable worktree (second time) exited non-zero\n'; cat "$sandbox/init.log"; exit 1; }
 check '[[ $(readlink -f -- "$session") == "$stable" ]]' 'the stable worktree takes over a session that ran from main'
 
-BUCHHWIN_RELINK=1 in_repohome "$dev/install/install.sh" --apply > /dev/null 2>&1
+BUCHHWIN_RELINK=1 in_repohome "$dev/install/install.sh" --apply > "$sandbox/relink-env.log" 2>&1 \
+  || { printf 'FAIL install: --apply with BUCHHWIN_RELINK=1 exited non-zero\n'; cat "$sandbox/relink-env.log"; exit 1; }
 check '[[ $(readlink -f -- "$session") == "$dev" ]]' 'BUCHHWIN_RELINK=1 is the same as --relink'
 
 # Another branch is not the deploy's: a second checkout of main is relinked as before.

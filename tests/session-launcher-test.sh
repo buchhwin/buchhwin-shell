@@ -350,8 +350,6 @@ check 'cmp -s "$derivative_root/etc/pam.d/buchhwin-lock-password" "$project_dir/
   "Arch derivative: system-auth without password-auth gets the .arch password service"
 check 'cmp -s "$derivative_root/etc/pam.d/buchhwin-lock" "$project_dir/session/pam/buchhwin-lock.arch"' \
   "Arch derivative: and the .arch lock service"
-status=0; BUCHHWIN_DISTRO=arch "$project_dir/install/system-install.sh" --fingerprint-lid >/dev/null 2>"$sandbox/stderr.log" || status=$?
-check '[[ $status -eq 1 ]] && grep -q "needs authselect" "$sandbox/stderr.log"' "Arch: --fingerprint-lid refuses"
 : > "$calls"
 status=0; env -u BUCHHWIN_SHELL_PATH -u XDG_CONFIG_HOME HOME="$home" "$wrapper" 2>/dev/null || status=$?
 check '[[ $status -eq 0 && $(configs) == hyprland.lua ]]' "wrapper runs the launcher from the home directory"

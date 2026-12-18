@@ -11,9 +11,10 @@ spec = importlib.util.spec_from_file_location("checks", ROOT / "scripts" / "lib"
 checks = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checks)
 
+# The rule is the code under test: a checks.py without it is a failure, not a skip.
 if not hasattr(checks, "raw_accent_lines"):
-    print("skipped: checks.py has no raw_accent_lines (the raw-accent rule of `style`)")
-    sys.exit(77)
+    print("FAIL checks.py lost raw_accent_lines, the raw-accent rule of `style`")
+    sys.exit(1)
 
 failures = []
 
@@ -52,4 +53,4 @@ for failure in failures:
     print("FAIL", failure)
 if failures:
     sys.exit(1)
-print("checks_accent_test: ok")
+print("TESTS PASSED checks_accent")

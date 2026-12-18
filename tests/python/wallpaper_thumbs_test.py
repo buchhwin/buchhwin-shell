@@ -14,7 +14,12 @@ import sys
 import tempfile
 import time
 
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:
+    # scripts/test.sh lists exit 77 with this last line as a skip.
+    print("skipped: Pillow missing (package python-pillow / python3-pillow)")
+    sys.exit(77)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "wallpaper-thumbs.py"

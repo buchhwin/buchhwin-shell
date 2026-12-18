@@ -95,6 +95,17 @@ ShellRoot {
         T.eq(model.hourly[0].time.getHours(), 14, "hourly starts at the current hour")
         T.eq(model.current.precipitation, model.hourly[0].precipitation, "current rain chance from current hour")
         T.eq(model.hourly.length, 34, "remaining fixture hours are kept")
+        // The real reply has seven days of hours (forecast_days=7): the strip keeps 48.
+        const week = JSON.parse(forecast.text())
+        const firstHour = Date.UTC(2026, 2, 10, 0, 0)
+        for (const key of Object.keys(week.hourly)) {
+            const values = week.hourly[key]
+            if (Array.isArray(values)) week.hourly[key] = Array.from({ length: 7 * 24 }, (_, i) => values[i % values.length])
+        }
+        week.hourly.time = week.hourly.time.map((_, i) => new Date(firstHour + i * 3600000).toISOString().slice(0, 16))
+        const weekHours = W.parseForecast(week, now).hourly
+        T.eq([weekHours.length, weekHours[0].time.getHours(), (weekHours[47].at - weekHours[0].at) / 3600000], [48, 14, 47],
+             "of a week's hours, the 48 from the current one are kept")
         T.eq(model.daily.length, 7, "seven days")
         T.eq(model.daily[1].date.getDate(), 11, "daily dates are local days")
         T.eq(model.daily[0].sunrise.getHours(), 6, "sunrise parsed")

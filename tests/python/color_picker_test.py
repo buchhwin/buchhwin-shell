@@ -12,7 +12,12 @@ import sys
 import tempfile
 import time
 
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:
+    # scripts/test.sh lists exit 77 with this last line as a skip.
+    print("skipped: Pillow missing (package python-pillow / python3-pillow)")
+    sys.exit(77)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "..", "..", "scripts", "color-picker.py")

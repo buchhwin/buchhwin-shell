@@ -13,7 +13,8 @@ ShellRoot {
         Control { objectName: "b"; x: 100; y: 0 }
         Item {
             Control { objectName: "c"; x: 0; y: 100 }
-            Control { objectName: "d"; x: 100; y: 100 }
+            // A part of its own, as a ShellButton's MouseArea.
+            Control { objectName: "d"; x: 100; y: 100; Item { objectName: "part"; width: 10; height: 10 } }
         }
         Control { objectName: "hidden"; x: 50; y: 50; visible: false }
         Item { objectName: "plain"; x: 50; y: 150; width: 40; height: 40 }
@@ -70,7 +71,10 @@ ShellRoot {
         T.eq(name(Nav.arrowStep(grid, named("a"), 0, 1)), "c", "Down goes to the one below, not the diagonal")
         T.eq(name(Nav.arrowStep(grid, named("d"), -1, 0)), "c", "Left from the corner")
         T.eq(name(Nav.arrowStep(grid, named("a"), -1, 0)), "none", "nothing further left")
-        T.eq(name(Nav.arrowStep(grid, named("c").children[0] || named("c"), 0, -1)), "a", "focus on a control's part counts as the control")
+        // Up from d's part reaches b, not the walk's first control (what a part not
+        // traced to its control would give).
+        T.eq(named("d").children.length, 1, "d has its part")
+        T.eq(name(Nav.arrowStep(grid, named("d").children[0], 0, -1)), "b", "focus on a control's part counts as the control")
 
         // ---- into view ----------------------------------------------------
         const cards = Nav.focusables(page)

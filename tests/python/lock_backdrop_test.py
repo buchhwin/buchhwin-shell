@@ -10,7 +10,12 @@ import sys
 import tempfile
 import time
 
-from PIL import Image, ImageDraw, ImageFont
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+    # scripts/test.sh lists exit 77 with this last line as a skip.
+    print("skipped: Pillow missing (package python-pillow / python3-pillow)")
+    sys.exit(77)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("lock_backdrop", ROOT / "scripts" / "lock-backdrop.py")

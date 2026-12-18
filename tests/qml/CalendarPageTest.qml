@@ -5,9 +5,10 @@ import qs.shell.components
 import "Harness.js" as T
 import "../../shell/settings/pages"
 
-// Settings > Calendar in the runner's sandbox: the page loads, without a way
-// to add a calendar from a link, and asks for the calendars only while its
-// window shows.
+// Settings > Calendar in the runner's sandbox: the page loads with no
+// calendar group (no Akonadi in a sandbox, CalendarService.status "sandbox")
+// and the weather section under them, as the page puts it; it asks for the
+// calendars only while its window shows.
 ShellRoot {
     id: root
     property int waits: 0
@@ -27,8 +28,10 @@ ShellRoot {
         for (let i = 0; i < kids.length; ++i) walk(kids[i], pred, out)
         return out
     }
-    function button(text) {
-        return walk(loader.item, item => item.hasOwnProperty("shownText") && item.text === text, [])[0] || null
+    // The page's sections by title: a calendar group's, then Weather's.
+    function sections() {
+        return walk(loader.item, item => item.keywords !== undefined && item.lazyBody !== undefined
+                    && typeof item.title === "string" && item.visible, []).map(item => item.title)
     }
     Timer {
         interval: 50
@@ -47,7 +50,8 @@ ShellRoot {
 
     function check() {
         T.ok(loader.item !== null, "the page loads")
-        T.eq(button("Add calendar from a link …"), null, "with no calendars from a link")
+        T.eq(CalendarService.status, "sandbox", "the runner's sandbox never loads Akonadi")
+        T.eq(sections()[0], "Weather", "no calendar group without calendars; the weather sections come first")
         T.eq(CalendarService.trackers, root.trackersBefore + 1, "the page in view asks for the calendars")
         win.visible = false
         T.eq(CalendarService.trackers, root.trackersBefore, "its window gone, it lets them go")

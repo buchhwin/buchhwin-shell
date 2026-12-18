@@ -47,10 +47,11 @@ ShellRoot {
              "one at the right edge travels left as well")
         T.eq(O.offsetTo(null, card), { x: 0, y: 0 }, "with no origin it travels nowhere")
         T.eq(O.offsetTo(notch, null), { x: 0, y: 0 }, "and so does nothing at all")
-        // Carrying a box to the origin and back is where it started.
-        const back = O.offsetTo(notch, card)
-        T.eq({ x: card.x + back.x - back.x, y: card.y + back.y - back.y }, { x: card.x, y: card.y },
-             "the offset is a journey, not a place")
+        // The offset carries a box's centre onto the origin's, wherever the box stands.
+        const centre = (box, offset) => ({ x: box.x + offset.x + box.width / 2, y: box.y + offset.y + box.height / 2 })
+        const notchCentre = { x: notch.x + notch.width / 2, y: notch.y + notch.height / 2 }
+        T.eq([centre(card, O.offsetTo(notch, card)), centre(right, O.offsetTo(notch, right))], [notchCentre, notchCentre],
+             "the offset is a journey to the notch's centre, not a place")
 
         // ---- beside, for the notch's tab on a side ------------------------
 
