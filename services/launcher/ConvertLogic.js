@@ -210,5 +210,4 @@ function subtitle(parsed, result, ratesFetched) {
     if (!parsed || !result) return ""
     return result.echo + " " + (result.approximate ? "≈" : "=") + " " + (result.full || result.title)
         + (parsed.currency && !ratesFetched ? " · offline exchange rates" : "")
-        + " · Enter copies"
 }

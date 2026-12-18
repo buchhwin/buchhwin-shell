@@ -29,6 +29,12 @@ ShellPanel {
     // every `focusInput()` below reach it through.
     property Item searchField: null
     property int selectedIndex: 0
+    // Esc empties what is typed first; the next one closes.
+    escapeHandler: () => {
+        if (!query.length || !searchField) return false
+        searchField.text = ""
+        return true
+    }
     readonly property var mode: LauncherService.modeFor(query)
     // Only evaluated while the launcher is visible.
     readonly property var results: shown ? LauncherService.results(query) : []

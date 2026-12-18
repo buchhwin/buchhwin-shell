@@ -23,8 +23,7 @@ ShellRoot {
         T.eq(run.map(entry => [entry.kind, entry.key, entry.title]), [["run", "run", "Run htop"]], "one row for the command")
         T.ok(typeof run[0].alternate === "function", "with a terminal as the alternate")
         T.eq(LauncherService.results("$"), [], "nothing typed after it: no row")
-        T.eq(JSON.parse(LauncherService.describe("$ make")), [{ kind: "run", key: "run", title: "Run make",
-             subtitle: "Enter runs it · Ctrl+Enter in a terminal" }], "the IPC view of it")
+        T.eq(JSON.parse(LauncherService.describe("$ make")), [{ kind: "run", key: "run", title: "Run make", subtitle: "" }], "the IPC view of it")
         // Every source of the plain search, with nothing to find.
         T.ok(Array.isArray(LauncherService.results("zzqx")), "a plain query asks every source")
         T.eq(LauncherService.results("= 12 * (3 + 4)").map(entry => entry.title), ["84"], "the calculator as before")

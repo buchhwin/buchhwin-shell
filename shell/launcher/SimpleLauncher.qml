@@ -188,10 +188,22 @@ ColumnLayout {
                         }
                         ShellIcon {
                             anchors.centerIn: parent
-                            visible: !(row.entry.iconSource || "").length
+                            visible: !(row.entry.iconSource || "").length && !(row.entry.emoji || "").length
                             glyph: row.entry.icon || ""
                             size: Metrics.iconMd
                             color: Colors.text
+                        }
+                        // An emoji row shows the emoji itself, as the picker's tabs draw one.
+                        Text {
+                            anchors.centerIn: parent
+                            visible: text.length > 0
+                            text: row.entry.emoji || ""
+                            color: Colors.text
+                            textFormat: Text.PlainText
+                            font.family: Typography.family
+                            font.pixelSize: Typography.emojiTabSize
+                            renderType: Typography.renderType
+                            Accessible.ignored: true
                         }
                     }
                     ColumnLayout {

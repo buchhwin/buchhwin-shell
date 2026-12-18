@@ -76,7 +76,6 @@ ShellPanel {
         PanelHeader {
             Layout.fillWidth: true
             title: "Emoji"
-            subtitle: EmojiService.loaded ? "" : "Loading …"
         }
 
         ShellTextField {
@@ -255,9 +254,8 @@ ShellPanel {
 
             ShellText {
                 Layout.fillWidth: true
-                text: root.results.length && root.results[root.selected]
-                    ? root.results[root.selected].n + " · Enter copies"
-                    : "Enter copies · Esc closes"
+                // The name alone; the keys are the picker's as everywhere.
+                text: root.results.length && root.results[root.selected] ? root.results[root.selected].n : ""
                 role: "small"
                 muted: true
                 elide: Text.ElideRight

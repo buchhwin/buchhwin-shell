@@ -325,11 +325,12 @@ Singleton {
     }
 
     // Emoji by name, the same list the picker uses. Enter copies, as it does
-    // for the calculator: the shell never types into another window.
+    // for the calculator: the shell never types into another window. The emoji
+    // itself is the row's tile (`emoji`), its name the title.
     function emojiResults(query) {
         return EmojiService.search(query, "").slice(0, 60).map(entry => ({
-            kind: "emoji", key: "emoji:" + entry.e, title: EmojiService.text(entry) + "  " + entry.n,
-            subtitle: "Enter copies", icon: "󰞅",
+            kind: "emoji", key: "emoji:" + entry.e, title: entry.n, emoji: EmojiService.text(entry),
+            icon: "󰞅",
             run: () => EmojiService.pick(entry)
         }))
     }
@@ -344,7 +345,7 @@ Singleton {
         const result = Calc.evaluate(expression)
         if (!result.ok) return null
         const text = Calc.format(result.value)
-        return { kind: "calculator", key: "calculator", title: text, subtitle: expression.trim() + " = " + text + " · Enter copies", icon: "󰃬",
+        return { kind: "calculator", key: "calculator", title: text, icon: "󰃬",
                  run: () => root.copy(text) }
     }
 
@@ -412,7 +413,7 @@ Singleton {
     function runResult(text) {
         const command = Run.parse(text)
         if (!command.length) return null
-        return { kind: "run", key: "run", title: "Run " + command, subtitle: "Enter runs it · Ctrl+Enter in a terminal",
+        return { kind: "run", key: "run", title: "Run " + command,
                  icon: runMode.icon,
                  run: () => root.runCommand(command, false),
                  alternate: () => root.runCommand(command, true) }

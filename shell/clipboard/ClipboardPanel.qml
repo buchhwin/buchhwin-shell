@@ -56,7 +56,7 @@ ShellPanel {
                 id: search
                 Layout.fillWidth: true
                 icon: Icons.search
-                placeholder: ClipboardService.enabled ? "Search clipboard …" : "History is turned off in Settings"
+                placeholder: "Search clipboard …"
                 onAccepted: root.activate(root.filtered[root.currentIndex])
                 Keys.onUpPressed: root.currentIndex = Math.max(0, root.currentIndex - 1)
                 Keys.onDownPressed: root.currentIndex = Math.max(0, Math.min(root.filtered.length - 1, root.currentIndex + 1))
@@ -67,7 +67,9 @@ ShellPanel {
             }
             ShellButton {
                 focusOnTab: false
-                icon: Icons.remove; text: "Clear"; variant: "ghost"
+                // The glyph, as the notification centre's Clear all; the word is its tooltip.
+                icon: Icons.remove; variant: "ghost"
+                toolTip: "Clear"
                 enabledState: ClipboardService.entries.length > 0
                 // The whole history and its thumbnails, at once, without a
                 // question.
@@ -221,20 +223,12 @@ ShellPanel {
             visible: parent.historyOff
             icon: Icons.copy
             title: "Clipboard history is off"
-            description: "Nothing you copy is kept while it is off"
             ShellButton {
                 icon: Icons.settings
                 text: "Clipboard settings"
                 compact: true
                 onClicked: PanelService.open("settings", { page: "desktop", section: "Clipboard" })
             }
-        }
-
-        ShellText {
-            Layout.fillWidth: true
-            text: "Enter copies · Del deletes · Esc closes"
-            role: "caption"
-            horizontalAlignment: Text.AlignHCenter
         }
     }
 }

@@ -75,15 +75,15 @@ ShellRoot {
              ["$113.78", "CHF 83.1781", "−40 °F", "1073741824 B", "9.46E15 m", "0.000123457 m", "123457 km", "1.5 h"],
              "only a long decimal is rounded, to six digits")
         T.eq(C.subtitle(km, C.answer("10 kilometers ≈ 6.213711922 mi\n", km), false),
-             "10 kilometers ≈ 6.213711922 mi · Enter copies", "the row's second line")
+             "10 kilometers ≈ 6.213711922 mi", "the row's second line")
         const temperature = C.parse("-40 C to F")
         T.eq(C.answer("−40 °C = −40 °F\n", temperature).copy, "-40 °F", "the typographic minus is copied as a minus")
         T.eq(C.answer("−40 °C = −40 °F\n", temperature).number, "-40", "and the number alone too")
         const rates = "warning: It has been 21 days since the exchange rates last were updated.\n100 EUR ≈ $113.78\n"
         T.eq(C.answer(rates, money).number, "113.78", "a currency's symbol is not part of the number")
-        T.eq(C.subtitle(money, C.answer(rates, money), false), "100 EUR ≈ $113.78 · offline exchange rates · Enter copies",
+        T.eq(C.subtitle(money, C.answer(rates, money), false), "100 EUR ≈ $113.78 · offline exchange rates",
              "rates that were not fetched say so")
-        T.eq(C.subtitle(money, C.answer(rates, money), true), "100 EUR ≈ $113.78 · Enter copies", "fetched ones do not")
+        T.eq(C.subtitle(money, C.answer(rates, money), true), "100 EUR ≈ $113.78", "fetched ones do not")
         T.eq(C.answer("100 USD ≈ CHF 83.1781\n", C.parse("100 usd to chf")).title, "CHF 83.1781", "a code in front of the number")
         T.eq(C.answer("1 lightyear ≈ 9.460730473E15 m\n", C.parse("1 ly to m")).number, "9.460730473E15", "an exponent stays")
         T.eq(C.answer("255 = 0xFF\n", C.parse("255 to hex")).copy, "0xFF", "a base's answer")

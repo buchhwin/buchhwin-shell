@@ -220,12 +220,6 @@ Variants {
                     text: ColorPickerService.hovered.toUpperCase()
                     font.features: { "tnum": 1 }
                 }
-                ShellText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Click or Enter copies · Esc cancels"
-                    role: "small"
-                    muted: true
-                }
             }
         }
     }
