@@ -46,6 +46,7 @@ for distro in fedora arch; do
   check "$distro: the dry run runs nothing (no \"+ \" command lines)" '[[ $out != *$'"'"'\n  + '"'"'* ]]'
 
   # ---- the options -------------------------------------------------------
+  # shellcheck disable=SC2034 # read in check's eval
   minimal=$("$script" --distro "$distro" --minimal)
   check "$distro: --minimal leaves the extras out" '[[ $minimal != *fprintd* ]]'
   check "$distro: the default run has the extras" '[[ $out == *fprintd* ]]'
@@ -60,6 +61,7 @@ for distro in fedora arch; do
   check "$distro: --minimal installs plasma-workspace, the calendar's Plasma calendar module" \
     '[[ $minimal == *" plasma-workspace "* ]]'
 
+  # shellcheck disable=SC2034 # read in check's eval
   skipped=$("$script" --distro "$distro" --skip-apps)
   check "$distro: --skip-apps leaves the applications out" '[[ $skipped != *brave-browser* ]]'
   check "$distro: --skip-apps keeps the extras" '[[ $skipped == *fprintd* ]]'
@@ -80,10 +82,12 @@ for distro in fedora arch; do
     '[[ $("$script" --distro "$distro" --list-packages --minimal) == "$all_packages" ]]'
 done
 
+# shellcheck disable=SC2034 # read in check's eval
 fedora=$("$script" --distro fedora)
 # The lists are captured, then searched: `grep -qx` on the live pipe quits at
 # its match, the writer gets SIGPIPE, and pipefail turns a found name into a
 # failure (or, behind `!`, a pass).
+# shellcheck disable=SC2034 # read in check's eval
 fedora_list=$("$script" --distro fedora --list-packages)
 check 'Fedora installs with dnf' '[[ $fedora == *"sudo dnf -y install"* && $fedora != *pacman* ]]'
 check 'Fedora enables the Hyprland Copr' '[[ $fedora == *"copr enable sachesi/hyprland"* ]]'
@@ -91,7 +95,9 @@ check 'both Nerd Fonts are handled' '[[ $fedora == *"FiraCode Nerd Font Propo"* 
 check 'Fedora installs Hyprland as a package' 'grep -qx hyprland <<<"$fedora_list"'
 check 'Fedora does not build anything' '[[ $fedora != *"built from source"* ]]'
 
+# shellcheck disable=SC2034 # read in check's eval
 arch=$("$script" --distro arch)
+# shellcheck disable=SC2034 # read in check's eval
 arch_list=$("$script" --distro arch --list-packages)
 check 'Arch installs with pacman, asking first' \
   '[[ $arch == *"sudo pacman -S --needed hyprland quickshell"* && $arch != *"--noconfirm"* ]]'
@@ -101,6 +107,7 @@ check 'Arch installs Hyprland and its portal as packages' \
   'grep -qx hyprland <<<"$arch_list" && grep -qx xdg-desktop-portal-hyprland <<<"$arch_list"'
 check 'Arch does not build anything' '[[ $arch != *"built from source"* ]]'
 check 'Arch takes Brave from the AUR, with the helper there is' '[[ $arch == *"3b. From the AUR"*"  paru -S --needed brave-bin"* ]]'
+# shellcheck disable=SC2034 # read in check's eval
 arch_brave=$(STUB_BRAVE=installed "$script" --distro arch)
 check 'Arch leaves an installed brave-bin alone' \
   '[[ $arch_brave == *"3b. From the AUR"*"brave-bin is already installed"* && $arch_brave != *"paru -S"* ]]'
@@ -114,6 +121,7 @@ check 'Arch installs rtkit, which PipeWire asks for realtime priority' 'grep -qx
 
 # org.kde.akonadi is akonadi-server's on Fedora and nothing else listed
 # requires it: without it --minimal installs a desktop without a shell.
+# shellcheck disable=SC2034 # read in check's eval
 fedora_minimal=$("$script" --distro fedora --minimal)
 check 'Fedora --minimal installs akonadi-server, which ships the Akonadi QML module' \
   '[[ $fedora_minimal == *" akonadi-server "* ]]'
@@ -130,6 +138,7 @@ os_release=$(mktemp -d)
 trap 'rm -rf -- "$os_release" "$stub_bin"' EXIT
 detect() {
   printf '%s\n' "$1" >"$os_release/os-release"
+  # shellcheck source=install/lib/distro.sh
   (unset BUCHHWIN_DISTRO; BUCHHWIN_OS_RELEASE="$os_release/os-release"; . "$lib"; distro_detect 2>/dev/null)
 }
 check 'Fedora is detected' '[[ $(detect "ID=fedora
@@ -150,13 +159,16 @@ check 'the system step is told the distribution through sudo' \
   '[[ $arch == *"sudo env BUCHHWIN_DISTRO=arch "*"/install/system-install.sh"* ]]'
 # A display manager in use stays; without one the way in is said. Step 5
 # does not send the reader to step 6 by hand.
+# shellcheck disable=SC2034 # read in check's eval
 dm_none=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/no-display-manager" BUCHHWIN_DEFAULT_TARGET=multi-user.target "$script" --distro fedora)
 check 'without a display manager nothing is switched, and the way in is said' \
   '[[ $dm_none == *"no login screen is set up: install a display manager"* ]]'
 ln -s /usr/lib/systemd/system/plasmalogin.service "$stub_bin/display-manager.service"
+# shellcheck disable=SC2034 # read in check's eval
 dm_there=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/display-manager.service" BUCHHWIN_DEFAULT_TARGET=graphical.target "$script" --distro fedora)
 check 'another display manager in use stays and nothing is switched' \
   '[[ $dm_there == *"the display manager stays plasmalogin.service"* ]]'
+# shellcheck disable=SC2034 # read in check's eval
 dm_other=$(BUCHHWIN_DISPLAY_MANAGER_LINK="$stub_bin/display-manager.service" BUCHHWIN_DEFAULT_TARGET=multi-user.target "$script" --distro fedora)
 check 'and is not replaced on a system that boots to a console either; the way to it is said' \
   '[[ $dm_other == *"sudo systemctl set-default graphical.target"* ]]'
@@ -190,6 +202,7 @@ safe() {
       STUB_QU=$1 STUB_PRINT_ERR=$2 STUB_PRINT_EXIT=${3:-0}
     apply=true
     run() { printf 'RUN %s\n' "$*"; }
+    # shellcheck source=install/lib/distro.sh
     . "$lib"
     pkg_install_safe arch quickshell
   ) 2>&1
@@ -214,11 +227,14 @@ check 'Arch: the check never refreshes the database (no -Sy)' \
 
 # Captured, not read back from $?: under set -e a failing --help would end
 # the script before the check, so the check could only ever pass.
-help_status=0; "$script" --help >/dev/null 2>&1 || help_status=$?
+help_status=0
+# shellcheck disable=SC2034 # read in check's eval
+"$script" --help >/dev/null 2>&1 || help_status=$?
 check '--help exits 0' '[[ $help_status -eq 0 ]]'
 
 set +e
 "$script" --nonsense >/dev/null 2>&1
+# shellcheck disable=SC2034 # read in check's eval
 unknown=$?
 set -e
 check 'an unknown option exits 2' '[[ $unknown -eq 2 ]]'
@@ -226,7 +242,9 @@ check 'an unknown option exits 2' '[[ $unknown -eq 2 ]]'
 # ---- the default applications --------------------------------------------
 # Every category the installer sets has to be one default-apps.py knows, and
 # every desktop id has to look like one.
+# shellcheck disable=SC2034 # read in check's eval
 known=$(grep -oP '^\s*\("\K[a-z]+' "$project_dir/scripts/default-apps.py")
+# shellcheck disable=SC2034 # desktop_id is read in check's eval
 while IFS=: read -r category desktop_id; do
   [[ -z $category ]] && continue
   check "default-apps.py knows the category '$category'" \
@@ -257,6 +275,7 @@ step7() {
     set -euo pipefail
     export XDG_CONFIG_HOME="$xdg/config" XDG_DATA_HOME="$xdg/no-data" XDG_DATA_DIRS="$xdg/data" \
       XDG_CONFIG_DIRS="$xdg/no-etc" XDG_CURRENT_DESKTOP=buchhwin-shell:Hyprland
+    # shellcheck disable=SC2034 # read by app_default, evaluated next
     defaults_tool="$project_dir/scripts/default-apps.py"
     eval "$(sed -n '/^app_default() {/,/^}/p' "$script")"
     for entry in "$@"; do app_default "${entry%%:*}" "${entry#*:}"; done
@@ -318,6 +337,7 @@ done
 # ---- --skip-fonts ------------------------------------------------------------
 # "Leave fonts alone": the font packages too, not only the download - Arch's
 # two Nerd Fonts alone are some 230 MB. --list-packages still names them.
+# shellcheck disable=SC2034 # read in check's eval
 arch_nofonts=$("$script" --distro arch --skip-fonts)
 check 'Arch --skip-fonts installs no font package' \
   '[[ $arch_nofonts != *ttf-firacode-nerd* && $arch_nofonts != *inter-font* && $arch_nofonts == *"--skip-fonts: the font packages are left out"* ]]'
@@ -334,11 +354,13 @@ fontless_bin=$(mktemp -d)
 trap 'rm -rf -- "$os_release" "$stub_bin" "$pacman_bin" "$xdg" "$fontless_bin"' EXIT
 printf '#!/bin/sh\nexit 0\n' > "$fontless_bin/fc-list"
 chmod +x "$fontless_bin/fc-list"
+# shellcheck disable=SC2034 # read in check's eval
 fedora_fonts=$(PATH="$fontless_bin:$PATH" "$script" --distro fedora)
 check 'the dry run downloads the Nerd Fonts from a pinned release' \
   '[[ $fedora_fonts == *"nerd-fonts/releases/download/v"*"/FiraCode.zip (Nerd Fonts v"*", sha256 "* && $fedora_fonts != *"releases/latest"* ]]'
 font_entries=$(sed -n '/^nerd_fonts=(/,/^)/p' "$script" | grep -oP '^\s*"\K[^"]+')
 check 'there are two Nerd Fonts entries' '[[ $(grep -c . <<<"$font_entries") -eq 2 ]]'
+# shellcheck disable=SC2034 # sum is read in check's eval
 while IFS='|' read -r _ archive _ _ sum; do
   check "$archive carries a sha256" '[[ $sum =~ ^[0-9a-f]{64}$ ]]'
 done <<<"$font_entries"
@@ -372,6 +394,7 @@ provided() {   # provided MISSING OWNERS PACKAGE...: pkg_install_safe arch, --ap
     shift 2
     apply=true
     run() { printf 'RUN %s\n' "$*"; }
+    # shellcheck source=install/lib/distro.sh
     . "$lib"
     . "$project_dir/install/packages/arch.sh"
     pkg_install_safe arch "$@"
@@ -396,6 +419,7 @@ check "a list that is all installed installs nothing (status $provided_status: $
 nopacman_bin="$provides_bin/nopacman"
 mkdir -p "$nopacman_bin"
 ln -s "$(command -v grep)" "$nopacman_bin/grep"
+# shellcheck source=install/lib/distro.sh
 out=$( (apply=false; run() { printf 'RUN %s\n' "$*"; }; . "$lib"; PATH="$nopacman_bin"; pkg_install_safe arch alacritty quickshell) 2>&1 ) || true
 check "without a pacman to ask, the dry run names the whole list ($out)" \
   '[[ $out == *"RUN sudo pacman -S --needed alacritty quickshell"* ]]'
@@ -427,7 +451,7 @@ if [[ $(PATH="$apply_bin:$PATH" command -v sudo) != "$apply_bin/sudo" ]]; then
 else
   for distro in fedora arch; do
     : > "$apply_root/calls.log"
-    rm -rf -- "$apply_root/home" && mkdir -p "$apply_root/home"
+    rm -rf -- "${apply_root:?}/home" && mkdir -p "$apply_root/home"
     status=0
     out=$(env -u BUCHHWIN_SHELL_PATH -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u BUCHHWIN_NESTED \
       PATH="$apply_bin:$PATH" HOME="$apply_root/home" XDG_CONFIG_HOME="$apply_root/home/.config" \

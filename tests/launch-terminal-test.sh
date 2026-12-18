@@ -118,6 +118,7 @@ check 'got alacritty -o window.opacity=0.8 -o colors.transparent_background_colo
 # runtime directory, for the socket's 107 bytes.
 if [[ -x $sys/setsid ]]; then
   drt=$(mktemp -d /tmp/buchhwin-alacritty.XXXXXX)
+  # shellcheck disable=SC2154 # pid is set by the trap's own read
   trap 'if [[ -r $drt/pids ]]; then while read -r pid; do kill "$pid" 2>/dev/null || true; done < "$drt/pids"; fi; rm -rf -- "$sandbox" "$drt"' EXIT
   mkdir -p "$drt/systemd"
   python3 -c 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$drt/systemd/private"

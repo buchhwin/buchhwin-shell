@@ -101,10 +101,14 @@ init() {
 }
 line_of() { grep -nF -- "$1" "$calls" | head -n1 | cut -d: -f1; }
 init
+# shellcheck disable=SC2034 # read in check's eval
 import=$(line_of "systemctl --user import-environment")
+# shellcheck disable=SC2034 # read in check's eval
 portal=$(line_of "systemctl --user restart xdg-desktop-portal.service")
 shell=$(line_of "setsid -f $project/scripts/start-shell.sh $project")
+# shellcheck disable=SC2034 # read in check's eval
 mask=$(line_of "systemctl --user mask --runtime app-geoclue")
+# shellcheck disable=SC2034 # read in check's eval
 autostart=$(line_of "systemctl --user start buchhwin-shell-autostart.target")
 check '[[ -n $import && -n $portal && -n $shell && $import -lt $shell && $shell -lt $portal ]]' "shell starts after the environment import and before the portal work"
 check '[[ -n $mask && -n $autostart && $shell -lt $mask && $mask -lt $autostart ]]' "skipped units masked before the autostart target"
@@ -115,7 +119,9 @@ check '! grep -q "hypr-plugin.sh" "$calls"' "without Sharp X11 the Hyprland plug
 mkdir -p "$home/.config/buchhwin-shell"
 printf '{ "display": { "xwaylandSharp": true } }\n' > "$home/.config/buchhwin-shell/settings.json"
 init
+# shellcheck disable=SC2034 # read in check's eval
 plugin=$(line_of "setsid -f $project/scripts/hypr-plugin.sh load")
+# shellcheck disable=SC2034 # read in check's eval
 shell=$(line_of "setsid -f $project/scripts/start-shell.sh $project")
 check '[[ -n $plugin && $plugin -lt $shell ]]' "with Sharp X11 the Hyprland plugin is built and loaded in the background, not waited for"
 rm "$home/.config/buchhwin-shell/settings.json"
@@ -184,6 +190,7 @@ python3 -c 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' 
 owned='case "$*" in *" NameHasOwner s org.kde.ksecretd"|*" NameHasOwner s org.freedesktop.impl.portal.desktop.kwallet") echo "b true" ;; *" NameHasOwner s "*) echo "b false" ;; *) printf "NAME PID PROCESS\norg.kde.ksecretd 42 ksecretd\norg.freedesktop.impl.portal.desktop.kwallet 42 ksecretd\n" ;; esac'
 stub busctl "case \"\$*\" in *get-property*) echo 'b false' ;; *) $owned ;; esac"
 init
+# shellcheck disable=SC2034 # read in check's eval
 kwallet=$(line_of "systemctl --user start plasma-kwallet-pam.service")
 check '[[ -n $kwallet && $kwallet -lt $(line_of "systemctl --user restart xdg-desktop-portal.service") ]]' \
   "the wallet is handed the login before the portal restart"
@@ -283,6 +290,7 @@ check 'grep -q "pam_unix.so *try_first_pass" "$arch_root/etc/pam.d/buchhwin-lock
 auth_lines() {
   sed -nE 's/^auth[[:space:]]+(\[[^]]*\]|[a-z]+)[[:space:]]+([^[:space:]]+)[[:space:]]*([^[:space:]]*).*/\1 \2 \3/p' "$1" | sed 's/ *$//'
 }
+# shellcheck disable=SC2034 # read in check's eval
 faillock_bracket=$'required pam_faillock.so preauth\n[success=1 default=bad] pam_unix.so try_first_pass\n[default=die] pam_faillock.so authfail\nrequired pam_env.so\nrequired pam_faillock.so authsucc'
 check '[[ $(auth_lines "$arch_root/etc/pam.d/buchhwin-lock-password") == "$faillock_bracket" ]]' \
   "Arch: the password-only service has system-auth's faillock bracket (preauth, pam_unix, authfail, pam_env, authsucc)"
@@ -360,7 +368,9 @@ check 'cmp -s "$derivative_root/etc/pam.d/buchhwin-lock" "$project_dir/session/p
 : > "$calls"
 status=0; env -u BUCHHWIN_SHELL_PATH -u XDG_CONFIG_HOME HOME="$home" "$wrapper" 2>/dev/null || status=$?
 check '[[ $status -eq 0 && $(configs) == hyprland.lua ]]' "wrapper runs the launcher from the home directory"
-status=0; env -u BUCHHWIN_SHELL_PATH HOME="$sandbox/nobody" "$wrapper" 2>"$sandbox/stderr.log" || status=$?
+status=0
+# shellcheck disable=SC2034 # read in check's eval
+env -u BUCHHWIN_SHELL_PATH HOME="$sandbox/nobody" "$wrapper" 2>"$sandbox/stderr.log" || status=$?
 check '[[ $status -eq 1 ]] && grep -q "is missing" "$sandbox/stderr.log"' "wrapper explains a missing launcher"
 
 # Plasma's kdedefaults (icon theme, colour scheme name) ahead of the config

@@ -80,6 +80,7 @@ printf 'ID=gentoo\n' > "$os/gentoo"
 doctor() {
   local release=$1; shift
   rc=0
+  # shellcheck disable=SC2034 # rc is read in check's eval
   out=$(env -i PATH="$bin" HOME="$home" XDG_CONFIG_HOME="$home/.config" BUCHHWIN_QT6_DIR="$qt6" \
           BUCHHWIN_SHARE_DIR="$share" BUCHHWIN_OS_RELEASE="$os/$release" BUS="$bus_all" "$@" bash "$project_dir/scripts/doctor.sh" 2>&1) || rc=$?
 }
@@ -218,6 +219,7 @@ check 'a stopped NetworkManager is said' 'has "missing  NetworkManager is not ru
 check 'a stopped BlueZ is said' 'has "missing  BlueZ is not running" && has "sudo systemctl enable --now bluetooth"'
 # Its line to copy joins the two steps with && (bash 5.2 read an unquoted
 # & in the replacement as the match: "bluez , then , then  sudo systemctl").
+# shellcheck disable=SC2034 # read in check's eval
 json_out=$(env -i PATH="$bin" HOME="$home" XDG_CONFIG_HOME="$home/.config" BUCHHWIN_QT6_DIR="$qt6" \
              BUCHHWIN_SHARE_DIR="$share" BUCHHWIN_OS_RELEASE="$os/arch" BUS="$bus_off" bash "$project_dir/scripts/doctor.sh" --json 2>&1) || true
 check 'BlueZ'"'"'s command joins its steps with &&' 'grep -qF "\"command\":\"sudo pacman -S bluez && sudo systemctl enable --now bluetooth\"" <<<"$json_out"'

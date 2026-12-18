@@ -114,6 +114,7 @@ action() {
   : > "$count"
   local name=$1; shift
   action_status=0
+  # shellcheck disable=SC2034 # action_status is read in check's eval
   env "${caller_unset[@]}" BUCHHWIN_NESTED_DIR="$sandbox/no-nested" CALLS="$calls" STUB_COUNT="$count" \
     XDG_RUNTIME_DIR="$run" "$@" bash "$project_dir/scripts/session-action.sh" "$name" >"$sandbox/out.log" 2>&1 \
     || action_status=$?

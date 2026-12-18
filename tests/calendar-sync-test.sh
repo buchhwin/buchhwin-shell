@@ -48,7 +48,9 @@ synced=$(grep -o 'agentInstanceSynchronize s [a-z_0-9]*' "$calls" | awk '{print 
 check '[[ $synced == "akonadi_google_resource_0 akonadi_davgroupware_resource_2 " ]]' "a helper that cannot name the calendars: the remote resources fetch whole (got: $synced)"
 
 : > "$calls"
-status=0; NO_AKONADI=1 PATH="$bin:$PATH" "$project_dir/scripts/calendar-sync.sh" || status=$?
+status=0
+# shellcheck disable=SC2034 # read in check's eval
+NO_AKONADI=1 PATH="$bin:$PATH" "$project_dir/scripts/calendar-sync.sh" || status=$?
 check '[[ $status == 0 && $(wc -l < "$calls") == 1 ]]' "without Akonadi one question and a quiet end"
 
 if (( failures )); then

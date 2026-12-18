@@ -82,8 +82,9 @@ export PATH="$work/bin:$PATH" HOME="$work/home" XDG_CONFIG_HOME="$work/home/.con
 # A Hyprland session of the test's own: its signature and socket in a runtime
 # directory of the sandbox (the shell is only restarted inside a session).
 # The nested sandbox goes there too.
-export HYPRLAND_INSTANCE_SIGNATURE=deploy-test BUCHHWIN_SHELL_PATH= XDG_RUNTIME_DIR="$work/run"
-mkdir -p -m 700 "$XDG_RUNTIME_DIR/hypr/deploy-test" "$XDG_RUNTIME_DIR/hypr/nested-stub"
+export HYPRLAND_INSTANCE_SIGNATURE=deploy-test BUCHHWIN_SHELL_PATH='' XDG_RUNTIME_DIR="$work/run"
+mkdir -p "$XDG_RUNTIME_DIR/hypr/deploy-test" "$XDG_RUNTIME_DIR/hypr/nested-stub"
+chmod 700 "$XDG_RUNTIME_DIR/hypr/deploy-test" "$XDG_RUNTIME_DIR/hypr/nested-stub"
 for sig in deploy-test nested-stub; do
   python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1])" "$XDG_RUNTIME_DIR/hypr/$sig/.socket.sock"
 done
@@ -126,7 +127,7 @@ fi
 export BUCHHWIN_STABLE_DIR="$work/home/.local/share/buchhwin-shell-stable"
 deploy() { "$dev/scripts/deploy.sh" "$@"; }
 
-deploy --status | grep -q 'No stable worktree' || fail "status without worktree"
+grep -q 'No stable worktree' <<<"$(deploy --status)" || fail "status without worktree"
 deploy --no-test --no-reload >/dev/null 2>&1 && fail "deploy without worktree must fail"
 
 deploy --init --no-reload >/dev/null

@@ -63,10 +63,12 @@ check '[[ $status -eq 2 ]]' "an id without a command is refused"
 check '! grep -q "^systemd-escape" "$calls"' "the unit name is escaped without systemd-escape"
 # Its escaping is systemd-escape's, byte for byte, where the real one exists.
 if [[ -x /usr/bin/systemd-escape ]]; then
+  # shellcheck source=/dev/null # one function, cut out of scripts/launch-app.sh
   source <(sed -n '/^unit_escape() {/,/^}/p' "$project_dir/scripts/launch-app.sh")
   for name in Alacritty brave-browser org.kde.okular .hidden 'a b' 'Ü-x' crx_abc a/b x:y_z.1 'a.b-c~d' "tab$(printf '\t')x" '-lead' 'trail.'; do
     unit_escape "$name"
     expected=$(/usr/bin/systemd-escape -- "$name")
+    # shellcheck disable=SC2154 # set by unit_escape, sourced above
     check '[[ $escaped == "$expected" ]]' "escaping $name: $escaped, systemd-escape says $expected"
   done
 fi
@@ -349,6 +351,7 @@ while read -r program launcher; do
   printf '%s\n' '[Desktop Entry]' "Exec=/opt/x/$program --app-id=a%%b \"--name=Web \\\"App\\\"\" %u" > "$apps/web-$program.desktop"
   : > "$calls"
   XDG_DATA_HOME="$sandbox/data" STUB_MAILTO="web-$program.desktop" xdg-open mailto:x@example.org
+  # shellcheck disable=SC2034 # read in check's eval
   unit=$(launcher_unit "$launcher")
   check 'grep -qE "unit=app-buchhwin-$unit-[0-9]+\.scope -- [^ ]+ --password-store=kwallet6 --app-id=a%b --name=Web \"App\" mailto:x@example.org$" "$calls"' \
     "a web app of $program goes through $launcher ($(grep systemd-run "$calls" | head -1))"
@@ -421,6 +424,7 @@ check '[[ $run_line == *"--unit=buchhwin-upgrade "*" -- alacritty -o window.opac
 # has 107 bytes. Every stand-in daemon is ended by the pid it wrote.
 drt=$(mktemp -d /tmp/buchhwin-alacritty.XXXXXX)
 daemon_pids="$sandbox/daemon-pids"
+# shellcheck disable=SC2154 # pid is set by the trap's own read
 trap 'if [[ -r $daemon_pids ]]; then while read -r pid; do kill "$pid" 2>/dev/null || true; done < "$daemon_pids"; fi; rm -rf -- "$sandbox" "$drt"' EXIT
 mkdir -p "$drt/systemd" "$sandbox/home" "$sandbox/work/sub"
 python3 -c 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$drt/systemd/private"

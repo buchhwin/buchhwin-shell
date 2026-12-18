@@ -48,6 +48,7 @@ printf 'NAME="Arch Linux"\nID=arch\n' > "$sandbox/os-arch"
 printf 'ID=endeavouros\nID_LIKE=arch\n' > "$sandbox/os-derivative"
 printf 'ID=fedora\nVERSION_ID=44\n' > "$sandbox/os-fedora"
 db="$sandbox/cache/buchhwin-shell/checkup-db"
+# shellcheck disable=SC2034 # read in check's eval
 machine=$(uname -m)
 
 stubs() { export STUB_OUT=${1:-} STUB_EXIT=${2:-0} STUB_ERR=${3:-} STUB_AUR=${4:-}; unset STUB_NOSYNC_OUT STUB_NOSYNC_EXIT; }
@@ -55,6 +56,7 @@ stubs() { export STUB_OUT=${1:-} STUB_EXIT=${2:-0} STUB_ERR=${3:-} STUB_AUR=${4:
 run() {
   local os_release=$1; shift
   : > "$calls"
+  # shellcheck disable=SC2034 # status is read in check's eval
   out=$(env -u CHECKUPDATES_DB -u XDG_CONFIG_HOME PATH="$bin" HOME="$sandbox/home" \
     XDG_CACHE_HOME="$sandbox/cache" XDG_RUNTIME_DIR="$sandbox/run" BUCHHWIN_OS_RELEASE="$os_release" \
     "$BASH" "$script" "$@" 2>"$sandbox/stderr.log") && status=0 || status=$?

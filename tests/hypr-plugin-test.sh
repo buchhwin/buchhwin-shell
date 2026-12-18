@@ -44,6 +44,7 @@ fi
 # run [ARGS...]: the script in the sandbox; $out, $status, $err.
 run() {
   : > "$calls"
+  # shellcheck disable=SC2034 # status is read in check's eval
   out=$(env -u HYPRLAND_INSTANCE_SIGNATURE PATH="$bin" HOME="$sandbox/home" XDG_CACHE_HOME="$sandbox/cache" \
     BUCHHWIN_INCLUDE_DIR="$sandbox/include" "$bin/bash" "$script" "$@" 2>"$sandbox/stderr.log") && status=0 || status=$?
   err=$(cat "$sandbox/stderr.log")

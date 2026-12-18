@@ -139,7 +139,9 @@ check '[[ $elapsed -ge 1000 ]]' "the screen is taken a second later (${elapsed} 
 check 'grep -q "^grim -o eDP-1 " "$calls"' 'of the focused output'
 status=0; shoot_args bash "$project_dir/scripts/screenshot.sh" --delay soon screen 2>/dev/null || status=$?
 check '[[ $status -eq 2 ]]' 'a delay that is no number is refused'
-status=0; shoot_args bash "$project_dir/scripts/screenshot.sh" sideways 2>/dev/null || status=$?
+status=0
+# shellcheck disable=SC2034 # read in check's eval
+shoot_args bash "$project_dir/scripts/screenshot.sh" sideways 2>/dev/null || status=$?
 check '[[ $status -eq 2 ]]' 'so is a mode there is none of'
 
 # ---- text from the screen -------------------------------------------------------
@@ -179,6 +181,7 @@ check 'grep -q "sudo dnf install tesseract-langpack-eng tesseract-langpack-deu$"
 # xdg-user-dir answers $HOME then: the screenshot goes to ~/Pictures/Screenshots
 # all the same, never ~/Screenshots.
 stub xdg-user-dir "echo '$sandbox/home'"
+# shellcheck disable=SC2034 # read in check's eval
 saved_before=$(ls "$sandbox/home/Pictures/Screenshots" | wc -l)
 shoot_args bash "$project_dir/scripts/screenshot.sh" screen >/dev/null 2>&1 || true
 check '[[ $(ls "$sandbox/home/Pictures/Screenshots" | wc -l) -gt $saved_before && ! -e $sandbox/home/Screenshots ]]' \

@@ -138,7 +138,8 @@ bus "org.freedesktop.secrets $keyring"
 run status
 check '[[ $status -eq 2 && $out == "no service" ]]' "gnome-keyring alone is not the KDE wallet (got $status: $out)"
 check 'grep -q -- "GetConnectionUnixProcessID s :1.$keyring" "$calls"' "its owner was looked up by its process"
-start=$(date +%s); run ensure --wait 1; end=$(date +%s)
+# shellcheck disable=SC2034 # start and end are read in check's eval
+{ start=$(date +%s); run ensure --wait 1; end=$(date +%s); }
 check '[[ $status -eq 2 && $(( end - start )) -ge 1 ]]' "--wait waits for ksecretd while gnome-keyring holds the generic name"
 
 # Nothing the script does may activate a service, over every run above: each

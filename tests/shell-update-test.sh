@@ -64,7 +64,8 @@ export PATH="$work/bin:$PATH" HOME="$work/home" XDG_CONFIG_HOME="$work/home/.con
 # A Hyprland session of the test's own, socket and all, in a runtime directory
 # of the sandbox: the shell is only restarted inside one.
 export HYPRLAND_INSTANCE_SIGNATURE=shell-update-test XDG_RUNTIME_DIR="$work/run"
-mkdir -p -m 700 "$XDG_RUNTIME_DIR/hypr/shell-update-test"
+mkdir -p "$XDG_RUNTIME_DIR/hypr/shell-update-test"
+chmod 700 "$XDG_RUNTIME_DIR/hypr/shell-update-test"
 python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1])" "$XDG_RUNTIME_DIR/hypr/shell-update-test/.socket.sock"
 unset BUCHHWIN_NESTED BUCHHWIN_NESTED_DIR WAYLAND_DISPLAY BUCHHWIN_START_WITHOUT_HYPRLAND
 unset BUCHHWIN_SHELL_PATH
@@ -236,9 +237,12 @@ check '[[ $(git -C "$src" log -1 --format=%s) == "local: mine" ]]' 'and nothing 
 
 # a nested session never applies: refused for that, before anything else (the
 # clone here would be refused for its local commit too, so the reason is read)
+# shellcheck disable=SC2034 # read in check's eval
 head_before=$(git -C "$src" rev-parse HEAD)
 : > "$work/calls.log"
-nested_status=0; out=$(BUCHHWIN_NESTED=1 update apply 2>&1) || nested_status=$?
+nested_status=0
+# shellcheck disable=SC2034 # read in check's eval
+out=$(BUCHHWIN_NESTED=1 update apply 2>&1) || nested_status=$?
 check '[[ $nested_status -ne 0 ]] && grep -q "from a nested test session" <<<"$out"' "a nested session is refused ($out)"
 check '[[ $(git -C "$src" rev-parse HEAD) == "$head_before" ]] && ! grep -q "^notify-send" "$work/calls.log"' 'and nothing is moved or notified'
 

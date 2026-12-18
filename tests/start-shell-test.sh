@@ -179,7 +179,7 @@ check '[[ ! -s $PKILLS ]]' "nothing to reap, nothing killed ($(wc -l < "$PKILLS"
 # exact command line, this user only, only real orphans (adopted by PID 1 or
 # the user manager). Never one a living quickshell owns (nested vs real
 # session), never the user's own (`nmcli monitor` under a terminal's zsh).
-( sleep 120 </dev/null >/dev/null 2>&1 & echo $! > "$SB/orphan.pid" )
+( sleep 120 >/dev/null 2>&1 & echo $! > "$SB/orphan.pid" )
 orphan=$(cat "$SB/orphan.pid")        # its parent is gone: adopted
 trap 'kill "$orphan" 2>/dev/null; rm -rf -- "$SB"' EXIT
 sleep 120 & users_own=$!              # its parent is this test, as a terminal's zsh
@@ -229,6 +229,7 @@ in_session=(HYPRLAND_INSTANCE_SIGNATURE=sig-alive XDG_RUNTIME_DIR="$SB/run")
 # Without a Hyprland to belong to (none listed, a dead socket, or another
 # display only) nothing starts and the tray owner is left alone; the tests'
 # opt-in starts a shell but still never touches the tray.
+# shellcheck disable=SC2034 # read in check's eval
 shell_log="$SB/state/buchhwin-shell/quickshell.log"
 refused() {   # refused LABEL ENV...: refused with a note, nothing started, kded6 alive
   local label=$1 rc=0; shift

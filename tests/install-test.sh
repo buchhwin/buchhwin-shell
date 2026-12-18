@@ -61,6 +61,7 @@ rm -f "$home"/.local/bin/buchhwin.backup-*
 # Each skipped autostart entry gets the drop-in that keeps it out of this
 # session (systemd/autostart-skip.conf), and the dry run lists them.
 if command -v systemd-escape >/dev/null 2>&1; then
+  # shellcheck disable=SC2034 # read in check's eval
   dropin="$XDG_CONFIG_HOME/systemd/user/app-print\x2dapplet@autostart.service.d/buchhwin-shell.conf"
   check '[[ -L $dropin && $(readlink -f -- "$dropin") == "$checkout/systemd/autostart-skip.conf" ]]' 'each skipped autostart entry gets the drop-in'
   "$checkout/install/install.sh" > "$sandbox/dropin-dry.log" 2>&1 || true
@@ -120,7 +121,7 @@ fi
 xdghome="$sandbox/xdghome"
 xdgcheckout="$xdghome/.local/share/buchhwin-shell-stable"
 mkdir -p "$xdgcheckout"
-cp -r "$checkout/." "$xdgcheckout/"
+cp -R "$checkout/." "$xdgcheckout/"
 HOME="$xdghome" XDG_CONFIG_HOME="$sandbox/xdg/config" XDG_DATA_HOME="$sandbox/xdg/data" \
   "$xdgcheckout/install/install.sh" --apply > "$sandbox/xdg.log" 2>&1 \
   || { printf 'FAIL install: --apply with XDG dirs elsewhere exited non-zero\n'; cat "$sandbox/xdg.log"; exit 1; }
@@ -144,12 +145,13 @@ repohome="$sandbox/repohome"
 dev="$repohome/git/buchhwin-shell"
 stable="$repohome/.local/share/buchhwin-shell-stable"
 mkdir -p "$dev"
-cp -r "$checkout/." "$dev/"
+cp -R "$checkout/." "$dev/"
 git -C "$dev" init -q -b main
 git -C "$dev" add -A
 git -C "$dev" -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false commit -q -m fixture
 git -C "$dev" worktree add -q -b stable "$stable"
 in_repohome() { HOME="$repohome" XDG_CONFIG_HOME="$repohome/.config" XDG_DATA_HOME="$repohome/.local/share" "$@"; }
+# shellcheck disable=SC2034 # read in check's eval
 session="$repohome/.local/share/buchhwin-shell"
 
 # What deploy.sh --init does: the stable worktree's own copy links to itself.
@@ -188,7 +190,9 @@ git -C "$stable" checkout -q -b elsewhere
 in_repohome "$dev/install/install.sh" --apply > /dev/null 2>&1
 check '[[ $(readlink -f -- "$session") == "$dev" ]]' 'a worktree on another branch than stable is not kept'
 
-unknown=0; in_repohome "$dev/install/install.sh" --aply > /dev/null 2>&1 || unknown=$?
+unknown=0
+# shellcheck disable=SC2034 # read in check's eval
+in_repohome "$dev/install/install.sh" --aply > /dev/null 2>&1 || unknown=$?
 check '[[ $unknown -eq 2 ]]' 'an unknown option is refused before anything happens'
 
 # ---- no user manager to reload ----------------------------------------------
@@ -201,7 +205,7 @@ chmod +x "$nomanager_bin/systemctl"
 nmhome="$sandbox/nmhome"
 nmcheckout="$nmhome/.local/share/buchhwin-shell-stable"
 mkdir -p "$nmcheckout"
-cp -r "$checkout/." "$nmcheckout/"
+cp -R "$checkout/." "$nmcheckout/"
 nm_status=0
 PATH="$nomanager_bin:$PATH" HOME="$nmhome" XDG_CONFIG_HOME="$nmhome/.config" \
   "$nmcheckout/install/install.sh" --apply > "$sandbox/nomanager.log" 2>&1 || nm_status=$?

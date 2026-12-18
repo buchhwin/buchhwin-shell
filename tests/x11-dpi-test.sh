@@ -69,10 +69,10 @@ check '! grep -q "load" "$CALLS"' 'and never loads a snapshot'
 # without DISPLAY (or xrdb) there is no database to write, but Steam's scale
 # needs neither: it is still left for the launcher, and a reset still takes it
 : > "$CALLS"
-DISPLAY= bash ./scripts/apply-x11-dpi.sh 144
+DISPLAY='' bash ./scripts/apply-x11-dpi.sh 144
 check '[[ $(cat "$XDG_RUNTIME_DIR/buchhwin-shell/steam-scale" 2>/dev/null) == 1.5 ]]' 'without DISPLAY Steam'"'"'s scale is still written'
 check '! grep -q "^xrdb" "$CALLS"' 'and xrdb is not asked'
-DISPLAY= bash ./scripts/apply-x11-dpi.sh reset
+DISPLAY='' bash ./scripts/apply-x11-dpi.sh reset
 check '[[ ! -e "$XDG_RUNTIME_DIR/buchhwin-shell/steam-scale" ]]' 'and a reset without DISPLAY removes it'
 
 # reset on an empty database is not an error

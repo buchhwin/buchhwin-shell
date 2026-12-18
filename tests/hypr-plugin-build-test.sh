@@ -56,6 +56,7 @@ plugin; status=$?
 check '[[ $status == 0 && $(builds) == 1 && $(built) == 1 ]]' "a first load builds once (status $status, $(builds) builds, $(built) files)"
 check 'grep -q "^hyprctl plugin load $cache/.*/xcursor-scale.so" "$calls"' "and loads the build"
 check '[[ -z $(find "$cache" -name "*.partial*") ]]' 'and leaves no partial file'
+# shellcheck disable=SC2034 # read in check's eval
 first=$(find "$cache" -name 'xcursor-scale.so')
 
 # Loaded already: nothing is built, even for another installed Hyprland (an

@@ -76,7 +76,9 @@ check '[[ $(cat "$conf") == "$(printf "[General]\n#Name = BlueZ")" && ! -e $conf
   "on takes the added section back too, and the copy with it ($(tr '\n' '|' < "$conf"))"
 "$installer" off --root "$sandbox" >/dev/null
 rm -f -- "$conf" "$conf.before-buchhwin"
-status=0; "$installer" off --root "$sandbox" >/dev/null 2>&1 || status=$?
+status=0
+# shellcheck disable=SC2034 # read in check's eval
+"$installer" off --root "$sandbox" >/dev/null 2>&1 || status=$?
 check '[[ $status -ne 0 && ! -e $conf ]]' 'without main.conf nothing is written (BlueZ is not installed)'
 
 # A drop-in of an older version of the script goes; one that is not ours stays.

@@ -9,6 +9,7 @@ project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." &
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/buchhwin-lidtest.XXXXXX")
 trap 'rm -rf -- "$sandbox"' EXIT
 installer="$project_dir/install/fingerprint-lid.sh"
+# shellcheck disable=SC2034 # read in check's eval
 helper="$project_dir/session/pam/buchhwin-lid-closed"
 failures=0
 
@@ -20,7 +21,7 @@ check() {
 make_root() {
   local root=$1; shift
   mkdir -p "$root/usr/share/authselect/default" "$root/proc/acpi/button/lid/LID"
-  cp -r "$project_dir/tests/fixtures/authselect/local" "$root/usr/share/authselect/default/"
+  cp -R "$project_dir/tests/fixtures/authselect/local" "$root/usr/share/authselect/default/"
   printf 'state:      open\n' > "$root/proc/acpi/button/lid/LID/state"
   python3 "$project_dir/tests/fixtures/authselect/authselect-stub.py" "$root" select local "$@" >/dev/null
   rm -f "$root/authselect-calls.log"
@@ -36,6 +37,7 @@ must() {
   output=$(run "$@" 2>&1) || rc=$?
   (( rc == 0 )) || { printf 'FAIL fingerprint-lid: %s exited %s: %s\n' "${*:2}" "$rc" "$output"; failures=$((failures + 1)); }
 }
+# shellcheck disable=SC2034 # read in check's eval
 line=$("$installer" line)
 squeeze() { tr -s ' \t' ' ' <<<"$1" | sed 's/ $//'; }
 
@@ -75,6 +77,7 @@ check 'grep -qx "custom/buchhwin-lid" <(head -n1 "$root/etc/authselect/authselec
 check '[[ $(tail -n +2 "$root/etc/authselect/authselect.conf") == $(tail -n +2 "$sandbox/authselect.conf.orig") ]]' "features kept"
 check 'grep -q -- "--backup=buchhwin-before-lid-" "$root/authselect-calls.log"' "authselect backup requested"
 check '[[ $(<"$root/var/lib/buchhwin-shell/fingerprint-lid/base-profile") == local ]]' "base profile recorded"
+# shellcheck disable=SC2034 # read in check's eval
 template="$root/etc/authselect/custom/buchhwin-lid/system-auth"
 check '[[ $(grep -c buchhwin-lid-closed "$template") == 1 ]]' "one template line"
 check 'grep -B0 -A1 buchhwin-lid-closed "$template" | tail -n1 | grep -q "pam_fprintd.so"' "template line before pam_fprintd"
@@ -82,6 +85,7 @@ check 'grep buchhwin-lid-closed "$template" | grep -qF "{include if \"with-finge
 check 'cmp -s <(grep -v buchhwin-lid-closed "$template") "$root/usr/share/authselect/default/local/system-auth"' "template otherwise unchanged"
 mapfile -t live < "$root/etc/authselect/system-auth"
 at=-1
+# shellcheck disable=SC2034 # at is read in check's eval
 for i in "${!live[@]}"; do [[ ${live[i]} == *buchhwin-lid-closed* ]] && at=$i; done
 check '(( at > 0 )) && [[ $(squeeze "${live[at]}") == "$(squeeze "$line")" ]]' "live line is exact"
 check '[[ ${live[at + 1]} == *"sufficient"*"pam_fprintd.so"* ]]' "live line directly before pam_fprintd"
