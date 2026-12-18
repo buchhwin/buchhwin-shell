@@ -57,9 +57,11 @@ count() { grep -c "^$1 " "$calls" 2>/dev/null || true; }
 
 # A second press while the first selection is up: no second slurp.
 : > "$calls"
-shoot SLURP_SECONDS=1.5 &
+shoot SLURP_SECONDS=2.5 &
 first=$!
-sleep 0.4
+# Until the first run's selection is up (it holds the lock by then), not a
+# fixed wait a busy machine can outrun.
+for _ in {1..60}; do [[ $(count slurp) -ge 1 ]] && break; sleep 0.05; done
 shoot SLURP_SECONDS=0
 check '[[ $(count slurp) -eq 1 ]]' 'a second press while selecting starts no second selection'
 wait "$first"

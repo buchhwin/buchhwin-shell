@@ -213,14 +213,20 @@ check '[[ $(sec ahead <<<"$report") == 1 && $(sec behind <<<"$report") == 1 ]]' 
 check '! update apply >/dev/null 2>&1' 'a local commit refuses the update'
 check '[[ $(git -C "$src" log -1 --format=%s) == "local: mine" ]]' 'and nothing was merged over it'
 
-# a nested session never applies
-check '! BUCHHWIN_NESTED=1 update apply >/dev/null 2>&1' 'a nested session is refused'
+# a nested session never applies: refused for that, before anything else (the
+# clone here would be refused for its local commit too, so the reason is read)
+head_before=$(git -C "$src" rev-parse HEAD)
+: > "$work/calls.log"
+nested_status=0; out=$(BUCHHWIN_NESTED=1 update apply 2>&1) || nested_status=$?
+check '[[ $nested_status -ne 0 ]] && grep -q "from a nested test session" <<<"$out"' "a nested session is refused ($out)"
+check '[[ $(git -C "$src" rev-parse HEAD) == "$head_before" ]] && ! grep -q "^notify-send" "$work/calls.log"' 'and nothing is moved or notified'
 
 # no remote, and no checkout
 gitc -C "$src" branch --quiet --unset-upstream
 report=$(update check)
 check '[[ $(sed -n "/^@repo/{n;p;q}" <<<"$report") == local ]]' 'a checkout without a remote says local'
-check '! update apply >/dev/null 2>&1' 'and cannot be updated'
+out=$(update apply 2>&1) && out="exit 0: $out"
+check 'grep -q "follows no remote" <<<"$out"' "and cannot be updated ($out)"
 rm "$HOME/.local/share/buchhwin-shell"; mkdir "$HOME/.local/share/buchhwin-shell"
 report=$(update check)
 check '[[ $(sed -n "/^@repo/{n;p;q}" <<<"$report") == none ]]' 'a directory that is no checkout says none'

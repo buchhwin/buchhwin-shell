@@ -114,7 +114,12 @@ echo "\$* FRESH=\${BUCHHWIN_NESTED_FRESH-} DIR=\${BUCHHWIN_NESTED_DIR-}" >> "$wo
 exit "\${STUB_TEST_STATUS:-1}"
 EOF
 chmod +x "$dev/scripts/test.sh"
-git -C "$dev" add -A && git -C "$dev" commit --quiet -m "test: current scripts" || true
+# Nothing to commit is fine (the stub may already be the checkout's); any other
+# failure would leave the cases below on an unknown tree.
+git -C "$dev" add -A
+if [[ -n $(git -C "$dev" status --porcelain) ]]; then
+  git -C "$dev" commit --quiet -m "test: current scripts" || { printf 'FAIL deploy: the fixture commit failed\n'; exit 1; }
+fi
 export BUCHHWIN_STABLE_DIR="$work/home/.local/share/buchhwin-shell-stable"
 deploy() { "$dev/scripts/deploy.sh" "$@"; }
 
@@ -224,17 +229,21 @@ deploy --rollback --no-reload >/dev/null
 # stable, a non-fast-forward target, running from the stable worktree.
 echo "dirty" >> "$dev/README.md"
 git -C "$dev" commit --quiet --allow-empty -m "chore: empty"
-deploy --no-test --no-reload >/dev/null 2>&1 && fail "dirty development checkout must be refused"
+out=$(deploy --no-test --no-reload 2>&1) && fail "dirty development checkout must be refused"
+grep -q "has uncommitted changes" <<<"$out" || fail "a dirty development checkout is refused for that ($out)"
 git -C "$dev" checkout --quiet -- README.md
 echo "local" >> "$BUCHHWIN_STABLE_DIR/README.md"
-deploy --no-test --no-reload >/dev/null 2>&1 && fail "dirty stable worktree must be refused"
+out=$(deploy --no-test --no-reload 2>&1) && fail "dirty stable worktree must be refused"
+grep -q "stable worktree has local changes" <<<"$out" || fail "a dirty stable worktree is refused for that ($out)"
 git -C "$BUCHHWIN_STABLE_DIR" checkout --quiet -- README.md
 git -C "$dev" checkout --quiet -b diverged "$(git -C "$dev" rev-parse main~3)"
 echo "other" >> "$dev/README.md"
 git -C "$dev" commit --quiet -am "diverged"
-deploy --no-test --no-reload --ref diverged >/dev/null 2>&1 && fail "non-fast-forward deploy must be refused"
+out=$(deploy --no-test --no-reload --ref diverged 2>&1) && fail "non-fast-forward deploy must be refused"
+grep -q "(no fast-forward)" <<<"$out" || fail "a non-fast-forward deploy is refused for that ($out)"
 git -C "$dev" checkout --quiet main
-"$BUCHHWIN_STABLE_DIR/scripts/deploy.sh" --status >/dev/null 2>&1 && fail "deploy from the stable worktree must be refused"
+out=$("$BUCHHWIN_STABLE_DIR/scripts/deploy.sh" --status 2>&1) && fail "deploy from the stable worktree must be refused"
+grep -q "not from the stable worktree" <<<"$out" || fail "a deploy from the stable worktree is refused for that ($out)"
 # An untracked file the commit does not carry: the suite would test it, stable
 # would not get it. Ignored files do not count.
 git -C "$dev" commit --quiet --allow-empty -m "chore: before an untracked file"
@@ -337,8 +346,10 @@ for action in --no-test --rollback; do
 done
 out=$(nested HYPRLAND_INSTANCE_SIGNATURE=nested-stub WAYLAND_DISPLAY=wayland-nested-stub "$dev/scripts/deploy.sh" --no-test 2>&1) \
   && fail "deploy with the nested signature and display must refuse"
+grep -q 'points at a nested session' <<<"$out" || fail "deploy with the nested signature and display does not say why ($out)"
 out=$(nested HYPRLAND_INSTANCE_SIGNATURE=nested-stub "$dev/scripts/deploy.sh" --no-test 2>&1) \
   && fail "deploy with the nested signature alone must refuse"
+grep -q 'points at a nested session' <<<"$out" || fail "deploy with the nested signature alone does not say why ($out)"
 [[ $(git -C "$BUCHHWIN_STABLE_DIR" rev-parse HEAD) == "$deployed" ]] || fail "a deploy from a nested terminal moved stable"
 # shellcheck disable=SC2086
 env $exports "$dev/scripts/deploy.sh" --status >/dev/null 2>&1 || fail "deploy --status with the nested exports failed"

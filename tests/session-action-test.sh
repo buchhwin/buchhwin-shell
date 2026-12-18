@@ -107,13 +107,16 @@ lock() {
   elapsed=$(( ($(date +%s%N) - started) / 1000000 ))
   if [[ -n $writer ]]; then wait "$writer" 2>/dev/null || true; fi
 }
-# The same for the power actions, which go to (the stub) systemctl.
+# The same for the power actions, which go to (the stub) systemctl; the
+# script's status in $action_status.
 action() {
   : > "$calls"
   : > "$count"
   local name=$1; shift
-  env -u BUCHHWIN_NESTED BUCHHWIN_NESTED_DIR="$sandbox/no-nested" CALLS="$calls" STUB_COUNT="$count" \
-    XDG_RUNTIME_DIR="$run" "$@" bash "$project_dir/scripts/session-action.sh" "$name" >"$sandbox/out.log" 2>&1
+  action_status=0
+  env "${caller_unset[@]}" BUCHHWIN_NESTED_DIR="$sandbox/no-nested" CALLS="$calls" STUB_COUNT="$count" \
+    XDG_RUNTIME_DIR="$run" "$@" bash "$project_dir/scripts/session-action.sh" "$name" >"$sandbox/out.log" 2>&1 \
+    || action_status=$?
 }
 said() { grep -q "$1" "$calls"; }
 mkdir -p "$sandbox/no-nested"
@@ -133,7 +136,7 @@ check '(( elapsed >= 2500 && elapsed < 6000 ))' "another locker's screen is wait
 
 marker_after=0 lock STUB_STATES=active
 check '! said "^systemd-run"' 'a running lock screen is left alone'
-check '(( elapsed < 1500 ))' "a lock screen that is up answers at once (${elapsed} ms)"
+check '(( elapsed < 2500 ))' "a lock screen that is up answers at once, not after the 3 s wait (${elapsed} ms)"
 
 # A before-sleep lock that arrives while another caller's lock screen is still
 # coming up returns once that screen has locked the session, not as soon as
@@ -175,9 +178,9 @@ rm -rf -- "$run"
 mkdir -p "$lockdir"
 ( sleep 0.3; echo 1 > "$lockdir/locked" ) &
 marker_writer=$!
-env -u BUCHHWIN_NESTED CALLS="$calls" STUB_COUNT="$count" XDG_RUNTIME_DIR="$run" \
+env "${caller_unset[@]}" BUCHHWIN_NESTED_DIR="$sandbox/no-nested" CALLS="$calls" STUB_COUNT="$count" XDG_RUNTIME_DIR="$run" \
   STUB_STATES="inactive active" STUB_RUN_FAILS=1 \
-  bash "$project_dir/scripts/session-action.sh" lock >"$sandbox/out.log" 2>&1
+  bash "$project_dir/scripts/session-action.sh" lock >"$sandbox/out.log" 2>&1 || true
 wait "$marker_writer" 2>/dev/null || true
 check '! said "stop"' "a refused name with someone else's lock screen up stops nothing"
 check '! said "^swaylock"' 'no fallback while another lock screen is coming up'
@@ -196,7 +199,7 @@ check 'said "^systemd-run" && said "^swaylock"' 'without an answer from systemct
 # once instead of after the whole wait.
 lock STUB_STATES="inactive failed" STUB_NO_MARKER=1
 check 'said "stop" && said "^swaylock"' 'a lock screen that failed on its way up falls back to swaylock'
-check '(( elapsed < 1000 ))' "at once, not after 3 s (${elapsed} ms)"
+check '(( elapsed < 2500 ))' "at once, not after 3 s (${elapsed} ms)"
 lock STUB_STATES="inactive inactive" STUB_NO_MARKER=1
 check 'said "^swaylock"' 'and so does one that ended'
 # One that is only slow is waited for as before.
@@ -257,7 +260,7 @@ printf 'sig-9\n' > "$nested/instance"
 action suspend
 check 'said "^systemctl suspend"' 'outside a nested session suspend reaches systemctl (the stub)'
 action suspend BUCHHWIN_NESTED=1
-check '[[ $? == 0 ]] && ! said "suspend"' 'BUCHHWIN_NESTED=1 skips suspend'
+check '[[ $action_status == 0 ]] && ! said "suspend"' 'BUCHHWIN_NESTED=1 skips suspend, and the call succeeds'
 action poweroff BUCHHWIN_NESTED_DIR="$nested" WAYLAND_DISPLAY=wayland-9
 check '! said "poweroff"' 'the nested display (files, no flag) skips poweroff'
 action reboot BUCHHWIN_NESTED_DIR="$nested" HYPRLAND_INSTANCE_SIGNATURE=sig-9

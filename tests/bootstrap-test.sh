@@ -400,6 +400,49 @@ out=$( (apply=false; run() { printf 'RUN %s\n' "$*"; }; . "$lib"; PATH="$nopacma
 check "without a pacman to ask, the dry run names the whole list ($out)" \
   '[[ $out == *"RUN sudo pacman -S --needed alacritty quickshell"* ]]'
 
+# ---- --apply end to end, every command a stand-in -----------------------------
+# The steps and the closing lines as --apply runs them, which the dry run never
+# reaches: sudo, the package managers, systemctl and zsh only record or answer,
+# curl refuses (--skip-fonts, and neither list fetches a binary), HOME and the
+# XDG directories are the sandbox's, and the login screen is a sandbox link.
+apply_root=$(mktemp -d)
+apply_bin="$apply_root/bin"
+mkdir -p "$apply_bin" "$apply_root/home"
+for tool in sudo dnf systemctl zsh; do
+  printf '#!/bin/sh\nprintf "%%s %%s\\n" "%s" "$*" >> "%s/calls.log"\nexit 0\n' "$tool" "$apply_root" > "$apply_bin/$tool"
+done
+# pacman: -T finds nothing missing, -Q has nothing installed, -Qu no upgrade pending.
+cat > "$apply_bin/pacman" <<P
+#!/bin/sh
+printf 'pacman %s\n' "\$*" >> "$apply_root/calls.log"
+case "\$1" in -Q) exit 1 ;; esac
+exit 0
+P
+printf '#!/bin/sh\necho "curl must not run here" >&2\nexit 22\n' > "$apply_bin/curl"
+chmod +x "$apply_bin"/*
+ln -s /dev/null "$apply_root/display-manager.service"
+if [[ $(PATH="$apply_bin:$PATH" command -v sudo) != "$apply_bin/sudo" ]]; then
+  printf 'bootstrap test: stubs are not first in PATH, refusing the --apply run\n' >&2
+  failures=$((failures + 1))
+else
+  for distro in fedora arch; do
+    : > "$apply_root/calls.log"
+    rm -rf -- "$apply_root/home" && mkdir -p "$apply_root/home"
+    status=0
+    out=$(env -u BUCHHWIN_SHELL_PATH -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u BUCHHWIN_NESTED \
+      PATH="$apply_bin:$PATH" HOME="$apply_root/home" XDG_CONFIG_HOME="$apply_root/home/.config" \
+      XDG_DATA_HOME="$apply_root/home/.local/share" XDG_STATE_HOME="$apply_root/home/.local/state" \
+      XDG_CACHE_HOME="$apply_root/home/.cache" BUCHHWIN_DISPLAY_MANAGER_LINK="$apply_root/display-manager.service" \
+      BUCHHWIN_DEFAULT_TARGET=graphical.target \
+      "$script" --apply --distro "$distro" --skip-fonts --skip-apps 2>&1) || status=$?
+    check "--apply on $distro runs to its end ($status: $(tail -n 3 <<<"$out"))" \
+      '[[ $status -eq 0 && $out == *"Done. Log out and choose **buchhwin-shell**"* && $out == *"/scripts/session-check.sh"* ]]'
+    check "and the session entry went through sudo ($distro)" \
+      'grep -q "^sudo env BUCHHWIN_DISTRO=$distro .*/install/system-install.sh" "$apply_root/calls.log"'
+  done
+fi
+rm -rf -- "$apply_root"
+
 if (( failures )); then
   printf 'TESTS FAILED bootstrap (%d failed)\n' "$failures"
   exit 1

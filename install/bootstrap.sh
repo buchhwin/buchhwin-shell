@@ -306,12 +306,8 @@ else
 fi
 
 if $apply; then
-  if (( ${#system_args[@]} )); then
-    # From a console there is nothing to log out to: the login screen comes at boot.
-    printf '\nDone. Reboot, and choose **buchhwin-shell** on the login screen.\n'
-  else
-    printf '\nDone. Log out and choose **buchhwin-shell** from the session list.\n'
-  fi
+  # Step 6 said what to do without a display manager.
+  printf '\nDone. Log out and choose **buchhwin-shell** from the session list.\n'
   printf 'Then, inside the session:  %s/scripts/session-check.sh\n' "$project_dir"
 else
   printf '\nNothing was changed. Run %s --apply to continue.\n' "$0"

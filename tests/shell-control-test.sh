@@ -30,11 +30,20 @@ esac
 exit 0
 EOF
 # pgrep answers from the environment: $SHELL_PIDS for a shell's command line,
-# $PACMAN_PIDS for a package manager, nothing otherwise - never the host's.
+# $PACKAGE_PIDS (pid:name ...) for `pgrep -x PATTERN`, matched against the
+# pattern as pgrep would, so a pattern without a name finds nothing; never the
+# host's processes.
 cat > "$bin/pgrep" <<'EOF'
 #!/bin/sh
+case "$1" in
+  -x)
+    found=1
+    for entry in ${PACKAGE_PIDS:-}; do
+      if printf '%s\n' "${entry#*:}" | grep -Eqx -- "$2"; then printf '%s\n' "${entry%%:*}"; found=0; fi
+    done
+    exit $found ;;
+esac
 case "$*" in
-  *"pacman|paru|yay"*) [ -n "${PACMAN_PIDS:-}" ] || exit 1; printf '%s\n' $PACMAN_PIDS ;;
   *"^quickshell "*) [ -n "${SHELL_PIDS:-}" ] || exit 1; printf '%s\n' $SHELL_PIDS ;;
   *) exit 1 ;;
 esac
@@ -390,16 +399,29 @@ for _ in {1..20}; do [[ -s $sandbox/pacman.pid ]] && break; sleep 0.05; done
 fake_pacman=$(cat "$sandbox/pacman.pid")
 : > "$calls"
 status=0
-SHELL_PIDS=$fake_shell PACMAN_PIDS=$fake_pacman sandboxed WAYLAND_DISPLAY=wayland-0 HYPRLAND_INSTANCE_SIGNATURE=real-signature \
+SHELL_PIDS=$fake_shell PACKAGE_PIDS=$fake_pacman:pacman sandboxed WAYLAND_DISPLAY=wayland-0 HYPRLAND_INSTANCE_SIGNATURE=real-signature \
   BUCHHWIN_SHELL_PATH="$checkout" bash "$checkout/scripts/reload-shell.sh" >"$sandbox/out.log" 2>"$sandbox/err.log" || status=$?
 check '[[ $status -ne 0 ]] && ! said "^quickshell kill" && ! said "^start-shell"' "a pacman below the shell refuses the reload (status $status)"
 check 'grep -q "package upgrade (pid $fake_pacman)" "$sandbox/err.log" && said "^notify-send .*The shell was not restarted"' "and says so, in a notification too"
 : > "$calls"
 sleep 30 & unrelated=$!
-SHELL_PIDS=$unrelated PACMAN_PIDS=$fake_pacman sandboxed WAYLAND_DISPLAY=wayland-0 HYPRLAND_INSTANCE_SIGNATURE=real-signature \
+SHELL_PIDS=$unrelated PACKAGE_PIDS=$fake_pacman:pacman sandboxed WAYLAND_DISPLAY=wayland-0 HYPRLAND_INSTANCE_SIGNATURE=real-signature \
   BUCHHWIN_SHELL_PATH="$checkout" bash "$checkout/scripts/reload-shell.sh" >/dev/null 2>&1 || true
 for _ in {1..20}; do said "^start-shell" && break; sleep 0.1; done
 check 'said "^quickshell kill" && said "^start-shell"' "a pacman elsewhere does not"
+# Fedora's package managers alike; the same process under another name is not one.
+for manager in dnf dnf5 rpm; do
+  : > "$calls"
+  status=0
+  SHELL_PIDS=$fake_shell PACKAGE_PIDS=$fake_pacman:$manager sandboxed WAYLAND_DISPLAY=wayland-0 HYPRLAND_INSTANCE_SIGNATURE=real-signature \
+    BUCHHWIN_SHELL_PATH="$checkout" bash "$checkout/scripts/reload-shell.sh" >/dev/null 2>"$sandbox/err.log" || status=$?
+  check '[[ $status -ne 0 ]] && ! said "^quickshell kill" && grep -q "package upgrade (pid $fake_pacman)" "$sandbox/err.log"' "a $manager below the shell refuses the reload too"
+done
+: > "$calls"
+SHELL_PIDS=$fake_shell PACKAGE_PIDS=$fake_pacman:dnfdragora sandboxed WAYLAND_DISPLAY=wayland-0 HYPRLAND_INSTANCE_SIGNATURE=real-signature \
+  BUCHHWIN_SHELL_PATH="$checkout" bash "$checkout/scripts/reload-shell.sh" >/dev/null 2>&1 || true
+for _ in {1..20}; do said "^start-shell" && break; sleep 0.1; done
+check 'said "^start-shell"' "a process that only starts with a package manager's name does not"
 kill "$fake_pacman" "$fake_shell" "$unrelated" 2>/dev/null || true; wait "$fake_shell" "$unrelated" 2>/dev/null || true
 
 if (( failures )); then
