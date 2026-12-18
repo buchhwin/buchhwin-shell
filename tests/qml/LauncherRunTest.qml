@@ -47,9 +47,14 @@ ShellRoot {
             T.ok(rows.length === 1 && rows[0].subtitle.indexOf("6.213711922 mi") > 0, "the full answer in the second line")
             T.eq(LauncherService.results("10 km to mi")[0].key, "convert", "and first in the plain search")
         }
+        LauncherService.windowList = []
+        LauncherService.fileQuery = "rechnung"
+        LauncherService.fileResults = [{ kind: "file", key: "file:/x", title: "x" }]
         LauncherService.launcherClosed()
         T.eq(LauncherService.convertAnswers, {}, "closing the launcher forgets the answers")
         T.eq(LauncherService.recentPath, "", "and lets the recent files go")
+        T.eq([LauncherService.windowList, LauncherService.fileQuery, LauncherService.fileResults, LauncherService.fileSearching],
+             [null, "", [], false], "the windows taken for the search and the file query too, so the same query searches again")
         if (LauncherService.qalcMissing) {
             T.finish("LauncherRunTest")
             return

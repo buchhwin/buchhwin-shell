@@ -132,9 +132,14 @@ ColumnLayout {
             // view has taken a new list it finds none of its rows and lets every one go,
             // and every row plays its entrance again.
             property bool pointerSelects: false
+            // Only a pointer that moved selects: Qt re-delivers hover whenever a row moves
+            // under a resting one (a new query's rows coming in, positionViewAtIndex), and
+            // Enter would then run that row instead of the best match.
+            PointerMotion { id: pointerMoves }
             Connections {
                 target: simple.launcher
                 function onSelectedIndexChanged() { if (!list.pointerSelects) list.revealSelected() }
+                function onOpenedAtChanged() { pointerMoves.reset() }
             }
             function revealSelected() {
                 forceLayout()
@@ -209,13 +214,14 @@ ColumnLayout {
                     }
                 }
                 MouseArea {
+                    id: rowMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     // The pointer selects only when it moves over a still
                     // list: one that scrolls under a resting pointer must not
                     // take the selection away from the keys.
-                    onPositionChanged: list.pointAt(row.index)
+                    onPositionChanged: mouse => { if (pointerMoves.moved(rowMouse, mouse.x, mouse.y)) list.pointAt(row.index) }
                     onClicked: {
                         simple.launcher.selectedIndex = row.index
                         simple.launcher.run(false)
@@ -225,11 +231,14 @@ ColumnLayout {
         }
 
         EmptyState {
+            // A file search on its way turns, wordless, instead of saying "No results".
+            readonly property bool searching: simple.launcher.mode.id === "files" && LauncherService.fileSearching
             anchors.centerIn: parent
             width: Math.min(implicitWidth, parent.width - Metrics.spaceLg * 2)
             visible: simple.launcher.results.length === 0
-            icon: simple.launcher.mode.icon
-            title: simple.launcher.mode.id === "calculator" ? "Type an expression"
+            icon: searching ? Icons.busy : simple.launcher.mode.icon
+            title: searching ? ""
+                : simple.launcher.mode.id === "calculator" ? "Type an expression"
                 : simple.launcher.mode.id === "run" ? "Run a command"
                 : simple.launcher.mode.id === "files" && simple.launcher.query.length < 3 ? "Type a file name"
                 : "No results"

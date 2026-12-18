@@ -120,12 +120,17 @@ function evaluate(input) {
     }
 }
 
-// Heuristic for inline results without the "=" prefix.
+// Heuristic for inline results without the "=" prefix. Digit groups joined by "-" alone
+// (2024-12-18, 0176-1234567) or by two or more "/" (18/12/2024) are a date or a phone
+// number, not a sum: "= 2024-12-18" still asks for one.
 function looksLikeMath(input) {
+    if (/^\s*\d+(-\d+)+\s*$/.test(input) || /^\s*\d+(\/\d+){2,}\s*$/.test(input)) return false
     return /[0-9)]\s*[-+*/%^×÷]\s*[-0-9(a-z]/i.test(input) || /^\s*(sqrt|abs|round|floor|ceil|sin|cos|tan|ln|log)\s*\(/i.test(input)
 }
 
+// At most ten decimals, and no more than 15 significant digits: above about a million the
+// ten decimals alone no longer hide a double's noise (123456710.00000003).
 function format(value) {
     if (Math.abs(value) >= 1e15 || (Math.abs(value) < 1e-9 && value !== 0)) return value.toExponential(6)
-    return String(Math.round(value * 1e10) / 1e10)
+    return String(Number((Math.round(value * 1e10) / 1e10).toPrecision(15)))
 }

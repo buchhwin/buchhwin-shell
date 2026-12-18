@@ -162,6 +162,8 @@ Singleton {
 
     property var fileResults: []
     property bool fileSearchRunning: false
+    // A search on its way: waiting out the typing or running.
+    readonly property bool fileSearching: fileSearchRunning || fileDebounce.running
     property string fileQuery: ""
 
     function score(text, query) {
@@ -332,12 +334,18 @@ Singleton {
         }))
     }
 
+    // A copy handed to wl-copy, as the clipboard panel's and the colour picker's: one the shell
+    // owns (Quickshell.clipboardText) is gone when the shell restarts.
+    function copy(text) {
+        if (String(text).length) Quickshell.execDetached(["wl-copy", "--", String(text)])
+    }
+
     function calculatorResult(expression) {
         const result = Calc.evaluate(expression)
         if (!result.ok) return null
         const text = Calc.format(result.value)
         return { kind: "calculator", key: "calculator", title: text, subtitle: expression.trim() + " = " + text + " · Enter copies", icon: "󰃬",
-                 run: () => { Quickshell.clipboardText = text } }
+                 run: () => root.copy(text) }
     }
 
     function modeFor(text) {
@@ -424,10 +432,6 @@ Singleton {
     // `results`, so only while the launcher shows something typed.
     readonly property bool windowSearch: SettingsService.value("launcher.windows") !== false
 
-    function appEntry(appId) {
-        return entryForClass(appId)
-    }
-
     // The desktop entry a window's class stands for: a known alias first (WindowClassLogic),
     // then Quickshell's heuristic lookup and the id, last the entry the window's process runs
     // as (unitEntries). Everything that names a window's app asks here, so it is the same
@@ -480,7 +484,7 @@ Singleton {
         }
         if (args.length) {
             cgroupProc.asked = asked
-            cgroupProc.command = ["sh", "-c", "for p; do printf '%s\\t' \"$p\"; tr '\\n' ' ' < \"/proc/$p/cgroup\" 2>/dev/null; printf '\\n'; done",
+            cgroupProc.command = ["sh", "-c", "for p; do printf '%s\\t' \"$p\"; tr '\\n' ' ' 2>/dev/null < \"/proc/$p/cgroup\"; printf '\\n'; done",
                                   "sh"].concat(args)
             cgroupProc.running = true
         }
@@ -540,27 +544,43 @@ Singleton {
         function onValuesChanged() {
             resolveTimer.tries = 0
             resolveTimer.restart()
+            if (root.windowList !== null) Qt.callLater(root.takeWindows)
         }
+    }
+
+    // The windows as the search reads them, taken when a query first asks and again when a
+    // window opens or closes, until the launcher closes: read inside `results`, every title
+    // change of any window (a terminal's progress, a loading tab) re-ran the whole search.
+    property var windowList: null
+    function takeWindows() {
+        if (!windowSearch) return
+        const toplevels = Hyprland.toplevels.values
+        // The blocks' order only with a window to name: a search with none open makes no
+        // compositor service (a unit test's would probe no compositor).
+        windowList = Windows.entries(toplevels, toplevels.length ? HyprlandService.blockOrder : [])
+        holdBriefly()
     }
 
     function windowResults(query) {
         if (!windowSearch) return []
+        // Scheduled, never written here: `results` is a binding.
+        if (windowList === null) {
+            Qt.callLater(root.takeWindows)
+            return []
+        }
         const names = {}
         const appName = appId => {
             if (names[appId] === undefined) {
-                const entry = appEntry(appId)
+                const entry = entryForClass(appId)
                 names[appId] = entry && entry.name ? entry.name : appId
             }
             return names[appId]
         }
-        // The blocks' order only with a window to name: a search with none open makes no
-        // compositor service (a unit test's would probe no compositor).
-        const toplevels = Hyprland.toplevels.values
-        return Windows.matches(Windows.entries(toplevels, toplevels.length ? HyprlandService.blockOrder : []), query, score, appName).map(window => ({
+        return Windows.matches(windowList, query, score, appName).map(window => ({
             kind: "window", key: "window:" + window.address, title: window.title || appName(window.appId),
             subtitle: Windows.subtitle(window, appName), icon: Icons.window,
             get iconSource() {
-                const entry = root.appEntry(window.appId)
+                const entry = root.entryForClass(window.appId)
                 return root.iconSource([entry ? entry.icon : "", window.appId])
             },
             run: () => root.focusWindowSoon(window.address)
@@ -650,9 +670,9 @@ Singleton {
         if (!known) return null
         return { kind: "calculator", key: "convert", title: known.title,
                  subtitle: Convert.subtitle(parsed, known, ratesFetchedAt > 0), icon: "󰓡",
-                 run: () => { Quickshell.clipboardText = known.copy },
+                 run: () => root.copy(known.copy),
                  // The number alone, for a field that wants no unit.
-                 alternate: () => { Quickshell.clipboardText = known.number || known.copy } }
+                 alternate: () => root.copy(known.number || known.copy) }
     }
 
     function queueConversion(parsed) {
@@ -745,6 +765,13 @@ Singleton {
     function launcherClosed() {
         recentPath = ""
         recentList = []
+        windowList = null
+        // A file query typed again after reopening searches again.
+        fileQuery = ""
+        fileResults = []
+        fileDebounce.stop()
+        if (fileProc.running) { fileProc.stale = true; fileProc.running = false }
+        fileSearchRunning = false
         // A run still under way answers no one: its answer is not kept.
         convertProc.job = null
         convertPending = null
@@ -767,7 +794,7 @@ Singleton {
     // The rows a query gives, for IPC (`launcher results TEXT`): kinds, keys, titles and
     // subtitles only. Background sources (qalc, recent files) come a moment later.
     function describe(text) {
-        const list = results(String(text || ""), "All").map(entry => ({
+        const list = results(String(text || "")).map(entry => ({
             kind: entry.kind || "", key: entry.key || "", title: entry.title || "", subtitle: entry.subtitle || "" }))
         return JSON.stringify(list)
     }

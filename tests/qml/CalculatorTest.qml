@@ -29,6 +29,12 @@ ShellRoot {
         T.ok(Calc.looksLikeMath("12*3"), "inline detection")
         T.ok(!Calc.looksLikeMath("firefox"), "plain text is not math")
         T.eq(Calc.format(0.1 + 0.2), "0.3", "formatting rounds float noise")
+        T.eq([Calc.format(1234567.1 * 100), Calc.format(123456789.123), Calc.format(1 / 3), Calc.format(123456789012345)],
+             ["123456710", "123456789.123", "0.3333333333", "123456789012345"], "and above a million too")
+        T.eq(["2024-12-18", "0176-1234567", "18/12/2024", "2024-12"].map(text => Calc.looksLikeMath(text)), [false, false, false, false],
+             "a date or a phone number is no sum")
+        T.eq(["100-20", "100 - 20", "100/4", "2024-12-18*2"].map(text => Calc.looksLikeMath(text)), [false, true, true, true],
+             "a sum with spaces, a division or another operator is")
         T.finish("CalculatorTest")
     }
 }
