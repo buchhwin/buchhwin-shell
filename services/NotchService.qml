@@ -45,7 +45,11 @@ Singleton {
     // Per monitor (`notch.places`, NotchLogic.parsePlaces); no entry is home, the top centre.
     // While dragged (shell/notch/NotchDrag.qml) its place is `dragPlaces`', written once on
     // the drop.
-    readonly property var places: NotchLogic.parsePlaces(SettingsService.value("notch.places"))
+    // Through the text: every write of any setting hands out a new `data`, and only a string
+    // property tells nothing changed, so the places are parsed (and every notch re-placed)
+    // only when this one did.
+    readonly property string placesText: SettingsService.value("notch.places") || ""
+    readonly property var places: NotchLogic.parsePlaces(placesText)
     property var dragPlaces: ({})
     function monitorOf(screenName) {
         const name = String(screenName || "")
@@ -79,7 +83,8 @@ Singleton {
     // SUPER+R: the notch at home grows into a band across the top edge (shell/notch/
     // NotchBar.qml), per monitor (`notch.bars`, NotchLogic.parseBars). A notch elsewhere goes
     // home for it (`shownPlace`); the stored place is never written by it.
-    readonly property var bars: NotchLogic.parseBars(SettingsService.value("notch.bars"))
+    readonly property string barsText: SettingsService.value("notch.bars") || ""
+    readonly property var bars: NotchLogic.parseBars(barsText)
     function barOn(screenName) {
         return NotchLogic.barFor(bars, monitorOf(screenName), DisplayService.monitors || [])
     }
@@ -231,12 +236,10 @@ Singleton {
     }
     readonly property string rectsText: {
         const lines = []
-        const reach = Metrics.notchGrabReach
         for (const screen of Quickshell.screens) {
-            const rect = expandedRects[screen.name] || LayoutService.notchRect(screen.name)
-            if (!rect || !onScreen(screen.name)) continue
-            lines.push(screen.name + " " + [screen.x + rect.x - reach, screen.y + rect.y - reach,
-                rect.width + reach * 2, rect.height + reach * 2].map(n => Math.round(n)).join(" "))
+            const line = NotchLogic.rectLine(screen.name, screen, expandedRects[screen.name] || LayoutService.notchRect(screen.name),
+                                             Metrics.notchGrabReach)
+            if (line.length) lines.push(line)
         }
         return lines.join("\n") + "\n"
     }
@@ -254,11 +257,9 @@ Singleton {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
-            const words = text().trim().split(/\s+/)
-            if (words[0] === "start" && words.length >= 4) {
-                const screen = Quickshell.screens.find(item => item.name === words[1])
-                if (screen) root.pickUp(screen.name, Number(words[2]) - screen.x, Number(words[3]) - screen.y)
-            } else if (words[0] === "end") root.letGo()
+            const signal = NotchLogic.dragSignal(text(), Quickshell.screens.map(item => ({ name: item.name, x: item.x, y: item.y })))
+            if (signal && signal.kind === "start") root.pickUp(signal.screen, signal.x, signal.y)
+            else if (signal && signal.kind === "end") root.letGo()
         }
         Component.onCompleted: if (root.dragSignalPath.length) setText("idle\n")
     }
@@ -293,7 +294,7 @@ Singleton {
     // Synthetic now-playing data (IPC `notch previewMedia`); controls stay disabled.
     property bool mediaPreview: false
 
-    // screen name -> { shown, expanded, rows, width, height }
+    // screen name -> what its notch reports of itself (Notch.qml `reportState`).
     property var states: ({})
 
     function expand(screenName) {

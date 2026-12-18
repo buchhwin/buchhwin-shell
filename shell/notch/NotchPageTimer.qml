@@ -21,12 +21,8 @@ Item {
     required property var notch
     readonly property var bodyTypes: ["timer"]
 
-    Binding {
-        target: root.notch
-        property: "typing"
-        value: field.activeFocus
-    }
-    Component.onDestruction: root.notch.typing = false
+    // Read by the notch through NotchPages while this page is the one shown.
+    readonly property bool typing: field.activeFocus
 
     // The field gives the keys back to the page, whose parent hears Escape.
     function endField() { root.forceActiveFocus() }
@@ -62,18 +58,18 @@ Item {
         NumberAnimation { target: fieldOffset; property: "x"; to: 0; duration: Animations.shakeSwing; easing.type: Animations.easingShake }
     }
 
-    readonly property var run: TimerLogic.find(TimerService.runs, "timer")
-    readonly property real remaining: run ? Math.max(0, run.endsAt - TimerService.now) : 0
-
     property real watched: TimerService.stopwatchElapsed()
     Connections {
         target: TimerService
         function onStopwatchChanged() { root.watched = TimerService.stopwatchElapsed() }
     }
+    // Not with the screens off or locked, where nobody sees it (LockStateService.unseen):
+    // the reading comes from the clock, so it catches up as they come back.
     Timer {
         interval: 100
         repeat: true
-        running: TimerService.stopwatchRunning
+        running: TimerService.stopwatchRunning && !LockStateService.unseen
+        triggeredOnStart: true
         onTriggered: root.watched = TimerService.stopwatchElapsed()
     }
 
@@ -93,7 +89,7 @@ Item {
             Item { Layout.fillWidth: true }
             NotchRing {
                 implicitWidth: Metrics.notchRingLarge
-                value: root.run ? TimerLogic.fraction(root.remaining, root.run.total) : 0
+                value: TimerService.fraction
                 // The whole ring is the press that opens the field: the I-beam
                 // over it says it takes a time. A press held and moved still
                 // turns the page (Notch.qml's DragHandler takes it).
@@ -115,7 +111,7 @@ Item {
                         Layout.alignment: Qt.AlignHCenter
                         glyph: "󰔛"
                         size: Metrics.iconSm
-                        color: root.run || field.activeFocus ? Colors.notchAccent : Colors.notchMutedText
+                        color: TimerService.running || field.activeFocus ? Colors.notchAccent : Colors.notchMutedText
                     }
                     // The time left, or the field in its place - as large, so
                     // the number typed stands where the time will run.
@@ -127,9 +123,9 @@ Item {
                             id: timeLeft
                             anchors.centerIn: parent
                             visible: !field.activeFocus
-                            text: TimerLogic.remainingText(root.remaining)
+                            text: TimerLogic.remainingText(TimerService.remaining)
                             color: Colors.notchText
-                            opacity: root.run ? 1 : Effects.disabledOpacity
+                            opacity: TimerService.running ? 1 : Effects.disabledOpacity
                             pixelSize: Typography.headlineSize * 1.4
                             weight: Typography.bold
                         }
@@ -180,10 +176,10 @@ Item {
                 NotchPageButton {
                     glyph: Icons.stop
                     name: "Stop the timer"
-                    enabledState: root.run !== null
+                    enabledState: TimerService.running
                     onClicked: {
                         root.endField()
-                        TimerService.stop("timer")
+                        TimerService.stop()
                     }
                 }
             }

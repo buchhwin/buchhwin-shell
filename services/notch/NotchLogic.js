@@ -94,14 +94,15 @@ function pillTop(shape, margin) {
     return shape === "pill" ? Math.max(0, Math.round(Number(margin) || 0)) : 0
 }
 
-// How much room the shape asks the windows to leave. Both shapes want `margin` between themselves
-// and the window below; the compositor already puts `windowGap` between a window and what is reserved,
-// so each reserves what it covers plus one margin, less that gap.
-function reserveHeight(shape, height, margin, windowGap) {
+// How much room the notch asks the windows to leave (at home, and NotchReserve's band off home,
+// which keeps the same): `margin` between itself and the window below. The compositor already puts
+// `windowGap` between a window and what is reserved, so it reserves what it covers plus one margin,
+// less that gap.
+function reserveHeight(height, margin, windowGap) {
     const h = Math.max(0, Math.round(Number(height) || 0))
     const m = Math.max(0, Math.round(Number(margin) || 0))
     const gap = Math.max(0, Math.round(Number(windowGap) || 0))
-    return Math.max(0, pillTop(shape, m) + h + m - gap)
+    return Math.max(0, h + m - gap)
 }
 
 function pillRadius(height, collapsedRadius, expandedRadius, expanded) {
@@ -178,6 +179,24 @@ function dayEvent(remaining, meeting) {
     return next ? { event: next, join: false } : null
 }
 
+// The calendar page's cards: every event of the day when they fit (`fits` cards), else one card less
+// and the rest as a figure. What is over goes first then, the earliest first, so the cards and their
+// Join show what is still to come; one that is over keeps its card while there is room. A timed event
+// is over once its end has passed `now`; an all-day one never is.
+function pageEvents(events, now, fits) {
+    const list = Array.isArray(events) ? events.filter(event => event) : []
+    const room = Math.max(1, Math.floor(Number(fits) || 1))
+    if (list.length <= room) return list
+    const at = now instanceof Date ? now.getTime() : Number(now)
+    let drop = list.length - (room - 1)
+    const kept = list.filter(event => {
+        const over = !event.allDay && event.end instanceof Date && event.end.getTime() <= at
+        if (over && drop > 0) { drop -= 1; return false }
+        return true
+    })
+    return kept.slice(0, room - 1)
+}
+
 // ---- the collapsed body ------------------------------------------------------
 // The radius the collapsed body is drawn with (already scaled), never more than half its height: past
 // that the bottom corners would run into the ears.
@@ -228,13 +247,34 @@ function placeFor(places, monitor, monitors) {
     return placeValue(key === null ? null : places[key])
 }
 
+// The entries other than this monitor's, the one it replaces left out. An entry under its connector
+// name that belongs to another monitor (another desk's on the same port, which matchKey refused) is
+// moved aside to `name@description`, as DisplayLogic.kept does for monitors.json, where matchKey finds
+// it again by its description: one desk's place or band never erases another's.
+function othersOf(entries, monitor, monitors) {
+    const next = {}
+    const list = entries || {}
+    const key = DisplayLogic.matchKey(list, monitor, monitors || [])
+    let aside = null
+    for (const name of Object.keys(list)) {
+        if (name === key) continue
+        if (name === monitor.name) {
+            const description = String(list[name].description || "")
+            if (description.length && description !== String(monitor.description || ""))
+                aside = { key: name + "@" + description, entry: list[name] }
+            continue
+        }
+        next[name] = list[name]
+    }
+    // The newer one: an older entry moved aside before is replaced.
+    if (aside) next[aside.key] = aside.entry
+    return next
+}
+
 // The text with this monitor's place in it. Home is no entry at all, so a
 // notch dragged back leaves the setting as it was before it ever moved.
 function withPlace(places, monitor, place, monitors) {
-    const next = {}
-    const key = DisplayLogic.matchKey(places || {}, monitor, monitors || [])
-    for (const name of Object.keys(places || {}))
-        if (name !== key && name !== monitor.name) next[name] = places[name]
+    const next = othersOf(places, monitor, monitors)
     const value = placeValue(place)
     if (!isHome(value))
         next[monitor.name] = { description: String(monitor.description || ""), edge: value.edge,
@@ -285,6 +325,38 @@ function cursorPoint(text, originX, originY) {
     return { x: Number(match[1]) - (Number(originX) || 0), y: Number(match[2]) - (Number(originY) || 0) }
 }
 
+// ---- the drag's files, shared with hyprland.lua ----------------------
+// Where Hyprland finds each notch (NotchService.rectsPath): one line per screen, `name x y width
+// height`, whole logical pixels in the layout, read at an ALT press by hyprland.lua's pattern
+// `^(%S+) (%-?%d+) (%-?%d+) (%d+) (%d+)$`. RECT_LINE is that pattern; `reach` widens the shape on
+// every side. A screen without a shape (`rect` null) has no line.
+var RECT_LINE = /^(\S+) (-?\d+) (-?\d+) (\d+) (\d+)$/
+function rectLine(name, screen, rect, reach) {
+    if (!rect || !String(name || "").length) return ""
+    const r = Math.max(0, Number(reach) || 0)
+    const sx = Number(screen && screen.x) || 0
+    const sy = Number(screen && screen.y) || 0
+    return String(name) + " " + [sx + Number(rect.x) - r, sy + Number(rect.y) - r,
+        Math.max(0, Number(rect.width) + r * 2), Math.max(0, Number(rect.height) + r * 2)]
+        .map(n => Math.round(Number(n) || 0)).join(" ")
+}
+
+// What hyprland.lua says in the drag's file (NotchService.dragSignalPath): "start SCREEN X Y N" at the
+// press on a notch (the pointer in global logical pixels) and "end N" at the release; N counts the
+// signals, so two alike are two changes of the file. `screens`: [{ name, x, y }]. Returns
+// { kind: "start", screen, x, y } with the point on that screen, { kind: "end" }, or null (the
+// "idle" the shell writes at its start, a screen that is not there, anything else).
+function dragSignal(text, screens) {
+    const words = String(text || "").trim().split(/\s+/)
+    if (words[0] === "end") return { kind: "end" }
+    if (words[0] !== "start" || words.length < 4) return null
+    const screen = (Array.isArray(screens) ? screens : []).find(item => item && item.name === words[1])
+    const x = Number(words[2])
+    const y = Number(words[3])
+    if (!screen || !isFinite(x) || !isFinite(y)) return null
+    return { kind: "start", screen: screen.name, x: x - (Number(screen.x) || 0), y: y - (Number(screen.y) || 0) }
+}
+
 // The closed tab on a side: as deep as the top notch is tall, a little shorter than twice that along
 // the edge, its far side round.
 function sideTab(bodyHeight) {
@@ -332,10 +404,7 @@ function barFor(bars, monitor, monitors) {
 
 // The text with this monitor's bar open or not. Closed is no entry at all.
 function withBar(bars, monitor, on, monitors) {
-    const next = {}
-    const key = DisplayLogic.matchKey(bars || {}, monitor, monitors || [])
-    for (const name of Object.keys(bars || {}))
-        if (name !== key && name !== monitor.name) next[name] = bars[name]
+    const next = othersOf(bars, monitor, monitors)
     if (on === true) next[monitor.name] = { description: String(monitor.description || "") }
     return Object.keys(next).length ? JSON.stringify(next) : ""
 }

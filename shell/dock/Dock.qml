@@ -129,7 +129,7 @@ Scope {
             }
             Timer {
                 id: remapTimer
-                interval: Animations.notchHoverDelay
+                interval: Animations.notchRemapDelay
                 onTriggered: window.remapping = false
             }
 

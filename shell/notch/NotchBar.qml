@@ -90,7 +90,8 @@ Variants {
         // notch's own pace (Notch.qml bodyOpacity).
         property real bandOpacity: madeWay ? 0 : 1
         Behavior on bandOpacity {
-            enabled: Animations.motionEnabled
+            // The notch's gate: Reduced keeps the fades.
+            enabled: Animations.enabled
             NumberAnimation {
                 duration: window.madeWay ? Animations.hover : Animations.popupClose
                 easing.type: Animations.easing
@@ -189,7 +190,9 @@ Variants {
         anchors.top: true
         anchors.left: true
         anchors.right: true
-        implicitHeight: Math.ceil(bottom + Metrics.spaceXl)
+        // Deep enough for the band's shadow to fade out (its offset and blur, as the shadow
+        // below draws it), not cut off in a line under the band.
+        implicitHeight: Math.ceil(bottom + Effects.elevation2Offset + Effects.elevation2Max * Effects.elevation2Blur)
         // Over the band the notch keeps (or none): the windows stay put.
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: -1
@@ -199,7 +202,12 @@ Variants {
             item: window.drawn && !window.madeWay ? bandArea : null
             Region { item: notchArea; intersection: Intersection.Subtract }
         }
-        Item { id: bandArea; x: window.left; y: window.top; width: Math.max(0, window.right - window.left); height: window.thickness }
+        // The input region is handed to the compositor on every change, so it takes the
+        // edges the halves are heading for, not the springing ones: committed twice per
+        // turn rather than once per frame (as the notch's own mask).
+        readonly property real targetLeft: open ? outerLeft : innerLeft
+        readonly property real targetRight: open ? outerRight : innerRight
+        Item { id: bandArea; x: window.targetLeft; y: window.top; width: Math.max(0, window.targetRight - window.targetLeft); height: window.thickness }
         Item { id: notchArea; x: window.known ? window.rect.x : 0; y: window.top; width: window.known ? window.rect.width : 0; height: window.thickness }
 
         // ---- the band --------------------------------------------------------
@@ -225,9 +233,17 @@ Variants {
             // valid texture provider"). In, it is the notch's own small size.
             layer.enabled: true
         }
+        // Handed to the notch's own shadow and back by fading, at the same pace as the
+        // notch fades its own (Notch.qml `ownShadow`): out as the band goes in, in as it
+        // comes out.
+        property real casting: out ? 1 : 0
+        Behavior on casting {
+            enabled: Animations.enabled
+            NumberAnimation { duration: Animations.notchMorph; easing.type: Animations.easing }
+        }
         MultiEffect {
-            visible: window.drawn
-            opacity: window.bandOpacity
+            visible: window.drawn && window.casting > 0
+            opacity: window.bandOpacity * window.casting
             source: shadowCaster
             anchors.fill: shadowCaster
             shadowEnabled: true

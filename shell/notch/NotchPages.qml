@@ -30,6 +30,9 @@ Item {
     readonly property Item clock: shownSlot.name === "start" && shownSlot.item ? shownSlot.item.clock : null
     readonly property var bodyTypes: shownSlot.item && shownSlot.item.bodyTypes ? shownSlot.item.bodyTypes
         : shownSlot.name.length ? [shownSlot.name] : []
+    // A field of the page shown has the keys (Notch.qml `typing`): a page sliding out has
+    // no say, whatever its fields still hold.
+    readonly property bool typing: shownSlot.item !== null && shownSlot.item.typing === true
 
     readonly property var files: ({ start: "NotchSimple.qml", media: "NotchPageMedia.qml", weather: "NotchPageWeather.qml",
                                     calendar: "NotchPageCalendar.qml", timer: "NotchPageTimer.qml", notes: "NotchPageNotes.qml",

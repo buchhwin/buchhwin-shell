@@ -22,12 +22,11 @@ Variants {
         required property var modelData
         // The band the notch keeps at home, to the pixel, so moving it along the top does
         // not move a single window.
-        readonly property int zone: Logic.reserveHeight("notch", NotchService.bodyHeight,
-                                                        Metrics.notchPillMargin, SettingsService.gapsOut)
+        readonly property int zone: Logic.reserveHeight(NotchService.bodyHeight, Metrics.notchPillMargin, SettingsService.gapsOut)
         // A mapped layer surface keeps the zone it was mapped with.
         property bool remapping: false
         onZoneChanged: if (visible) { remapping = true; remapTimer.restart() }
-        Timer { id: remapTimer; interval: Animations.notchHoverDelay; onTriggered: window.remapping = false }
+        Timer { id: remapTimer; interval: Animations.notchRemapDelay; onTriggered: window.remapping = false }
 
         screen: modelData
         visible: !remapping

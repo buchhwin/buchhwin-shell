@@ -16,6 +16,10 @@ Scope {
     property bool read: false
     // A file that is there but unreadable is not written over.
     property bool unreadable: false
+    // Made the user's alone once, at this view's first save: an atomic write keeps the mode of
+    // the file it replaces, so only the one that makes it (or a file left at another mode) needs
+    // the chmod, not every save after a typing pause.
+    property bool madePrivate: false
 
     function save() {
         saveTimer.stop()
@@ -54,6 +58,9 @@ Scope {
             if (error === FileViewError.FileNotFound) root.read = true
             else root.unreadable = true
         }
-        onSaved: Quickshell.execDetached(["chmod", "600", "--", file.path])
+        onSaved: if (!root.madePrivate) {
+            root.madePrivate = true
+            Quickshell.execDetached(["chmod", "600", "--", file.path])
+        }
     }
 }

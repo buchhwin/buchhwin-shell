@@ -69,7 +69,7 @@ remove_quickshell_dirs() {
   return 0
 }
 stop_nested() {
-  local pid leftovers environment="" signature="" hypr_dir="" shells=""
+  local pid leftovers environment="" signature="" hypr_dir="" shells="" notch_signature=""
   if [[ -r "$base/hyprland.pid" ]]; then
     pid=$(<"$base/hyprland.pid")
     # Captured, then searched (SIGPIPE under pipefail).
@@ -83,6 +83,9 @@ stop_nested() {
       if [[ $signature =~ ^[A-Za-z0-9_]+$ && -n ${XDG_RUNTIME_DIR:-} ]] \
          && [[ $(sed -n 1p "$XDG_RUNTIME_DIR/hypr/$signature/hyprland.lock" 2>/dev/null) == "$pid" ]]; then
         hypr_dir="$XDG_RUNTIME_DIR/hypr/$signature"
+        # The notch's drag files of its shell (NotchService rectsPath, dragSignalPath),
+        # one pair per signature, which nothing else removes before the logout.
+        notch_signature=$signature
       fi
       # shellcheck disable=SC2046 # one pid per word
       shells=$(quickshell_dirs $(sandbox_pids))
@@ -115,6 +118,11 @@ stop_nested() {
       [[ -z $(quickshell_dirs $(cut -d' ' -f1 <<<"$shells")) ]] && break
       sleep 0.05
     done
+  fi
+  # Once its shell is gone, which writes them.
+  if [[ -n $notch_signature ]]; then
+    rm -f -- "$XDG_RUNTIME_DIR/buchhwin-shell/notch-rects-$notch_signature" \
+      "$XDG_RUNTIME_DIR/buchhwin-shell/notch-drag-$notch_signature"
   fi
   rm -f -- "$base/instance" "$base/wayland-display"
 }

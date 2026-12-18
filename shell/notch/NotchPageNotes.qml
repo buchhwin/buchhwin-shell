@@ -16,31 +16,28 @@ import "../../services/notch/ChecklistLogic.js" as Checklist
 // headings.
 // The keys: while this page shows, the notch takes the keyboard on a click (Notch.qml
 // `takesKeys`, OnDemand) and gives it back as the page turns or the notch closes; `typing`
-// tells it a field here has them, so the notch stays open while the pointer is away and a
-// press moved in the text selects rather than turning the page. Escape closes the notch, as
+// tells it (through NotchPages) a field here has them, so a press moved in the text
+// selects rather than turning the page. Escape closes the notch, as
 // anywhere on it; Tab goes from the note to the field.
 Item {
     id: root
     required property var notch
     readonly property var bodyTypes: ["notes"]
 
-    Binding {
-        target: root.notch
-        property: "typing"
-        value: area.activeFocus || input.activeFocus
-    }
+    // Read by the notch through NotchPages while this page is the one shown.
+    readonly property bool typing: area.activeFocus || input.activeFocus
 
     NotesFile { id: notes; editor: area }
     Component.onCompleted: notes.load()
-    Component.onDestruction: {
-        notes.save()
-        root.notch.typing = false
-    }
+    Component.onDestruction: notes.save()
 
     // ---- the checklist's file --------------------------------------------
     property var items: []
     property bool listRead: false
     property bool listUnreadable: false
+    // Made the user's alone at this page's first save (NotesFile `madePrivate`): an atomic
+    // write keeps the mode of the file it replaces, so later saves need no chmod.
+    property bool listPrivate: false
     function keep(next) {
         if (next === null || listUnreadable || !listRead) return
         items = next
@@ -61,7 +58,10 @@ Item {
             if (error === FileViewError.FileNotFound) root.listRead = true
             else root.listUnreadable = true
         }
-        onSaved: Quickshell.execDetached(["chmod", "600", "--", listFile.path])
+        onSaved: if (!root.listPrivate) {
+            root.listPrivate = true
+            Quickshell.execDetached(["chmod", "600", "--", listFile.path])
+        }
     }
 
     RowLayout {
@@ -173,8 +173,9 @@ Item {
                         clip: true
                         maximumLength: Checklist.MAX_TEXT
                         color: Colors.notchText
-                        selectionColor: Colors.notchTrack
-                        selectedTextColor: Colors.notchText
+                        // As the note's beside it and the timer's field.
+                        selectionColor: Colors.notchAccent
+                        selectedTextColor: Colors.notchAccentText
                         selectByMouse: true
                         font.family: Typography.family
                         font.pixelSize: Typography.bodySize
@@ -218,6 +219,8 @@ Item {
                             Accessible.role: Accessible.CheckBox
                             Accessible.name: row.modelData.text
                             Accessible.checked: row.modelData.done
+                            Accessible.onToggleAction: root.keep(Checklist.toggled(root.items, row.index))
+                            Accessible.onPressAction: root.keep(Checklist.toggled(root.items, row.index))
                             ShellIcon {
                                 anchors.centerIn: parent
                                 visible: row.modelData.done
@@ -251,6 +254,8 @@ Item {
                             color: dropMouse.containsMouse ? Colors.notchText : Colors.notchMutedText
                             Accessible.role: Accessible.Button
                             Accessible.name: "Remove"
+                            // Shown on hover only, but always there for a screen reader.
+                            Accessible.onPressAction: root.keep(Checklist.removed(root.items, row.index))
                             MouseArea {
                                 id: dropMouse
                                 anchors.fill: parent

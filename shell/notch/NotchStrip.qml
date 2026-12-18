@@ -1,6 +1,5 @@
 import Quickshell
 import QtQuick
-import QtQuick.Shapes
 import qs.theme
 import qs.services
 import qs.shell.components
@@ -18,7 +17,6 @@ import "../../services/model/KeyedLogic.js" as Keyed
 // in the middle of its half.
 Item {
     id: root
-    property real scaleFactor: 1
     // Where the clock sits inside the row, written by its delegate. Stale
     // values do no harm: `hasClock` is read from the list itself.
     property real clockX: -1
@@ -27,8 +25,8 @@ Item {
     // (ClockFlight), and hidden while it does.
     property Item clockItem: null
     property bool clockHidden: false
-    readonly property bool hasClock: items.some(item => item && item.type === "clock")
     readonly property int clockIndex: items.findIndex(item => item && item.type === "clock")
+    readonly property bool hasClock: clockIndex >= 0
     readonly property var symmetry: Logic.stripSymmetry(row.implicitWidth,
         hasClock ? clockX : -1, hasClock ? clockWidth : 0)
 
@@ -82,7 +80,7 @@ Item {
         // halves are the parts' own shift (`padShift`), and the two together
         // put the clock's centre on the strip's centre.
         x: (root.width - root.symmetry.width) / 2 + root.symmetry.offset
-        spacing: Metrics.spaceMd * root.scaleFactor
+        spacing: Metrics.spaceMd
 
         Repeater {
             id: parts
@@ -136,7 +134,7 @@ Item {
             // the middle of the notch (Effects.notchClockGlass).
             id: timeText
             opacity: root.clockHidden ? 0 : Effects.notchClockGlass
-            pixelSize: Typography.notchTimeSize * root.scaleFactor
+            pixelSize: Typography.notchTimeSize
             // A step fatter than the strip's other readings: it is the one thing the closed
             // notch is read for.
             weight: Typography.bold
@@ -167,41 +165,27 @@ Item {
             Row {
                 id: timerChip
                 anchors.centerIn: parent
-                spacing: (Metrics.spaceXs + Metrics.spaceXxs) * root.scaleFactor
-                Shape {
-                    id: timerRing
+                spacing: Metrics.spaceXs + Metrics.spaceXxs
+                // The pages' ring, small; it moves once a second by itself,
+                // so it does not glide.
+                NotchRing {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Metrics.notchTimerRing * root.scaleFactor
-                    height: width
-                    preferredRendererType: Shape.CurveRenderer
-                    readonly property real r: (width - Metrics.notchRingStroke) / 2
-                    ShapePath {
-                        fillColor: "transparent"
-                        strokeColor: Colors.notchTrack
-                        strokeWidth: Metrics.notchRingStroke
-                        PathAngleArc { centerX: timerRing.width / 2; centerY: timerRing.height / 2
-                                       radiusX: timerRing.r; radiusY: timerRing.r; startAngle: 0; sweepAngle: 360 }
-                    }
-                    ShapePath {
-                        fillColor: "transparent"
-                        // The accent made for black, as every arc and level on the notch:
-                        // the raw accent can be near-black.
-                        strokeColor: timerStop.containsMouse ? Colors.notchMutedText : Colors.notchAccent
-                        strokeWidth: Metrics.notchRingStroke
-                        capStyle: ShapePath.RoundCap
-                        PathAngleArc { centerX: timerRing.width / 2; centerY: timerRing.height / 2
-                                       radiusX: timerRing.r; radiusY: timerRing.r
-                                       startAngle: -90; sweepAngle: 360 * TimerService.fraction }
-                    }
+                    implicitWidth: Metrics.notchTimerRing
+                    thickness: Metrics.notchRingStroke
+                    glides: false
+                    value: TimerService.fraction
+                    // The accent made for black, as every arc and level on the notch:
+                    // the raw accent can be near-black.
+                    color: timerStop.containsMouse ? Colors.notchMutedText : Colors.notchAccent
                 }
                 DigitText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: TimerService.remainingText
                     color: Colors.notchText
-                    pixelSize: Typography.notchTimeSize * root.scaleFactor
+                    // As large as the strip's time beside it, a step lighter:
+                    // the time is the one thing the closed notch is read for.
+                    pixelSize: Typography.notchTimeSize
                     weight: Typography.semibold
-                    // As the strip's time beside it: one size and weight
-                    // for the two readouts.
                 }
             }
             MouseArea {
@@ -232,7 +216,6 @@ Item {
                                   screen: root.widgetScreen,
                                   options: Object.assign({}, entry && entry.options ? entry.options : {},
                                                          modelData.options || {}) }
-                item.scaleFactor = root.scaleFactor
                 // "icon": the glyph alone - a battery without its percentage.
                 item.sizeClass = modelData.display === "icon" ? "icon" : "small"
                 // The strip really is a cramped row, so this one stays.

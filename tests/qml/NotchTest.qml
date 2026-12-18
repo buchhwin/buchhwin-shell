@@ -66,23 +66,17 @@ ShellRoot {
         T.eq(N.pillTop("pill", 10), 10, "a pill sits below the edge")
         T.eq(N.pillTop("notch", 10), 0, "a notch hangs from it")
         T.eq(N.pillTop("pill", -5), 0, "never above it")
-        // Both shapes leave the same margin to the window below them. What the
-        // window really starts at is the reserve plus the compositor's own gap,
-        // so both of these land on the shape's bottom edge plus 6.
-        T.eq(N.reserveHeight("notch", 32, 6, 12), 26, "a notch reserves its height and margin, less the compositor's gap")
-        T.eq(N.reserveHeight("pill", 32, 6, 12), 32, "a pill reserves the margin above it as well")
-        T.eq(N.reserveHeight("notch", 32, 6, 12) + 12 - 32, 6, "a notch leaves six to the window")
-        T.eq(N.reserveHeight("pill", 32, 6, 12) + 12 - (6 + 32), 6, "and so does a pill")
-        T.eq(N.reserveHeight("pill", 32, 12, 12), 44, "a wider margin than the window gap does cost room")
-        T.eq(N.reserveHeight("pill", 32, 2, 40), 0,
-             "a gap wider than the shape clears it on its own, so nothing is reserved")
+        // The notch leaves its margin to the window below it. What the window
+        // really starts at is the reserve plus the compositor's own gap, so this
+        // lands on the notch's bottom edge plus 6.
+        T.eq(N.reserveHeight(32, 6, 12), 26, "a notch reserves its height and margin, less the compositor's gap")
+        T.eq(N.reserveHeight(32, 6, 12) + 12 - 32, 6, "a notch leaves six to the window")
+        T.eq(N.reserveHeight(32, 12, 6), 38, "a wider margin than the window gap does cost room")
         // The gap is the mode's own (Settings > Appearance, gaps_out), not a
-        // fixed 12: the window still starts six below the shape.
-        for (const gap of [0, 8]) {
-            T.eq(N.reserveHeight("notch", 32, 6, gap) + gap - 32, 6, "a notch leaves six at gap " + gap)
-            T.eq(N.reserveHeight("pill", 32, 6, gap) + gap - (6 + 32), 6, "and a pill at gap " + gap)
-        }
-        T.eq(N.reserveHeight("notch", 32, 6, 60), 0, "a gap wider than the notch and its margin: nothing reserved")
+        // fixed 12: the window still starts six below the notch.
+        for (const gap of [0, 8])
+            T.eq(N.reserveHeight(32, 6, gap) + gap - 32, 6, "a notch leaves six at gap " + gap)
+        T.eq(N.reserveHeight(32, 6, 60), 0, "a gap wider than the notch and its margin: nothing reserved")
         T.eq(N.pillRadius(32, 11, 34, false), 16, "a collapsed pill is round at its ends")
         T.eq(N.pillRadius(200, 11, 34, true), 34, "an expanded one takes the panel radius")
         T.eq(N.pillRadius(20, 11, 34, true), 10, "and never more than half its height")
@@ -295,6 +289,84 @@ ShellRoot {
              "glyphs, the battery's figure, the player's title")
         T.eq(NotchService.barShownOn("NO-SUCH-OUTPUT"), false, "no band on a screen that is not there")
         T.eq(NotchService.shownPlace("NO-SUCH-OUTPUT"), N.HOME, "and its place is the stored one")
+
+        // Two desks with a monitor each on the same connector: one desk's band or place
+        // never erases the other's. matchKey finds the one moved aside by its description.
+        const home4k = { name: "DP-1", description: "Sample Home 4K" }
+        const uni = { name: "DP-1", description: "Sample Desk 24" }
+        const homePlaces = N.parsePlaces(N.withPlace({}, home4k, { edge: "left", offset: 0.3 }, [home4k]))
+        const bothPlaces = N.parsePlaces(N.withPlace(homePlaces, uni, { edge: "top", offset: 0.2 }, [uni]))
+        T.eq(N.placeFor(bothPlaces, uni, [uni]), { edge: "top", offset: 0.2 }, "the other desk's place under the connector")
+        T.eq(N.placeFor(bothPlaces, home4k, [home4k]), { edge: "left", offset: 0.3 }, "the first desk's place is kept beside it")
+        T.eq(Object.keys(bothPlaces).sort(), ["DP-1", "DP-1@Sample Home 4K"], "moved aside as name@description")
+        const backHome = N.parsePlaces(N.withPlace(bothPlaces, home4k, { edge: "right", offset: 0.6 }, [home4k]))
+        T.eq([N.placeFor(backHome, home4k, [home4k]), N.placeFor(backHome, uni, [uni])],
+             [{ edge: "right", offset: 0.6 }, { edge: "top", offset: 0.2 }], "and back home both are there, each moved again by its own")
+        T.eq(N.placeFor(N.parsePlaces(N.withPlace(bothPlaces, uni, N.HOME, [uni])), home4k, [home4k]),
+             { edge: "left", offset: 0.3 }, "the other desk's notch dragged home keeps the first desk's place")
+        const homeBars = N.parseBars(N.withBar({}, home4k, true, [home4k]))
+        const uniBars = N.parseBars(N.withBar(homeBars, uni, true, [uni]))
+        T.eq([N.barFor(uniBars, home4k, [home4k]), N.barFor(uniBars, uni, [uni])], [true, true], "a band at each desk")
+        T.eq(N.barFor(N.parseBars(N.withBar(uniBars, uni, false, [uni])), home4k, [home4k]), true,
+             "closed at the other desk, the first desk's band stays")
+        T.eq(N.barFor(N.parseBars(N.withBar(homeBars, uni, false, [uni])), home4k, [home4k]), true,
+             "and closing one that was never open there erases nothing")
+
+        // ---- the drag's files, shared with hyprland.lua ----------
+        // The rects line must match the Lua pattern `^(%S+) (%-?%d+) (%-?%d+) (%d+) (%d+)$`
+        // (N.RECT_LINE is it as a JavaScript expression): whole numbers, width and height never negative.
+        const line = N.rectLine("DP-3", { x: -1920, y: 0 }, { x: 400.4, y: 0, width: 200.6, height: 32 }, 6)
+        T.eq(line, "DP-3 -1526 -6 213 44", "the shape in the layout, widened by the reach on every side, rounded")
+        T.ok(N.RECT_LINE.test(line), "and as hyprland.lua reads it")
+        T.ok(N.RECT_LINE.test(N.rectLine("eDP-1", { x: 0, y: 0 }, { x: 0, y: 0, width: -5, height: 0 }, 6)),
+             "a shape without a size still reads as one")
+        T.eq([N.rectLine("eDP-1", { x: 0, y: 0 }, null, 6), N.rectLine("", { x: 0, y: 0 }, { x: 0, y: 0, width: 1, height: 1 }, 6)],
+             ["", ""], "no shape or no name: no line")
+        const screens = [{ name: "DP-3", x: -1920, y: 0 }, { name: "eDP-1", x: 0, y: 0 }]
+        T.eq(N.dragSignal("start DP-3 -1500 12 4\n", screens), { kind: "start", screen: "DP-3", x: 420, y: 12 },
+             "a press: the point on that screen")
+        T.eq(N.dragSignal("end 5", screens), { kind: "end" }, "the release")
+        T.eq([N.dragSignal("idle\n", screens), N.dragSignal("start HDMI-A-1 10 10 2", screens), N.dragSignal("start DP-3 x 1 2", screens),
+              N.dragSignal("start DP-3", screens), N.dragSignal("", screens), N.dragSignal(undefined, screens)],
+             [null, null, null, null, null, null], "nothing from the shell's own idle, a screen not there or a broken line")
+
+        // ---- the calendar page's cards ---------------------------
+        // Late in the day the cards show what is still to come: what is over goes to the figure first.
+        const clockAt = (h, m) => new Date(2026, 11, 18, h, m)
+        const ev = (h, end, allDay) => ({ title: "e" + h, start: clockAt(h, 0), end: clockAt(end, 0), allDay: allDay === true })
+        const day = [ev(9, 10), ev(11, 12), ev(13, 14), ev(15, 16)]
+        T.eq(N.pageEvents(day, clockAt(15, 0), 3).map(e => e.title), ["e13", "e15"], "at 15:00: the last of the past and the next")
+        T.eq(N.pageEvents(day, clockAt(8, 0), 3).map(e => e.title), ["e9", "e11"], "in the morning: the first two")
+        T.eq(N.pageEvents(day.slice(0, 3), clockAt(15, 0), 3).map(e => e.title), ["e9", "e11", "e13"], "all of them fit: all, the past ones too")
+        T.eq(N.pageEvents([ev(0, 23, true)].concat(day), clockAt(16, 30), 3).map(e => e.title), ["e0", "e15"],
+             "an all-day event is never over")
+        T.eq([N.pageEvents([], clockAt(9, 0), 3), N.pageEvents(null, clockAt(9, 0), 3)], [[], []], "no events, no cards")
+
+        // ---- the band and the drag in the service ----------------
+        // The offscreen screen of this run has no name, which the service refuses, so an
+        // invented output stands in: its band is held (as while it shrinks back), which
+        // needs no screen. A band holds the notch at home and keeps the drag from picking
+        // it up.
+        const here = "NOTCHTEST-1"
+        NotchService.commitPlace(here, { edge: "top", offset: 0.2 })
+        T.eq(NotchService.shownPlace(here), { edge: "top", offset: 0.2 }, "a stored place is where the notch shows")
+        NotchService.holdBar(here, true)
+        T.eq([NotchService.barShownOn(here), NotchService.shownPlace(here), NotchService.storedPlace(here)],
+             [true, N.HOME, { edge: "top", offset: 0.2 }], "a band out: the notch at home for it, the stored place left alone")
+        T.eq([NotchService.pickUp(here, 10, 10), NotchService.dragArmed], [false, false], "a notch with its band out is not picked up")
+        NotchService.holdBar(here, false)
+        T.eq([NotchService.barShownOn(here), NotchService.shownPlace(here)], [false, { edge: "top", offset: 0.2 }],
+             "let go: back where it was put")
+        T.eq(NotchService.pickUp(here, 10, 10), true, "picked up")
+        T.eq([NotchService.dragArmed, NotchService.dragHeld, NotchService.dragScreen], [true, true, here], "the drag is armed on its screen")
+        T.eq(NotchService.pickUp(here, 20, 20), false, "never twice")
+        NotchService.letGo()
+        T.eq([NotchService.dragArmed, NotchService.dragHeld], [true, false], "let go: dropped, still armed until the copy hands back")
+        NotchService.endDrag()
+        T.eq([NotchService.dragArmed, NotchService.dragHeld, NotchService.dragScreen], [false, false, ""], "ended")
+        T.eq(NotchService.setBar("NO-SUCH-OUTPUT", true), false, "no band for a screen that is not there")
+        NotchService.commitPlace(here, N.HOME)
+        T.eq([NotchService.shownPlace(here), NotchService.placesText], [N.HOME, ""], "put back home: nothing stored")
 
         T.finish("NotchTest")
     }

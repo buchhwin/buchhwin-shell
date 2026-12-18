@@ -81,8 +81,8 @@ Singleton {
     // of info buttons does not flicker their bubbles.
     readonly property int toolTipDelay: 1000
 
-    // The pause before a remapped notch shows again, and the pill bar's own hover.
-    readonly property int notchHoverDelay: 150
+    // The pause before a remapped surface (the notch, its reserve, the dock) shows again.
+    readonly property int notchRemapDelay: 150
     // How long a destructive button stays armed after the first click; not scaled.
     readonly property int confirmTimeout: 4000
     // An armed button's second click counts from this long on, so a double click cannot

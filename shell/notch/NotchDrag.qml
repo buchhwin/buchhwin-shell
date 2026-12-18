@@ -152,9 +152,13 @@ Variants {
         }
         // Never stuck: a notch that never says it settled.
         Timer { id: handBack; interval: 1500; onTriggered: if (window.landing) window.release() }
+        // Gone before its drop was handed back (its screen unplugged mid-drag): the drag ends
+        // with it, or dragArmed stayed set and every notch refused clicks, SUPER+R and the
+        // next move. After the hand-back endDrag has run, and this does nothing.
         Component.onDestruction: {
             NotchService.setDragCover(screenName, false)
             NotchService.setDragPlace(screenName, null)
+            if (NotchService.dragScreen === screenName) NotchService.endDrag()
         }
 
         screen: modelData
@@ -187,6 +191,9 @@ Variants {
             id: ghost
             anchors.fill: parent
             visible: window.ghostShown
+            // Drawn only: its strip's timer chip and workspace dots would take the press
+            // that drops the notch (the MouseArea above, under the copy).
+            enabled: false
 
             readonly property var place: window.target || Logic.HOME
             readonly property bool floating: window.grabbed && window.lifted
