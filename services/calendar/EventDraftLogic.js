@@ -69,16 +69,19 @@ function duration(startText, endText) {
     return minutes < 0 ? minutes + 1440 : minutes
 }
 
-// Draft for `day`: the next full hour when it is today, else 09:00; one hour.
+// Draft for `day`: the next full hour when it is today, else 09:00; one hour. From 23:00
+// on today has no full hour left: tomorrow at 09:00.
 function defaultDraft(day, now, calendarId) {
     const isToday = formatDate(day) === formatDate(now)
-    const hour = isToday ? Math.min(23, now.getHours() + 1) : 9
+    const late = isToday && now.getHours() >= 23
+    const date = late ? new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1) : day
+    const hour = isToday && !late ? now.getHours() + 1 : 9
     const start = formatTime(hour, 0)
     return {
         title: "",
         allDay: false,
-        date: formatDate(day),
-        endDate: formatDate(day),
+        date: formatDate(date),
+        endDate: formatDate(date),
         start: start,
         end: endAfter(start, 60),
         calendarId: String(calendarId || ""),

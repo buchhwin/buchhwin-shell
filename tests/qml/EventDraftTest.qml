@@ -25,7 +25,13 @@ ShellRoot {
         // Defaults
         const today = D.defaultDraft(new Date(2026, 8, 17), new Date(2026, 8, 17, 13, 20), 42)
         T.eq([today.date, today.start, today.end, today.calendarId, today.allDay], ["2026-09-17", "14:00", "15:00", "42", false], "today starts at the next full hour")
-        T.eq(D.defaultDraft(new Date(2026, 8, 17), new Date(2026, 8, 17, 23, 40), 1).start, "23:00", "late evening clamps to 23:00")
+        const late = D.defaultDraft(new Date(2026, 8, 17), new Date(2026, 8, 17, 23, 40), 1)
+        T.eq([late.date, late.endDate, late.start, late.end], ["2026-09-18", "2026-09-18", "09:00", "10:00"],
+             "from 23:00 on a new event for today starts tomorrow at 09:00, not in the past")
+        T.eq(D.defaultDraft(new Date(2026, 8, 17), new Date(2026, 8, 17, 22, 59), 1).start, "23:00",
+             "until then the next full hour")
+        T.eq(D.defaultDraft(new Date(2026, 11, 31), new Date(2026, 11, 31, 23, 5), 1).date, "2027-01-01",
+             "across the year's end too")
         T.eq(D.defaultDraft(new Date(2026, 8, 20), new Date(2026, 8, 17, 13, 20), "").start, "09:00", "other days start at 09:00")
 
         // Validation

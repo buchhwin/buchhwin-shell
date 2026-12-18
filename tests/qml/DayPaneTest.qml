@@ -3,6 +3,7 @@ import QtQuick
 import qs.services
 import qs.shell.dashboard
 import "Harness.js" as T
+import "../../services/calendar/CalendarLogic.js" as Logic
 
 // The dashboard's day pane (DayPane) on the calendar's sample events: all of a day's
 // entries in its list, an entry turned into the event form in place (filled in once the
@@ -42,6 +43,16 @@ ShellRoot {
             if (!SettingsService.loaded && root.waits < 100) return
             root.next()
         }
+    }
+
+    function findList(item) {
+        if (item.choosesHere !== undefined && item.live !== undefined) return item
+        for (let i = 0; i < item.children.length; ++i) {
+            const found = findList(item.children[i])
+            if (found) return found
+        }
+        if (item.contentItem && item.contentItem !== item) return findList(item.contentItem)
+        return null
     }
 
     function next() {
@@ -109,6 +120,36 @@ ShellRoot {
             T.eq([ahead && ahead.day.toDateString(), ahead && ahead.event.title],
                  [root.monday.toDateString(), CalendarService.eventsFor(root.monday)[0].title],
                  "a free day offers the next day with events and its first event")
+            // A day before the shown grid looks from the grid's first day on.
+            const gridStart = Logic.monthRange(CalendarService.viewYear, CalendarService.viewMonth).start
+            const early = CalendarService.nextAfter(new Date(gridStart.getFullYear() - 1, 0, 1))
+            T.ok(early !== null && early.day >= gridStart, "a day before the grid still finds the grid's next event")
+
+            // A paged month takes the pane along once its day has left the 42 days.
+            const today = new Date(2026, 11, 18)
+            T.eq(Logic.followDay(new Date(2026, 11, 30), 2027, 0, today), null,
+                 "a day the paged grid still shows stays")
+            T.eq(Logic.followDay(new Date(2027, 1, 10), 2026, 11, today).toDateString(), today.toDateString(),
+                 "back on today's month the pane goes to today")
+            T.eq(Logic.followDay(new Date(2026, 11, 18), 2027, 2, today).toDateString(), new Date(2027, 2, 1).toDateString(),
+                 "on another month to its first day")
+
+            // Closed, the kept pane's list holds still: no new list on the calendar's changes.
+            const list = root.findList(root.pane)
+            const before = list.all
+            list.live = false
+            CalendarService.revision++
+            T.ok(list.all === before, "a list nobody sees is not worked out again")
+            list.live = true
+            T.ok(list.all !== before && list.all.length === before.length, "and shown again it is")
+
+            // The runner is no real session: a dashboard open fetches nothing from the
+            // remote calendars and asks nothing of the helper.
+            CalendarService.syncRemote()
+            CalendarService.checkWriter()
+            T.eq([CalendarService.remoteSyncedAt, CalendarService.writerState], [0, ""],
+                 "no remote sync and no writer check outside the real session")
+
             root.pane.destroy()
             CalendarService.previewEvents = null
             T.finish("DayPaneTest")

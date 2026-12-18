@@ -5,7 +5,7 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Events of one day with a coloured bar, time range and title, all of them (the caller
+// Events of one day with a coloured bar, title and time range, all of them (the caller
 // scrolls). A click opens the event in the dashboard's day pane, or says `chosen` to a list
 // that is in that pane already.
 ColumnLayout {
@@ -19,7 +19,21 @@ ColumnLayout {
     signal chosen(var event)
     // The free day's way on (`nextAfter`): its day is asked for.
     signal dayChosen(date day)
-    readonly property var all: remainingOnly ? CalendarService.remainingToday(WallClock.minute) : CalendarService.eventsFor(day)
+    // False while nobody sees the list (the dashboard closed with its pane kept): it keeps
+    // what it showed and works nothing out again, neither on the calendar's changes nor
+    // every minute. The last values live in a holder, so reading them adds no dependency.
+    property bool live: true
+    property var held: ({ all: [], next: null, now: new Date() })
+    readonly property date now: {
+        if (!live) return held.now
+        held.now = WallClock.minute
+        return held.now
+    }
+    readonly property var all: {
+        if (!live) return held.all
+        held.all = remainingOnly ? CalendarService.remainingToday(root.now) : CalendarService.eventsFor(day)
+        return held.all
+    }
     readonly property string status: CalendarService.status
     spacing: Metrics.spaceSm
 
@@ -53,8 +67,11 @@ ColumnLayout {
     }
 
     // A free day in the pane: the next event of the month shown, a click goes to its day.
-    readonly property var next: root.choosesHere && root.all.length === 0
-        ? CalendarService.nextAfter(root.day) : null
+    readonly property var next: {
+        if (!live) return held.next
+        held.next = root.choosesHere && root.all.length === 0 ? CalendarService.nextAfter(root.day) : null
+        return held.next
+    }
     ListRow {
         Layout.fillWidth: true
         visible: root.next !== null
@@ -67,13 +84,12 @@ ColumnLayout {
 
     Repeater {
         model: root.all
-        // Not a `ListRow`: the colour bar down its side has no equivalent there, and
-        // time-above-title reads as caption-over-body. The hover and press tokens are
-        // ListRow's own.
+        // Not a `ListRow`: the colour bar down its side has no equivalent there. The hover
+        // and press tokens are ListRow's own.
         Rectangle {
             id: eventRow
             required property var modelData
-            readonly property bool past: !modelData.allDay && modelData.end <= WallClock.minute
+            readonly property bool past: !modelData.allDay && modelData.end <= root.now
             readonly property bool down: rowMouse.pressed && rowMouse.containsMouse
             Layout.fillWidth: true
             implicitHeight: rowLayout.implicitHeight + Metrics.spaceXs * 2
@@ -135,12 +151,15 @@ ColumnLayout {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
+                    // Title first, the time under it, as the notch's calendar page and
+                    // the free day's next-event row read.
+                    ShellText { Layout.fillWidth: true; text: eventRow.modelData.title }
                     ShellText {
                         text: CalendarService.formatRange(eventRow.modelData)
-                        role: "caption"
+                        role: "small"
+                        muted: true
                         font.features: { "tnum": 1 }
                     }
-                    ShellText { Layout.fillWidth: true; text: eventRow.modelData.title }
                 }
                 // An online meeting's way in, for an event with a meeting link until it
                 // ends - built only then: a hidden button in every row is some twenty
@@ -149,12 +168,12 @@ ColumnLayout {
                 // while inactive, the Loader takes no gap in the row.
                 Loader {
                     active: CalendarService.meetingFor(eventRow.modelData) !== null
-                        && CalendarService.listJoin(eventRow.modelData, WallClock.minute)
+                        && CalendarService.listJoin(eventRow.modelData, root.now)
                     visible: active
                     sourceComponent: MeetingJoinButton {
                         focusOnTab: eventRow.focusOnTab
                         event: eventRow.modelData
-                        now: WallClock.minute
+                        now: root.now
                     }
                 }
                 ShellIcon {

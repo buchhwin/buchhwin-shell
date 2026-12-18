@@ -43,15 +43,18 @@ function refuse(reason) {
 
 // ---- resolving --------------------------------------------------------------
 
-// What the helper needs to find the shown occurrence again.
-function resolveRequest(event) {
+// What the helper needs to find the shown occurrence again. `collections`: the calendars
+// shown, the only ones a shown event can come from; the helper reads only those.
+function resolveRequest(event, collections) {
     if (!event || !(event.start instanceof Date) || isNaN(event.start)) return null
-    return {
+    const request = {
         day: Draft.formatDate(event.start),
         start: event.allDay ? "" : Draft.formatTime(event.start.getHours(), event.start.getMinutes()),
         allDay: event.allDay === true,
         title: normalize(event.title)
     }
+    if (collections && collections.length) request.collections = collections.slice()
+    return request
 }
 
 // The helper's answer as the identity the panel works with. A refusal with a reason says it in the
@@ -236,11 +239,16 @@ function changeRequest(original, draft, identity, locked, originalRule, rule, sc
     if (!check.ok) return null
     const changed = changes(original, draft, originalRule, rule)
     if (!changed.length) return null
+    // "All" on a series, from any of its occurrences (a moved one too): written against
+    // the series itself, as a delete of the whole series is.
+    const series = identity.recurs === true && scope !== "single"
     const given = {}
     if (changed.indexOf("title") >= 0) given.title = Draft.singleLine(draft.title)
     if (changed.indexOf("location") >= 0) given.location = Draft.singleLine(draft.location)
     if (changed.indexOf("notes") >= 0) given.notes = String(draft.notes || "").trim()
-    if (changed.indexOf("time") >= 0 || draft.allDay) {
+    // Only a real change of the timing is sent: a day sent along would become the series'
+    // first day.
+    if (changed.indexOf("time") >= 0) {
         given.allDay = draft.allDay === true
         given.day = Draft.formatDate(Draft.parseDate(draft.date))
         given.endDay = check.endDate || given.day
@@ -249,15 +257,19 @@ function changeRequest(original, draft, identity, locked, originalRule, rule, sc
     }
     // A single occurrence keeps the series' rule; only the series itself can
     // change how often it repeats.
-    if (changed.indexOf("repeat") >= 0 && command !== "occurrence")
+    if (changed.indexOf("repeat") >= 0 && (series || !identity.recurs))
         Object.assign(given, Rec.payload(rule))
     const request = {
-        item: command === "occurrence" ? identity.masterItem || identity.item : identity.item,
+        item: command === "occurrence" || (series && identity.isException)
+            ? identity.masterItem || identity.item : identity.item,
         allDay: draft.allDay === true,
         day: Draft.formatDate(Draft.parseDate(draft.date)),
         changes: given
     }
     if (command === "occurrence") request.recurrenceId = identity.recurrenceId
+    // The series moves by as much as this occurrence was moved, from its own first day
+    // (the helper reads that day from the series).
+    if (series && given.day) request.anchor = original.date
     return { command: command, request: request }
 }
 

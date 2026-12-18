@@ -72,7 +72,7 @@ ShellRoot {
         T.ok(/^teams: /.test(CalendarService.joinPreview), "and names what would have opened it")
         T.ok(CalendarService.joinPreview.indexOf("meetup-join") < 0, "without the link")
         T.eq(CalendarService.join(lunch), false, "no link, nothing to join")
-        T.eq(CalendarService.nextJoin(at(9, 58)), null, "no events in the sandbox, none to join")
+        T.eq(CalendarService.hintJoin(at(9, 58)), null, "no events in the sandbox, none to join")
 
         // The day pane's list builds a Join button only in a meeting's row, not a
         // hidden one in every row. Tomorrow's events, so the meeting has not ended.

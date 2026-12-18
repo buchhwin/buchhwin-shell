@@ -41,8 +41,6 @@ Scope {
         viewCalendar.today = at
     }
 
-    Component.onCompleted: CalendarService.checkWriter()
-
     function readRows() {
         const result = []
         for (let i = 0; i < rowObjects.count; ++i) {

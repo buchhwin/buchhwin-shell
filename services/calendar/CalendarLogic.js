@@ -88,6 +88,14 @@ function inRange(date, range) {
     return date >= range.start && date < range.end
 }
 
+// Where the day pane goes when the month grid is paged to `year`/`month`: null while its
+// `day` is still one of the grid's 42 days, else today when the month is today's, else
+// the month's 1st.
+function followDay(day, year, month, today) {
+    if (inRange(startOfDay(day), monthRange(year, month))) return null
+    return today.getFullYear() === year && today.getMonth() === month ? today : new Date(year, month, 1)
+}
+
 function overlaps(event, from, to) {
     const end = event.end > event.start ? event.end : new Date(event.start.getTime() + 1)
     return event.start < to && end > from

@@ -71,9 +71,15 @@ Singleton {
         const unused = revision
         return backendItem ? backendItem.eventsOn(backendItem.todayCalendar, new Date()) : []
     }
+    // Worked out only while a month is shown (an events view holds `track`); with none it
+    // keeps the last answer, so a backend that stays warm or samples the hint behind a
+    // closed dashboard does not run the 42 days again on every change.
+    property var lastEventDays: ({ keys: {} })
     readonly property var eventDays: {
+        if (trackers === 0 && !previewEvents) return lastEventDays.keys
         const unused = revision
         const keys = {}
+        lastEventDays.keys = keys
         if (!backendItem && !previewEvents) return keys
         const range = Logic.monthRange(viewYear, viewMonth)
         for (let day = range.start; day < range.end; day = Logic.addDays(day, 1)) {
@@ -103,10 +109,12 @@ Singleton {
         return backendItem.eventsOn(inView ? backendItem.viewCalendar : backendItem.todayCalendar, date)
     }
     // The first event after `date` that the shown month's grid holds, and its day: what a
-    // free day's pane offers instead. Only the 42 days already read, so nothing is fetched.
+    // free day's pane offers instead. Only the 42 days already read, so nothing is fetched;
+    // a day before the grid looks from the grid's first day on.
     function nextAfter(date) {
         const range = Logic.monthRange(viewYear, viewMonth)
-        for (let day = Logic.addDays(date, 1); Logic.inRange(day, range); day = Logic.addDays(day, 1)) {
+        const after = Logic.addDays(Logic.startOfDay(date), 1)
+        for (let day = after < range.start ? range.start : after; Logic.inRange(day, range); day = Logic.addDays(day, 1)) {
             const events = eventsFor(day)
             if (events.length) return { day: day, event: events[0] }
         }
@@ -129,12 +137,14 @@ Singleton {
 
     // The remote calendars fetch now (scripts/calendar-sync.sh), at most once a minute:
     // the dashboard asks on every open, so a phone's change is there when it is looked at.
-    // Akonadi's own interval check stays for reminders and the notch.
+    // Akonadi's own interval check stays for reminders and the notch. A clock set back
+    // (negative age) does not hold the next one off.
     property real remoteSyncedAt: 0
     function syncRemote() {
         if (!realSession || LockLogic.lockProcess(Quickshell)) return
         const now = Date.now()
-        if (now - remoteSyncedAt < 60000) return
+        const age = now - remoteSyncedAt
+        if (age >= 0 && age < 60000) return
         remoteSyncedAt = now
         Quickshell.execDetached([Paths.script("calendar-sync.sh")])
     }
@@ -153,8 +163,9 @@ Singleton {
 
     // Whether calendar-helper.py can reach Akonadi here: through KDE's Python bindings
     // (Fedora) or the native bridge it builds on demand (Arch; a few seconds after an
-    // upgrade, else cached). Asked once per shell when the backend first starts; nothing
-    // is asked of Akonadi itself.
+    // upgrade, else cached). Asked when the dashboard opens, where writes happen - not at
+    // login through the clock's hint - once it is "ready", again on every open while it is
+    // "missing" (headers installed since); nothing is asked of Akonadi itself.
     // "" (not asked) | checking | ready | missing
     property string writerState: ""
     // Writes would happen here and cannot: the editor offers Merkuro instead of a form whose
@@ -163,7 +174,8 @@ Singleton {
     readonly property string writesBlockedReason: writesBlocked ? Edit.refuse("noBindings").message : ""
 
     function checkWriter() {
-        if (writerState.length || !realSession || LockLogic.lockProcess(Quickshell)) return
+        if (writerState === "checking" || writerState === "ready" || !realSession
+            || LockLogic.lockProcess(Quickshell)) return
         writerState = "checking"
         writerCheck.running = true
     }
@@ -323,7 +335,7 @@ Singleton {
             applyIdentity(Edit.refuse("unavailable"))
             return
         }
-        const request = Edit.resolveRequest(event)
+        const request = Edit.resolveRequest(event, shownCollections())
         if (!request) { applyIdentity(Edit.refuse("notFound")); return }
         identityState = "checking"
         if (resolver.running) {
@@ -331,6 +343,12 @@ Singleton {
             return
         }
         startResolve(request)
+    }
+
+    // The calendars shown: a shown event comes from one of them, so the helper reads only
+    // those (hidden ones are neither read nor a second match).
+    function shownCollections() {
+        return calendarRows.filter(row => row.selectable && hiddenIds.indexOf(row.id) < 0).map(row => row.id)
     }
 
     function applyIdentity(found) {
@@ -356,7 +374,7 @@ Singleton {
             // A newer event was opened meanwhile.
             const next = queuedEvent
             queuedEvent = null
-            const request = Edit.resolveRequest(next)
+            const request = Edit.resolveRequest(next, shownCollections())
             if (request) { Qt.callLater(() => startResolve(request)); return }
         }
         applyIdentity(Edit.applyResolve(answer))
@@ -433,8 +451,6 @@ Singleton {
     function meetingFor(event) { return Meeting.meeting(event) }
     function listJoin(event, now) { return Meeting.listJoin(event, now || new Date()) }
     function soonJoin(event, now) { return Meeting.soonJoin(event, now || new Date()) }
-    // Today's first meeting that offers Join now, or null.
-    function nextJoin(now) { return Meeting.nextJoin(remainingToday(now || new Date()), now || new Date()) }
 
     // What the last Join in a test session would have opened, without the link:
     // "teams: launch-brave.sh".

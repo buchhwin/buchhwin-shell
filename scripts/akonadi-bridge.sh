@@ -9,7 +9,8 @@ set -euo pipefail
 #   akonadi-bridge.sh status   what is built, and for which libraries
 #
 # Built on demand, never at login: calendar-helper.py asks for the path when the
-# shell first checks it can write (once per shell start) and before a save. One
+# dashboard first opens (and again on an open while no way to write was found)
+# and before a save. One
 # build per source and installed Akonadi, KCoreAddons and Qt, cached, so the
 # first ask after an upgrade rebuilds (a few seconds). A failed build leaves its
 # compiler output in the cache's build.log and the calendar read-only.
@@ -33,6 +34,10 @@ program_path() {
 }
 
 build() {
+  local target
+  target=$(program_path)
+  # A build for these libraries is there: nothing to build, so no tools needed either.
+  [[ -x $target ]] && return 0
   local missing=() header
   command -v g++ >/dev/null || missing+=(g++)
   command -v pkg-config >/dev/null || missing+=(pkg-config)
@@ -43,9 +48,6 @@ build() {
     log "cannot build without: ${missing[*]}"
     return 1
   fi
-  local target
-  target=$(program_path)
-  [[ -x $target ]] && return 0
   mkdir -p -- "$cache_dir"
   # The shell's check and a save can ask at the same moment: one compiles, the
   # other waits for it and finds the program.

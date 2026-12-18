@@ -21,6 +21,8 @@ Item {
     property real gap: Metrics.panelGap
     // Fades a new mode in once the panel is open.
     property bool live: false
+    // The dashboard is shown: closed, the kept pane's list holds still (EventList.live).
+    property bool shown: true
     readonly property real cardTop: headerHeight + gap
     // "list" | "form"
     property string mode: "list"
@@ -125,6 +127,7 @@ Item {
                 day: root.day
                 isToday: root.isToday
                 choosesHere: true
+                live: root.shown
                 onChosen: event => root.editEvent(event)
                 onDayChosen: day => root.dayWanted(day)
             }

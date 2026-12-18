@@ -42,6 +42,9 @@ ShellRoot {
         T.eq(E.resolveRequest(timed("Review \"Q1\", draft", 10, 14, 0, 15, 30)),
              { day: "2026-03-10", start: "14:00", allDay: false, title: "Review \"Q1\", draft" }, "resolve request")
         T.eq(E.resolveRequest(allDay("Vacation", 10, 3)).start, "", "an all-day event has no time")
+        T.eq(E.resolveRequest(timed("x", 10, 9, 0, 10, 0), [7, 9]).collections, [7, 9],
+             "the shown calendars go with it, the only ones its event can come from")
+        T.eq(E.resolveRequest(timed("x", 10, 9, 0, 10, 0), []).collections, undefined, "none known, none named")
         T.eq(E.resolveRequest(null), null, "no event, no request")
         T.eq(E.resolveRequest({ title: "x", start: new Date(NaN), allDay: false }), null, "an invalid date is refused")
 
@@ -142,6 +145,37 @@ ShellRoot {
              ["modify", "daily", 5], "the series' repetition changes with the series")
         T.eq(E.changeRequest(original, edit({ title: "x" }), occurrence, false, weekly, everyDay, "single")
               .request.changes.repeat, undefined, "one occurrence never changes the rule")
+
+        // "All" from an occurrence: a day sent would become the series' first day.
+        const birthday = E.draftFor(allDay("Birthday sample", 10, 1), "")
+        const yearly = { repeat: "yearly", weekday: "", ending: "never", count: 0, until: "" }
+        const noted = E.changeRequest(birthday, Object.assign({}, birthday, { notes: "Cake" }), occurrence, false,
+                                      yearly, yearly, "series")
+        T.eq([noted.command, noted.request.item, noted.request.changes.notes, noted.request.changes.day,
+              noted.request.changes.endDay, noted.request.anchor],
+             ["modify", 20, "Cake", undefined, undefined, undefined],
+             "an all-day series with only its notes changed sends no day, so it keeps its first one")
+        T.eq(E.changeRequest(birthday, Object.assign({}, birthday, { title: "x" }), found, false, noRule, noRule, "single")
+              .request.changes.day, undefined, "nor does an all-day event that is no series")
+        const later = E.changeRequest(original, edit({ start: "15:00", end: "16:30" }), occurrence, false, weekly, weekly, "series")
+        T.eq([later.command, later.request.item, later.request.changes.start, later.request.changes.day, later.request.anchor],
+             ["modify", 20, "15:00", "2026-03-10", "2026-03-10"],
+             "a series retimed from one occurrence names that occurrence's day, which the helper reads as no move")
+        T.eq(E.changeRequest(original, edit({ date: "2026-03-11" }), occurrence, false, weekly, weekly, "series")
+              .request.anchor, "2026-03-10", "and one moved by a day says from where")
+        T.eq(E.changeRequest(original, edit({ start: "15:00", end: "16:30" }), found, false, noRule, noRule, "series")
+              .request.anchor, undefined, "an event that does not repeat just moves")
+
+        // "All" on an occurrence that had been moved: the series, not the moved copy.
+        const allMoved = E.changeRequest(original, edit({ title: "Renamed" }), moved, false, weekly, weekly, "series")
+        T.eq([allMoved.command, allMoved.request.item, allMoved.request.changes.title], ["modify", 20, "Renamed"],
+             "is written against its series")
+        T.eq(E.changeRequest(original, edit({ title: "Renamed" }), moved, false, weekly, weekly, "single").request.item, 21,
+             "while \"This\" changes only the moved copy")
+        T.eq(E.changeRequest(original, edit({}), moved, false, weekly, everyDay, "series").request.changes.repeat, "daily",
+             "the series' rule changes from it")
+        T.eq(E.changeRequest(original, edit({ title: "x" }), moved, false, weekly, everyDay, "single").request.changes.repeat,
+             undefined, "and never in the moved copy")
 
         T.eq(E.deleteRequest(found, "single"), { command: "delete", request: { item: 11 } }, "delete a single event")
         T.eq(E.deleteRequest(occurrence, "series"), { command: "delete", request: { item: 20 } }, "delete the whole series")

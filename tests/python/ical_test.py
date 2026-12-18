@@ -188,6 +188,30 @@ check(ical.local_parts("20260920T093000") == ("2026-09-20", "09:30:00"),
       "a floating value is already local")
 check(ical.local_parts("20260920") == ("2026-09-20", ""), "and an all-day value has no time at all")
 check(ical.local_parts("") == ("", ""), "nonsense is nothing")
+# A zoned value is read in the local zone too: 09:00 in New York is 15:00 here.
+check(ical.local_parts("20261218T090000", "America/New_York") == ("2026-12-18", "15:00:00"),
+      "a value in another zone is read in the local one: %r" % (ical.local_parts("20261218T090000", "America/New_York"),))
+check(ical.local_parts("20261218T090000", "Europe/Berlin") == ("2026-12-18", "09:00:00"), "the local zone is as it is")
+check(ical.local_parts("20261218T090000", "W. Europe Standard Time") == ("2026-12-18", "09:00:00"),
+      "a zone this system does not know is taken as local")
+
+# An occurrence named the way its series stores its start.
+check(ical.stored_like("2026-12-18", "10:00", "20260105T090000Z") == "20261218T090000Z",
+      "for a series in UTC: in UTC, with the Z: %r" % (ical.stored_like("2026-12-18", "10:00", "20260105T090000Z"),))
+check(ical.stored_like("2026-07-18", "10:00", "20260105T090000Z") == "20260718T080000Z", "summer time included")
+check(ical.stored_like("2026-12-18", "15:00", "20260105T090000", "America/New_York") == "20261218T090000",
+      "for a series in another zone: its wall time")
+check(ical.stored_like("2026-12-18", "10:00", "20260105T100000") == "20261218T100000", "floating: as shown")
+check(ical.stored_like("2026-12-18", "10:00", "20260105T100000", "Nowhere/Invented") == "20261218T100000",
+      "an unknown zone: as shown")
+
+# The editor's last day: the end of that day here, in UTC, and back.
+check(ical.end_of_day_utc("2026-12-31") == "20261231T225959Z", "the last day ends at local midnight, in UTC")
+check(ical.end_of_day_utc("2026-07-31", "Europe/Berlin") == "20260731T215959Z", "in summer time too")
+check(ical.end_of_day_utc("2026-12-31", "America/New_York") == "20270101T045959Z", "and in the event's own zone")
+check(ical.local_until("20261231T225959Z") == "20261231", "read back as the same local day")
+check(ical.local_until("20261231") == "20261231", "a date is a date")
+check(ical.local_until("") == "", "no end, nothing")
 
 # The dashboard trims what it shows, so a stored SUMMARY with whitespace in it
 # never equalled the title that came back from it.

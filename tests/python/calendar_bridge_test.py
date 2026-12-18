@@ -10,14 +10,17 @@ bridge (built and checked in scripts/test.sh) is never started.
 """
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
 import os
 import pathlib
 import sys
+import subprocess
 import tempfile
 import textwrap
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HELPER = ROOT / "scripts" / "calendar-helper.py"
@@ -39,14 +42,26 @@ SERIES = "\r\n".join([
     "SUMMARY:Invented standup", "DTSTART:20260907T093000", "DTEND:20260907T094500",
     "RRULE:FREQ=WEEKLY;BYDAY=MO", "END:VEVENT", "END:VCALENDAR", ""])
 MOVED = SERIES.replace("RRULE:FREQ=WEEKLY;BYDAY=MO", "RECURRENCE-ID:20260914T093000")
+# A series stored in UTC, as Google stores some: 07:00Z is 09:00 in Berlin in winter.
+UTC_SERIES = "\r\n".join([
+    "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:series-utc", "DTSTAMP:20260901T090000Z",
+    "SUMMARY:Invented sync", "DTSTART:20261102T080000Z", "DTEND:20261102T083000Z",
+    "RRULE:FREQ=WEEKLY;BYDAY=MO", "END:VEVENT", "END:VCALENDAR", ""])
+# A meeting organised in New York: 09:00 there is 15:00 here.
+ABROAD = "\r\n".join([
+    "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:abroad-1", "DTSTAMP:20260901T090000Z",
+    "SUMMARY:Invented call", "DTSTART;TZID=America/New_York:20261218T090000",
+    "DTEND;TZID=America/New_York:20261218T100000", "END:VEVENT", "END:VCALENDAR", ""])
 
 FIXTURE = {
     "calendars": [{"id": 7, "name": "Invented", "resource": "akonadi_ical_resource_0", "writable": True},
                   {"id": 9, "name": "Holidays", "resource": "akonadi_ical_resource_1", "writable": False}],
     "items": {"7": [{"id": 10, "revision": 3, "collection": 7, "text": SERIES},
                     {"id": 11, "revision": 1, "collection": 7, "text": MOVED},
-                    {"id": 12, "revision": 5, "collection": 7, "text": SINGLE}],
-              "9": []},
+                    {"id": 12, "revision": 5, "collection": 7, "text": SINGLE},
+                    {"id": 13, "revision": 1, "collection": 7, "text": UTC_SERIES},
+                    {"id": 14, "revision": 1, "collection": 7, "text": ABROAD}],
+              "9": [{"id": 30, "revision": 1, "collection": 9, "text": SINGLE.replace("single-1", "single-copy")}]},
 }
 
 # The stand-in: answers like the bridge, logs each start and each request.
@@ -132,6 +147,9 @@ with tempfile.TemporaryDirectory() as scratch:
     os.environ.update(FAKE_FIXTURE=str(scratch / "fixture.json"), FAKE_LOG=str(scratch / "log"),
                       BUCHHWIN_AKONADI_BRIDGE=str(fake), BUCHHWIN_NESTED="1")
     os.environ.pop("FAKE_FAIL", None)
+    # The local zone the shown times are in.
+    os.environ["TZ"] = "Europe/Berlin"
+    time.tzset()
 
     helper = load_without_bindings()
     check(helper.BINDINGS is False and isinstance(helper.BRIDGE, helper.Bridge),
@@ -166,9 +184,9 @@ with tempfile.TemporaryDirectory() as scratch:
     check(not seen, "without starting the bridge")
 
     # resolve reads every calendar through one bridge, one Akonadi session.
-    answer, status, seen = run(helper, "resolve", {"title": "Invented meeting", "day": "2026-09-15",
-                                                   "allDay": False, "start": "10:00"})
-    check(answer and answer.get("ok") is True and answer.get("item") == 12 and answer.get("collection") == 7,
+    answer, status, seen = run(helper, "resolve", {"title": "Invented standup", "day": "2026-09-21",
+                                                   "allDay": False, "start": "09:30"})
+    check(answer and answer.get("ok") is True and answer.get("item") == 10 and answer.get("collection") == 7,
           f"resolve finds the stored event: {answer}")
     check(len([entry for entry in seen if "start" in entry]) == 1, f"through one bridge process: {seen}")
     check(ops(seen) == [("collections", None), ("items", 7), ("items", 9)], f"reading each calendar once: {seen}")
@@ -177,6 +195,33 @@ with tempfile.TemporaryDirectory() as scratch:
                                                    "allDay": False, "start": "09:30"})
     check(answer and answer.get("isOccurrence") is True and answer.get("masterItem") == 10,
           f"an occurrence of a series names the series: {answer}")
+
+    # The shown calendars only: a hidden calendar is not read, nor a second match.
+    request = {"title": "Invented meeting", "day": "2026-09-15", "allDay": False, "start": "10:00"}
+    answer, status, seen = run(helper, "resolve", request)
+    check(answer == {"ok": False, "reason": "ambiguous"}, f"the same event in a hidden calendar is a second match: {answer}")
+    answer, status, seen = run(helper, "resolve", dict(request, collections=[7]))
+    check(answer and answer.get("ok") is True and answer.get("item") == 12, f"named calendars, one match: {answer}")
+    check(ops(seen) == [("collections", None), ("items", 7)], f"and only those are read: {ops(seen)}")
+
+    # A moved occurrence: its series' rule, not "Never".
+    answer, status, seen = run(helper, "resolve", {"title": "Invented standup", "day": "2026-09-14",
+                                                   "allDay": False, "start": "09:30", "collections": [7]})
+    check(answer and answer.get("isException") is True and answer.get("item") == 11 and answer.get("masterItem") == 10
+          and answer.get("repeat") == "weekly" and answer.get("weekday") == "MO",
+          f"a moved occurrence shows how its series repeats: {answer}")
+
+    # Zones: a meeting set in New York is found at the time shown here, and an
+    # occurrence of a UTC series is named in UTC.
+    answer, status, seen = run(helper, "resolve", {"title": "Invented call", "day": "2026-12-18",
+                                                   "allDay": False, "start": "15:00", "collections": [7]})
+    check(answer and answer.get("ok") is True and answer.get("item") == 14, f"a zoned start is read in the local zone: {answer}")
+    answer, status, seen = run(helper, "resolve", {"title": "Invented sync", "day": "2026-12-14",
+                                                   "allDay": False, "start": "09:00", "collections": [7]})
+    check(answer and answer.get("recurrenceId") == "20261214T080000Z",
+          f"an occurrence of a UTC series is named in UTC, as its start is: {answer}")
+    answer, status, seen = run(helper, "exclude", {"item": 13, "recurrenceId": "20261214T080000Z"}, dry_run=True)
+    check(answer and "EXDATE:20261214T080000Z" in answer.get("ical", ""), f"and excluded in UTC: {answer}")
 
     # add: into a writable calendar, the iCalendar goes on the bridge's stdin.
     answer, status, seen = run(helper, "add", {"allDay": True, "day": "2026-09-20", "title": "Invented trip",
@@ -194,6 +239,30 @@ with tempfile.TemporaryDirectory() as scratch:
     modified = [entry for entry in seen if entry.get("op") == "modify"]
     check(answer == {"ok": True} and len(modified) == 1 and modified[0]["id"] == 12 and modified[0]["revision"] == 5
           and "SUMMARY:Invented review" in modified[0]["text"], f"modify writes at the read revision: {modified}")
+    # "All" from an occurrence: the series keeps its own first day and moves by as much
+    # as the occurrence was moved.
+    retimed = {"day": "2026-09-21", "endDay": "2026-09-21", "start": "10:00", "end": "10:15", "allDay": False}
+    answer, status, seen = run(helper, "modify", {"item": 10, "anchor": "2026-09-21", "day": "2026-09-21",
+                                                  "changes": retimed, "zone": "Europe/Berlin"}, dry_run=True)
+    check(answer and "DTSTART;TZID=Europe/Berlin:20260907T100000" in answer.get("ical", ""),
+          f"a series retimed from an occurrence keeps its first day: {answer}")
+    answer, status, seen = run(helper, "modify", {"item": 10, "anchor": "2026-09-21", "day": "2026-09-22",
+                                                  "changes": dict(retimed, day="2026-09-22", endDay="2026-09-22"),
+                                                  "zone": "Europe/Berlin"}, dry_run=True)
+    check(answer and "DTSTART;TZID=Europe/Berlin:20260908T100000" in answer.get("ical", "")
+          and "DTEND;TZID=Europe/Berlin:20260908T101500" in answer.get("ical", ""),
+          f"and moved a day on, from its first day: {answer}")
+    answer, status, seen = run(helper, "modify", {"item": 12, "day": "2026-09-16", "changes": dict(
+        retimed, day="2026-09-16", endDay="2026-09-16"), "zone": "Europe/Berlin"}, dry_run=True)
+    check(answer and "DTSTART;TZID=Europe/Berlin:20260916T100000" in answer.get("ical", ""),
+          f"without an occurrence it goes where it is sent: {answer}")
+
+    # The last day of a timed series ends at that day's local midnight, in UTC.
+    answer, status, seen = run(helper, "modify", {"item": 10, "changes": {"repeat": "daily", "until": "2026-12-31"},
+                                                  "zone": "Europe/Berlin"}, dry_run=True)
+    check(answer and "RRULE:FREQ=DAILY;UNTIL=20261231T225959Z" in answer.get("ical", ""),
+          f"UNTIL is the end of the last local day: {answer}")
+
     answer, status, seen = run(helper, "modify", {"item": 404, "changes": {"title": "x"}})
     check(answer and answer.get("ok") is False and "not there" in answer.get("error", ""),
           f"an item that is gone is said: {answer}")
@@ -242,6 +311,37 @@ with tempfile.TemporaryDirectory() as scratch:
     check(helper.zone_from("", str(localtime), str(timezone)) == "Asia/Tokyo", "then /etc/localtime's link")
     check(helper.zone_from("", str(nowhere), str(timezone)) == "America/Lima", "then /etc/timezone")
     check(helper.zone_from("", str(nowhere), str(nowhere)) == "UTC", "else UTC")
+
+# akonadi-bridge.sh: a build already there for these libraries is used without the
+# compiler (g++ removed since); without one, the missing tools are named.
+with tempfile.TemporaryDirectory() as scratch:
+    scratch = pathlib.Path(scratch)
+    bin_dir = scratch / "bin"
+    bin_dir.mkdir()
+    for tool in ("bash", "cat", "cut", "dirname", "mkdir", "sha256sum", "env", "rm"):
+        found = next((pathlib.Path(d) / tool for d in os.environ["PATH"].split(":") if (pathlib.Path(d) / tool).exists()), None)
+        if found:
+            (bin_dir / tool).symlink_to(found)
+    include = scratch / "include"
+    HEADERS = ("KPim6/AkonadiCore/akonadi_version.h", "KF6/KCoreAddons/kcoreaddons_version.h")
+    for header in HEADERS:
+        (include / header).parent.mkdir(parents=True, exist_ok=True)
+        (include / header).write_text("// invented\n")
+    env = dict(os.environ, PATH=str(bin_dir), XDG_CACHE_HOME=str(scratch / "cache"), BUCHHWIN_INCLUDE_DIR=str(include))
+    script = ROOT / "scripts" / "akonadi-bridge.sh"
+    done = subprocess.run([str(bin_dir / "bash"), str(script), "path"], env=env, capture_output=True, text=True, check=False)
+    check(done.returncode != 0 and "g++" in done.stderr, f"no build and no compiler: the tools are named: {done.stderr!r}")
+    # Where the build for these libraries goes: the script's key without pkg-config
+    # (not on this PATH) is the headers and the source, hashed.
+    key = hashlib.sha256(b"".join((include / header).read_bytes() for header in HEADERS)
+                         + (ROOT / "scripts" / "akonadi-bridge.cpp").read_bytes()).hexdigest()[:16]
+    built = scratch / "cache" / "buchhwin-shell" / "akonadi-bridge" / key / "akonadi-bridge"
+    built.parent.mkdir(parents=True)
+    built.write_text("#!/bin/sh\n")
+    built.chmod(0o755)
+    done = subprocess.run([str(bin_dir / "bash"), str(script), "path"], env=env, capture_output=True, text=True, check=False)
+    check(done.returncode == 0 and done.stdout.strip() == str(built),
+          f"a cached build is used without g++: {done.returncode} {done.stdout!r} {done.stderr!r}")
 
 if failures:
     for failure in failures:

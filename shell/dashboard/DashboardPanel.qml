@@ -11,6 +11,7 @@ import "../../services/arrange/FitLogic.js" as Fit
 import "../../services/appearance/TimeFormat.js" as TimeFormat
 import "../../services/appearance/DateFormat.js" as DateFormat
 import "../../services/notch/NotchLogic.js" as NotchLogic
+import "../../services/calendar/CalendarLogic.js" as CalendarLogic
 
 // The dashboard (Super+K or a click on the clock): the stored cards, the month alone unless
 // layout.json says more, with the day pane at the card's left (DayPane): the chosen day's
@@ -76,6 +77,14 @@ ShellPanel {
         paneLoader.item.showList()
     }
     function dayClicked(day) { openPane(day) }
+    // A paged month takes the pane along when its day is not in the new grid: the pane
+    // would read a day no calendar holds. Today when the month is today's, else the 1st.
+    // A turn later, so a day put on the grid (year, then month) is checked once it is there.
+    function followMonth() {
+        if (!wanted || !paneBuilt || !monthGrid) return
+        const day = CalendarLogic.followDay(selectedDay, monthGrid.year, monthGrid.month, today)
+        if (day) openPane(day)
+    }
     // What the panel was opened with: a day (`day`), and its pane with the list (`pane:
     // "day"`), a new event (`"new"`) or an event (`"event"`, `event`); CalendarService's
     // openEditor and openEvent come here. Without a day, today's list.
@@ -132,6 +141,7 @@ ShellPanel {
             takeArgs(PanelService.args || {})
             syncMonth()
             CalendarService.syncRemote()
+            CalendarService.checkWriter()
             WeatherService.track()
         } else {
             WeatherService.untrack()
@@ -243,6 +253,7 @@ ShellPanel {
                 headerHeight: header.height
                 gap: Metrics.panelGap
                 live: root.openProgress === 1
+                shown: root.shown
             }
         }
     }
@@ -405,8 +416,8 @@ ShellPanel {
                     today: root.today
                     selectable: true
                     eventDays: CalendarService.eventDays
-                    onYearChanged: CalendarService.showMonth(year, month)
-                    onMonthChanged: CalendarService.showMonth(year, month)
+                    onYearChanged: { CalendarService.showMonth(year, month); Qt.callLater(root.followMonth) }
+                    onMonthChanged: { CalendarService.showMonth(year, month); Qt.callLater(root.followMonth) }
                     // The pane's day is marked.
                     markSelected: root.paneOpen
                     onDaySelected: day => root.selectedDay = day

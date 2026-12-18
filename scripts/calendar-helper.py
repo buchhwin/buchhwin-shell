@@ -85,7 +85,7 @@ def malformed_day(request):
     """The name of the first day field that is present and not YYYY-MM-DD."""
     changes = request.get("changes")
     for holder in (request, changes if isinstance(changes, dict) else {}):
-        for field in ("day", "endDay"):
+        for field in ("day", "endDay", "anchor"):
             value = holder.get(field)
             if value not in (None, "") and not (isinstance(value, str) and DAY.match(value)):
                 return field
@@ -300,10 +300,17 @@ def fetch_item(item_id):
     return items[0] if items else None
 
 
-def fetch_stored():
-    """Every stored event, with the item and calendar it came from."""
+def fetch_stored(only=None):
+    """Every stored event, with the item and calendar it came from.
+
+    `only`: the ids of the calendars to read (the ones the shell shows); every
+    calendar when it is empty.
+    """
+    wanted = {int(value) for value in only or [] if str(value).lstrip("-").isdigit()}
     rows = []
     for calendar in (yield from fetch_calendars()):
+        if wanted and int(calendar["id"]) not in wanted:
+            continue
         for item in (yield from fetch_items(calendar["id"])):
             for event in ical.events(item["text"]):
                 rows.append({"event": event, "item": item, "collection": calendar["id"],
@@ -389,10 +396,12 @@ def matches(row, request):
     if bool(event["all_day"]) != bool(request.get("allDay")):
         return False
     day = request.get("day", "")
-    # Local, not raw: a value stored in UTC names another day and time than shown.
-    start_day, start_time = ical.local_parts(event["start"])
+    # Local, not raw: a value stored in UTC or another zone names another day and time
+    # than shown.
+    start_day, start_time = ical.local_parts(event["start"], event["tzid"])
     if event["recurrence_id"]:
-        return ical.local_parts(event["recurrence_id"])[0] == day or start_day == day
+        recurrence_zone = event.get("recurrence_tzid", event["tzid"])
+        return ical.local_parts(event["recurrence_id"], recurrence_zone)[0] == day or start_day == day
     if not event["rrule"]:
         return start_day == day
     # A series: the dashboard already knows the occurrence falls on that day, so only
@@ -409,22 +418,28 @@ def describe(row, request, rows):
 
     A changed occurrence is its own incidence, so the answer names both: the
     exception to edit and the series it belongs to, because "all events in the
-    series" has to reach the series even when an exception was clicked.
+    series" has to reach the series even when an exception was clicked - and
+    the rule shown is the series' own, an exception having none.
     """
     event = row["event"]
-    master = next((other["item"]["id"] for other in rows
-                   if other["event"]["uid"] == event["uid"]
-                   and other["collection"] == row["collection"]
-                   and not other["event"]["recurrence_id"]), 0)
-    rule = ical.read_rrule(event["rrule"])
+    master_row = next((other for other in rows
+                       if other["event"]["uid"] == event["uid"]
+                       and other["collection"] == row["collection"]
+                       and not other["event"]["recurrence_id"]), None)
+    master = master_row["item"]["id"] if master_row else 0
+    rrule = master_row["event"]["rrule"] if event["recurrence_id"] and master_row else event["rrule"]
+    rule = ical.read_rrule(rrule)
     is_occurrence = bool(event["rrule"]) and not event["recurrence_id"]
     recurrence_id = event["recurrence_id"]
     if is_occurrence:
-        # An occurrence's own start is its RECURRENCE-ID, and the shell is
-        # showing exactly that day at exactly the series' time of day.
-        recurrence_id = (ical.day_value(request.get("day", "")) if event["all_day"]
-                         else ical.local_date_time(request.get("day", ""),
-                                                   ical.local_parts(event["start"])[1][:5]))
+        # An occurrence's own start is its RECURRENCE-ID: the day shown at the
+        # time shown, written as the series writes its start (UTC, its zone or
+        # floating).
+        if event["all_day"]:
+            recurrence_id = ical.day_value(request.get("day", ""))
+        else:
+            shown = str(request.get("start") or "")[:5] or ical.local_parts(event["start"], event["tzid"])[1][:5]
+            recurrence_id = ical.stored_like(request.get("day", ""), shown, event["start"], event["tzid"])
     return {
         "ok": True,
         "uid": event["uid"],
@@ -440,11 +455,12 @@ def describe(row, request, rows):
         "isOccurrence": is_occurrence,
         "isException": bool(event["recurrence_id"]),
         "recurrenceId": recurrence_id,
-        "rrule": event["rrule"],
+        "rrule": rrule,
         "repeat": rule["repeat"],
         "weekday": rule["weekday"],
         "count": rule["count"],
-        "until": rule["until"],
+        # The last day as the editor shows it: a UTC end is read in the local zone.
+        "until": ical.local_until(rule["until"]),
         "ruleKnown": rule["known"],
     }
 
@@ -457,15 +473,17 @@ def shift_day(value, days):
     return moment.strftime("%Y%m%d")
 
 
-def until_value(day, all_day):
-    """The editor's last day as an UNTIL value: a date, or the end of it in UTC."""
+def until_value(day, all_day, zone=""):
+    """The editor's last day as an UNTIL value: a date, or the end of that day in the
+    event's zone (the system's when it has none), in UTC."""
     if not day:
         return ""
-    value = ical.day_value(day)
-    return value if all_day else value + "T235959Z"
+    if all_day:
+        return ical.day_value(day)
+    return ical.end_of_day_utc(day, zone)
 
 
-def rule_of(request, all_day):
+def rule_of(request, all_day, zone=""):
     """The rule from the editor's fields, or the raw one if it sent one.
 
     The grammar lives in scripts/lib/ical.py alone: the editor sends what it
@@ -476,12 +494,13 @@ def rule_of(request, all_day):
     return ical.build_rrule(str(request.get("repeat") or ""),
                             str(request.get("weekday") or ""),
                             int(request.get("count") or 0),
-                            until_value(str(request.get("until") or ""), all_day))
+                            until_value(str(request.get("until") or ""), all_day, zone))
 
 
 def draft_fields(request, uid=""):
     """The editor's draft as the fields scripts/lib/ical.py writes."""
     all_day = bool(request.get("allDay"))
+    zone = "" if all_day else request.get("zone") or system_zone()
     if all_day:
         start = ical.day_value(request.get("day", ""))
         # DTEND of an all-day event is exclusive; the editor's "until" is the
@@ -492,13 +511,12 @@ def draft_fields(request, uid=""):
         start = ical.local_date_time(request.get("day", ""), request.get("start", ""))
         end_day = request.get("endDay") or request.get("day", "")
         end = ical.local_date_time(end_day, request.get("end", ""))
-        zone = request.get("zone") or system_zone()
     return {
         "uid": uid or ("buchhwin-" + uuid.uuid4().hex),
         "summary": request.get("title", ""),
         "description": request.get("notes", ""),
         "location": request.get("location", ""),
-        "rrule": rule_of(request, all_day),
+        "rrule": rule_of(request, all_day, zone),
         "start": start, "end": end, "all_day": all_day, "tzid": zone,
     }
 
@@ -512,7 +530,8 @@ def change_fields(request):
         if sent in given:
             changes[field] = given[sent]
     if {"repeat", "rrule", "weekday", "count", "until"} & set(given):
-        changes["rrule"] = rule_of(given, bool(given.get("allDay", request.get("allDay"))))
+        changes["rrule"] = rule_of(given, bool(given.get("allDay", request.get("allDay"))),
+                                   given.get("zone", request.get("zone")) or system_zone())
     if {"day", "start", "end", "allDay", "endDay"} & set(given):
         times = draft_fields({
             "allDay": given.get("allDay", request.get("allDay")),
@@ -549,7 +568,7 @@ def command_collections(_request, _args):
 
 
 def command_resolve(request, _args):
-    stored = yield from fetch_stored()
+    stored = yield from fetch_stored(request.get("collections"))
     rows = [row for row in stored if matches(row, request)]
     if not rows:
         return result(ok=False, reason="notFound")
@@ -578,10 +597,34 @@ def command_add(request, args):
     return result(ok=True, uid=fields["uid"])
 
 
+def on_series(request, text):
+    """A series' new days: its own first day moved by as much as the occurrence was.
+
+    "All" on an occurrence sends the occurrence's day (`anchor`) and the day it
+    was moved to; written as they are they would make that occurrence the
+    series' first and every earlier one would be gone.
+    """
+    given = request.get("changes") or {}
+    anchor = request.get("anchor")
+    stored = ical.events(text)
+    if not anchor or "day" not in given or not stored:
+        return request
+    parse = lambda value: datetime.datetime.strptime(value, "%Y-%m-%d")
+    first = ical.local_parts(stored[0]["start"], stored[0]["tzid"])[0]
+    if not first:
+        return request
+    day = parse(given["day"])
+    start = parse(first) + (day - parse(anchor))
+    end = start + (parse(given.get("endDay") or given["day"]) - day)
+    moved = dict(given, day=start.strftime("%Y-%m-%d"), endDay=end.strftime("%Y-%m-%d"))
+    return dict(request, changes=moved, day=moved["day"])
+
+
 def command_modify(request, args):
     item = yield from fetch_item(request.get("item"))
     if item is None:
         return result(ok=False, error="The event is not there any more.")
+    request = on_series(request, item["text"])
     text = ical.patch(item["text"], change_fields(request), now_stamp())
     if args.dry_run:
         return result(ok=True, dryRun=True, ical=text)

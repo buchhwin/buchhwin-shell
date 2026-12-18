@@ -15,6 +15,7 @@ changed is a second item with the same UID and a RECURRENCE-ID.
 
 import datetime
 import re
+import zoneinfo
 
 # RFC 5545: a line longer than 75 octets continues on the next line, which
 # starts with one space or tab.
@@ -127,6 +128,7 @@ def fields(lines):
             event["rrule"] = value.strip()
         elif name == "RECURRENCE-ID":
             event["recurrence_id"] = value.strip()
+            event["recurrence_tzid"] = params.get("TZID", "")
         elif name == "EXDATE":
             event["exdates"].extend(part for part in value.split(",") if part)
         elif name == "DTSTART":
@@ -188,23 +190,66 @@ def parse_value(value):
     return "", "", False
 
 
-def local_parts(value):
+def zone(tzid):
+    """A TZID as a zone, or None for one this system does not know (Exchange's names)."""
+    if not tzid:
+        return None
+    try:
+        return zoneinfo.ZoneInfo(tzid)
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+        return None
+
+
+def local_parts(value, tzid=""):
     """An iCalendar value as the *local* day and time the shell would show.
 
     A value stored in UTC - which is how Google stores most of what it syncs -
-    names a different day and time than the one on screen, so comparing the raw
-    parts against what the shell sends never matched and a Google event could
-    not be resolved at all. A floating or zoned value is already local as far
-    as this comparison is concerned and is handed back unchanged.
+    or in another zone (TZID) names a different day and time than the one on
+    screen, so comparing the raw parts against what the shell sends never
+    matched. A floating value, or one in a zone this system does not know, is
+    taken as local and handed back unchanged.
     """
     day, time_of_day, utc = parse_value(value)
-    if not utc or not time_of_day:
+    source = datetime.timezone.utc if utc else zone(tzid)
+    if not time_of_day or source is None:
         return day, time_of_day
     moment = datetime.datetime.strptime(day + " " + time_of_day, "%Y-%m-%d %H:%M:%S")
     # astimezone() with no argument converts to the system's local zone, which
     # is the zone the dashboard is drawing in.
-    local = moment.replace(tzinfo=datetime.timezone.utc).astimezone()
+    local = moment.replace(tzinfo=source).astimezone()
     return local.strftime("%Y-%m-%d"), local.strftime("%H:%M:%S")
+
+
+def stored_like(day, time_of_day, like, tzid=""):
+    """A local day and 'HH:MM' written the way a stored value `like` is written.
+
+    RECURRENCE-ID and EXDATE have to name an occurrence in the same form as the
+    series' DTSTART: in UTC with a Z when the series is stored in UTC, as wall
+    time in its zone when it has a TZID, else (floating) as shown.
+    """
+    utc = parse_value(like)[2]
+    target = datetime.timezone.utc if utc else zone(tzid)
+    if target is None:
+        return local_date_time(day, time_of_day)
+    # A naive datetime's astimezone() reads it in the system's local zone.
+    moment = datetime.datetime.strptime(day + " " + time_of_day, "%Y-%m-%d %H:%M").astimezone(target)
+    return moment.strftime("%Y%m%dT%H%M%S") + ("Z" if utc else "")
+
+
+def local_until(value):
+    """An UNTIL in UTC as the local day it falls on (YYYYMMDD), the editor's 'last day'."""
+    day, time_of_day, utc = parse_value(value)
+    if not utc or not time_of_day:
+        return value
+    return local_parts(value)[0].replace("-", "")
+
+
+def end_of_day_utc(day, tzid=""):
+    """The last second of a local day ('2026-12-31') as a UTC UNTIL value."""
+    moment = datetime.datetime.strptime(day, "%Y-%m-%d").replace(hour=23, minute=59, second=59)
+    target = zone(tzid)
+    moment = moment.replace(tzinfo=target) if target is not None else moment.astimezone()
+    return moment.astimezone(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
 def normalized_title(text):

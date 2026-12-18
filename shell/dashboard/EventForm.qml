@@ -189,9 +189,10 @@ ColumnLayout {
         }
         const day = Draft.parseDate(args.day || "") || new Date()
         const calendar = Draft.chooseCalendar(CalendarService.newEventCalendars, SettingsService.value("calendar.newEventCalendar"))
-        originalRule = Rec.emptyDraft(day)
-        rule = Object.assign({}, originalRule)
         opened = Draft.defaultDraft(day, new Date(), calendar)
+        // The draft's own day: late in the evening that is tomorrow.
+        originalRule = Rec.emptyDraft(Draft.parseDate(opened.date) || day)
+        rule = Object.assign({}, originalRule)
         openedRule = originalRule
         fill(opened)
         Qt.callLater(() => titleField.focusInput())
