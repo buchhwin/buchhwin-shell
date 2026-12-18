@@ -94,9 +94,12 @@ Singleton {
     // The audio widget's app rows: the playing streams, one row per app as it is named
     // (streamName, AudioLabelLogic.groupByName), each with its streams. By the shown name,
     // not the stream's own: Citrix plays as "HdxRtcEngine" and "WEBRTC VoiceEngine" from
-    // one program, which were two rows with the same icon and the same tooltip.
-    readonly property var appGroups: Labels.groupByName(playbackStreams.map(node => streamName(node)))
-        .map(group => ({ key: group.key, nodes: group.indices.map(index => playbackStreams[index]) }))
+    // one program, which were two rows with the same icon and the same tooltip. Only bound
+    // streams: the name needs the node's properties, and one keyed by its own name first
+    // would rebuild its row (and split Citrix's) as the binding comes in when a view opens.
+    readonly property var shownStreams: playbackStreams.filter(node => node.ready)
+    readonly property var appGroups: Labels.groupByName(shownStreams.map(node => streamName(node)))
+        .map(group => ({ key: group.key, nodes: group.indices.map(index => shownStreams[index]) }))
 
     // An app row sets all of its streams at once; its level is its first one's, and it is
     // muted only while every one of them is.
@@ -125,8 +128,8 @@ Singleton {
     // PipeWire (and WirePlumber's save, the OSD, the notch) on every pointer event.
     function setVolume(node, value) {
         if (!node || !node.audio) return
-        const next = Math.round(Math.max(0, Math.min(1, Number(value) || 0)) * 100) / 100
-        if (Math.abs(node.audio.volume - next) >= 0.005) node.audio.volume = next
+        const next = Labels.wholePercent(value)
+        if (Labels.volumeChanged(node.audio.volume, next)) node.audio.volume = next
         if (next > 0 && node.audio.muted) node.audio.muted = false
     }
 
@@ -134,12 +137,13 @@ Singleton {
         if (node && node.audio) node.audio.muted = !node.audio.muted
     }
 
-    // One step of a volume key: `delta` added within 0 and 1 as `wpctl set-volume -l 1.0`
-    // keeps it, the mute left alone. False while the node is not bound, so the caller can hand
-    // the key to wpctl.
+    // One step of a volume key (AudioLabelLogic.stepVolume: within 0 and 1, and from above
+    // 100 % down by one step), the mute left alone. False while the node is not bound, so the
+    // caller can hand the key to wpctl.
     function stepVolume(node, delta) {
         if (!node || !node.audio) return false
-        node.audio.volume = Math.max(0, Math.min(1, node.audio.volume + Number(delta)))
+        const next = Labels.stepVolume(node.audio.volume, delta)
+        if (next !== node.audio.volume) node.audio.volume = next
         return true
     }
 
@@ -251,14 +255,10 @@ Singleton {
     property string controlCenterPage: ""
 
     PwObjectTracker {
-        objects: {
-            const list = (root.devicesBound ? root.sinks.concat(root.sources)
-                : root.micKeyBinding ? root.sources.slice() : [])
-                .concat(root.streamsBound ? root.playbackStreams : [], root.inputStreams)
-            for (const node of [root.sink, root.source]) {
-                if (node && list.indexOf(node) < 0) list.push(node)
-            }
-            return list
-        }
+        objects: Labels.boundNodes({
+            devicesBound: root.devicesBound, streamsBound: root.streamsBound, micKeyBinding: root.micKeyBinding,
+            sinks: root.sinks, sources: root.sources, playbackStreams: root.playbackStreams,
+            inputStreams: root.inputStreams, sink: root.sink, source: root.source
+        })
     }
 }

@@ -87,3 +87,44 @@ function iconCandidates(props) {
 function isCitrix(props) {
     return /^(hdx|wfica)/i.test(String(props["application.process.binary"] || ""))
 }
+
+// ---- levels -------------------------------------------------------------------
+
+// A slider's value as written: whole percent within 0 and 1.
+function wholePercent(value) {
+    return Math.round(Math.max(0, Math.min(1, Number(value) || 0)) * 100) / 100
+}
+
+// Whether writing `next` changes a level that is `current`: a slider drag moves by far less than a
+// percent per pointer event, and each write is a PipeWire or D-Bus call with its echo.
+function volumeChanged(current, next) {
+    return Math.abs((Number(current) || 0) - next) >= 0.005
+}
+
+// One step of a volume key from `volume` by `delta`, within 0 and 1 as `wpctl set-volume -l 1.0`
+// keeps it. Above 1 (another tool raised it past 100 %) a step up leaves it, and a step down is one
+// step, not a fall to 100 %.
+function stepVolume(volume, delta) {
+    const value = Number(volume) || 0
+    const step = Number(delta) || 0
+    if (value > 1) return step > 0 ? value : Math.max(0, value + step)
+    return Math.max(0, Math.min(1, value + step))
+}
+
+// ---- what is bound ----------------------------------------------------------------
+
+// The nodes AudioService binds (its PwObjectTracker): the default output and input always; every
+// output and input while Settings > Audio lists them (`devicesBound`), else the inputs alone for a
+// microphone key press (`micKeyBinding`); the playing streams while a view shows them
+// (`streamsBound`); the capture streams always (`micInUse`, few). Binding costs a report of every
+// change, so nothing else.
+function boundNodes(state) {
+    const s = state || {}
+    const list = nodes => Array.prototype.slice.call(nodes || [])
+    const bound = (s.devicesBound ? list(s.sinks).concat(list(s.sources)) : s.micKeyBinding ? list(s.sources) : [])
+        .concat(s.streamsBound ? list(s.playbackStreams) : [], list(s.inputStreams))
+    for (const node of [s.sink, s.source]) {
+        if (node && bound.indexOf(node) < 0) bound.push(node)
+    }
+    return bound
+}

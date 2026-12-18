@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import QtQuick
 import "media/MediaLogic.js" as Logic
+import "audio/AudioLabelLogic.js" as AudioLogic
 
 // Media players. The position only refreshes while some UI tracks it.
 Singleton {
@@ -63,7 +64,9 @@ Singleton {
             artCheck.file = file
         } else {
             artCheck.file = ""
-            artCheck.command = ["test", "-r", path]
+            // A regular file only: a FIFO or a device is readable too, and Qt's one image
+            // reader thread would wait on it, every later cover and picture behind it.
+            artCheck.command = ["sh", "-c", 'test -f "$1" && test -r "$1"', "sh", path]
         }
         artCheck.running = true
     }
@@ -126,9 +129,14 @@ Singleton {
     function previous() { if (active && active.canGoPrevious) active.previous() }
     function toggleShuffle() { if (canShuffle) active.shuffle = !active.shuffle }
     function cycleLoop() { if (canLoop) active.loopState = Logic.nextLoopState(active.loopState) }
+    // As AudioService.setVolume: whole percent, and only when that changes - a D-Bus Set
+    // (and its echo) per pointer event otherwise.
     function setVolume(value) {
         if (stream) AudioService.setVolume(stream, value)
-        else if (active && active.canControl && active.volumeSupported) active.volume = Math.max(0, Math.min(1, value))
+        else if (active && active.canControl && active.volumeSupported) {
+            const next = AudioLogic.wholePercent(value)
+            if (AudioLogic.volumeChanged(active.volume, next)) active.volume = next
+        }
     }
     function toggleMute() { if (stream) AudioService.toggleMute(stream) }
     // A player's length when it is a real one, else 0 (MediaLogic.realLength): a live stream

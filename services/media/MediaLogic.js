@@ -122,13 +122,46 @@ function nextHiddenIndex(count, shown, active) {
 // for http(s), which curl fetches into the cache; "file" for a path, checked once; "data" for an inline
 // picture, handed straight on; "none" for nothing and every other scheme. A url handed on unchecked
 // would be fetched by Qt's own network stack in every Image showing it, which the curl fetch exists to
-// avoid (Qt's HTTP/2 client crashed the shell).
+// avoid (Qt's HTTP/2 client crashed the shell). A web page's media artwork reaches the url as the page
+// set it (the browser integration), so an http(s) one on this machine or the local network is no cover
+// either (localHost): curl would send the page's GET there from outside the browser's checks.
 function artKind(url) {
     const text = String(url || "")
-    if (/^https?:\/\//i.test(text)) return "remote"
+    if (/^https?:\/\//i.test(text)) return localHost(urlHost(text)) ? "none" : "remote"
     if (/^file:\/\//i.test(text)) return "file"
     if (/^data:/i.test(text)) return "data"
     return "none"
+}
+
+// The host of an http(s) url, lower case, without user, port or a trailing dot; an IPv6 literal keeps
+// its brackets.
+function urlHost(url) {
+    let rest = String(url || "").replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+    rest = rest.split(/[/?#\\]/)[0]
+    rest = rest.slice(rest.lastIndexOf("@") + 1)
+    const host = rest.charAt(0) === "[" ? rest.slice(0, rest.indexOf("]") + 1) : rest.split(":")[0]
+    return host.toLowerCase().replace(/\.+$/, "")
+}
+
+// Whether a host is this machine or the local network: none at all, localhost, a name without a dot (a
+// LAN or search-domain name), an IPv4 literal that is loopback, private, link-local, shared (CGNAT) or
+// "this network" - or not plain dotted decimal, which the resolver also reads (0x7f.1) - and any IPv6
+// literal outside the global 2000::/3.
+function localHost(host) {
+    const name = String(host || "")
+    if (!name.length || name === "localhost" || /\.localhost$/.test(name)) return true
+    if (name.charAt(0) === "[") {
+        const first = parseInt(name.slice(1).split(":")[0] || "0", 16)
+        return !(first >= 0x2000 && first <= 0x3fff) || name.indexOf(".") >= 0
+    }
+    if (name.indexOf(".") < 0) return true
+    const labels = name.split(".")
+    if (!/^[0-9]+$|^0x[0-9a-f]*$/.test(labels[labels.length - 1])) return false
+    if (labels.length !== 4 || !labels.every(label => /^(0|[1-9][0-9]{0,2})$/.test(label) && Number(label) <= 255))
+        return true
+    const [a, b] = labels.map(Number)
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254)
+        || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224
 }
 
 // The path of a file:// url, decoded; "" for anything else. A bare "%" in a

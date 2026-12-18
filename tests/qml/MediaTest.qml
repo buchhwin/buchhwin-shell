@@ -58,6 +58,19 @@ ShellRoot {
              "an inline picture is handed on")
         T.eq(["ftp://cdn.example/a.jpg", "gopher://x/a", "qrc:/a.png", "/tmp/a.png", "", null, undefined].map(M.artKind),
              ["none", "none", "none", "none", "none", "none", "none"], "every other scheme, a bare path or nothing is no cover")
+        // A page's artwork on this machine or the LAN is not fetched: curl would
+        // send the page's GET there from outside the browser.
+        T.eq(["http://127.0.0.1/a.jpg", "http://192.168.1.1/cgi-bin/x?y", "http://10.0.0.5:8080/a", "http://172.20.0.1/a",
+              "http://169.254.169.254/latest", "http://100.100.1.1/a", "http://localhost:631/a", "http://app.localhost/a",
+              "http://router/a.png", "http://LOCALHOST./a", "http://[::1]:8080/a", "http://[fd00::1]/a", "http://[fe80::1%25wlan0]/a",
+              "http://[::ffff:127.0.0.1]/a", "http://0x7f.1/a", "http://2130706433/a", "http://0177.0.0.1/a",
+              "http://user@192.168.0.1/a", "http://cdn.example@10.0.0.1/a", "http://0.0.0.0/a", "https:///a"].map(M.artKind),
+             Array(21).fill("none"), "loopback, private, link-local, LAN names and odd spellings of them are no cover")
+        T.eq(["https://i.scdn.co/image/ab67", "http://93.184.215.14/a.jpg", "https://[2606:4700::6810:1]/a",
+              "https://cdn.example:8443/a?b=http://127.0.0.1/", "http://172.32.0.1/a", "http://192.169.0.1/a"].map(M.artKind),
+             Array(6).fill("remote"), "a public host is fetched, also with a local address in its query")
+        T.eq([M.urlHost("https://User@CDN.Example.:443/a"), M.urlHost("http://[2606:4700::1]:80/a")],
+             ["cdn.example", "[2606:4700::1]"], "the host without user, port, trailing dot or case")
         T.eq(M.artPath("file:///tmp/My%20Cover.png"), "/tmp/My Cover.png", "a path is decoded")
         T.eq(M.artPath("FILE:///tmp/a.png"), "/tmp/a.png", "in any case")
         T.eq(M.artPath("file:///tmp/100%.png"), "/tmp/100%.png", "a bare % stays as it is")
