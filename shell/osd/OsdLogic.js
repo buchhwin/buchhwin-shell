@@ -6,16 +6,18 @@
 // PanelService.active) already shows that control. Per kind, not per panel: with the volume
 // popup open the brightness keys still need their OSD. The control center shows what its
 // tiles are (`quickTypes`, LayoutService.quickTypes): the volume with an audio tile, the
-// brightness with a brightness tile.
-function suppressed(kind, active, quickTypes) {
+// brightness with a brightness tile; on its audio page (`audioPage`), the volume popup's
+// widget, the volume and the microphone.
+function suppressed(kind, active, quickTypes, audioPage) {
     const types = quickTypes || []
-    if (active === "volumePopup") return kind === "volume" || kind === "mic"
+    const levels = kind === "volume" || kind === "mic"
+    if (active === "volumePopup") return levels
     if (active !== "controlCenter") return false
+    if (audioPage === true && levels) return true
     if (kind === "volume") return types.indexOf("audio") >= 0
     if (kind === "brightness") return types.indexOf("brightness") >= 0
     return false
 }
-
 
 // Whether the default device moving from `previous` to `next` is a change the user did not
 // make (headphones connecting, a headset unplugged, a dock), so its level and mute state

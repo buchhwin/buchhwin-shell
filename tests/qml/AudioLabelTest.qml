@@ -27,19 +27,16 @@ ShellRoot {
         T.eq(L.split("", "", []), { title: "", subtitle: "" }, "nothing")
         T.eq(L.sharedWords(["a", "b", "c"], ["a", "b", "d"]), 2, "shared leading words")
 
-        // One line beside a state: the port where the card goes without
-        // saying (this laptop's two microphones), else the whole name.
-        T.eq(L.shortName(card + " Digital Microphone", "Digital Microphone", [card + " Stereo Microphone"]), "Digital Microphone",
-             "a microphone beside another of its card: the port")
-        T.eq(L.shortName("Jabra Evolve2 65 Mono", "Mono", [card + " Digital Microphone", card + " Stereo Microphone"]),
-             "Jabra Evolve2 65 Mono", "a headset whose port is only its profile: its whole name, not 'Mono'")
-        T.eq(L.shortName(card + " Digital Microphone", "Digital Microphone", []), "Digital Microphone",
-             "the only input: nothing to tell it from, the port")
-        T.eq(L.shortName(card + " Digital Microphone", "Digital Microphone", ["Jabra Evolve2 65 Mono"]), card + " Digital Microphone",
-             "beside another card's device only: the whole name")
-        T.eq(L.shortName(card + " Digital Microphone", "", [card + " Stereo Microphone"]), "Digital Microphone",
-             "without a port, by the words shared with the other microphone")
-        T.eq(L.shortName("WH-1000XM4", "", [card + " Speaker"]), "WH-1000XM4", "nothing to shorten")
+        // The volume popup's header: a profile that names no device goes, a port stays.
+        T.eq(L.withoutProfile("Razer Barracuda X 2.4 Analog Stereo", "Analog Stereo"), "Razer Barracuda X 2.4",
+             "a USB headset: its name, without 'Analog Stereo'")
+        T.eq(L.withoutProfile("Jabra Evolve2 65 Mono", "Mono"), "Jabra Evolve2 65", "nor 'Mono'")
+        T.eq(L.withoutProfile(card + " Analog Surround 5.1", "Analog Surround 5.1"), card, "nor a surround profile")
+        T.eq(L.withoutProfile(card + " Speaker", "Speaker"), card + " Speaker", "a port that names the device stays")
+        T.eq(L.withoutProfile(card + " Digital Stereo (HDMI)", "Digital Stereo (HDMI)"), card + " Digital Stereo (HDMI)",
+             "so does the HDMI output's")
+        T.eq(L.withoutProfile("Analog Stereo", "Analog Stereo"), "Analog Stereo", "a label that is only the profile stays whole")
+        T.eq(L.withoutProfile("WH-1000XM4", ""), "WH-1000XM4", "no profile known: the label")
         T.eq(L.groupByName(["Spotify", "HdxRtcEngine", "HdxRtcEngine", "Firefox", "HdxRtcEngine"]),
              [{ key: "Spotify", indices: [0] }, { key: "HdxRtcEngine", indices: [1, 2, 4] }, { key: "Firefox", indices: [3] }],
              "one row per app name, in the order the apps first appear")
@@ -51,6 +48,9 @@ ShellRoot {
         T.eq(L.iconCandidates({ "application.name": "HdxRtcEngine", "application.process.binary": "HdxRtcEngine" }),
              ["HdxRtcEngine", "hdxrtcengine", "Citrix-Receiver"], "Citrix's sound engine tries Citrix's icon")
         T.eq(L.iconCandidates({}), [], "nothing known, nothing to try")
+        T.eq([L.isCitrix({ "application.process.binary": "HdxRtcEngine" }), L.isCitrix({ "application.process.binary": "wfica" }),
+              L.isCitrix({ "application.process.binary": "spotify" }), L.isCitrix({})], [true, true, false, false],
+             "Citrix by its sound engine's program")
         T.finish("AudioLabelTest")
     }
 }

@@ -12,7 +12,8 @@ PopupPanel {
     id: root
     panelId: "volumePopup"
     heading: "Audio"
-    detail: AudioService.label(AudioService.sink)
+    // The output by its name, without a profile that names no device ("Analog Stereo").
+    detail: AudioService.deviceName(AudioService.sink)
     glyph: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
     glyphActive: !AudioService.muted && AudioService.sink !== null
     footerText: "Audio settings"

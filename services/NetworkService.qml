@@ -468,9 +468,6 @@ Singleton {
         onExited: stdinEnabled = true
     }
 
-    // nmcli -t escapes ':' inside values as '\:' (ScanLogic.splitTerse).
-    function splitTerse(line) { return ScanLogic.splitTerse(line) }
-
     // A change reported while nmcli runs gets one more run after it.
     property bool refreshQueued: false
     // Whether nmcli monitor has reported anything since the last read (or is down): an opening

@@ -81,14 +81,14 @@ ShellCard {
                 title: parts.title
                 subtitle: parts.subtitle
                 chevron: true
-                onClicked: root.openDetails()
+                // The device is chosen in Settings, not on the audio page.
+                onClicked: PanelService.open("settings", { page: "audio" })
             }
             // The row the brightness tile has: the mute as the glyph before the slider, the
-            // figure after it, and the way into the audio page as a chevron at its end while
-            // the device row above, which leads there too, is not shown.
+            // figure after it, ending where the brightness tile's does; the tile itself is
+            // the way into the audio page.
             RowLayout {
                 Layout.fillWidth: true
-                Layout.rightMargin: root.showsDevice ? 0 : Metrics.spaceSm - Metrics.spaceLg
                 spacing: Metrics.spaceSm
                 ShellButton {
                     focusOnTab: false
@@ -115,14 +115,6 @@ ShellCard {
                     role: "small"; muted: true
                     font.features: { "tnum": 1 }
                 }
-                ShellButton {
-                    focusOnTab: false
-                    visible: !root.showsDevice
-                    icon: Icons.forward
-                    variant: "ghost"; compact: true; iconSize: Metrics.iconXs
-                    toolTip: "Audio settings"
-                    onClicked: root.openDetails()
-                }
             }
         }
 
@@ -134,16 +126,17 @@ ShellCard {
             EmptyState {
                 Layout.fillWidth: true
                 Layout.topMargin: Metrics.spaceSm
-                visible: AudioService.playbackStreams.length === 0
+                visible: AudioService.appGroups.length === 0
                 icon: "󰝛"
                 title: "No app is playing audio"
             }
             Repeater {
-                // Kept rows, not rebuilt ones: the streams are a new list whenever any
-                // PipeWire node comes or goes, and a rebuilt row ends the drag of its
-                // slider under the hand. The nodes keep their identity.
-                model: ScriptModel { values: AudioService.playbackStreams.slice(0, 3) }
-                StreamRow { required property var modelData; node: modelData; Layout.fillWidth: true }
+                // One row per app, as the audio page has them (AppVolumeRow): Citrix's
+                // three streams are one row and leave room for the next app. By the app
+                // names, not the groups: a name keeps its row while its streams come and
+                // go, and a rebuilt row would end a slider drag under the hand.
+                model: ScriptModel { values: AudioService.appGroups.slice(0, 3).map(group => group.key) }
+                AppVolumeRow { required property var modelData; appKey: modelData; Layout.fillWidth: true }
             }
         }
     }

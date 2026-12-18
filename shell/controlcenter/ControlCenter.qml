@@ -84,6 +84,9 @@ ShellPanel {
     // close: the card is still drawn through the close animation, so clearing
     // it any earlier flashes the overview page back for those frames.
     onShownChanged: if (!shown) page = ""
+    // The audio page shows the output's and the microphone's levels: the OSD keeps quiet
+    // for both while it is open (OsdLogic.suppressed).
+    onPageChanged: AudioService.levelsPageOpen = page === "audio"
     Connections {
         target: PanelService
         function onArgsChanged() { if (root.wanted) root.page = PanelService.args.page || "" }

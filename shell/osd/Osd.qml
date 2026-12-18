@@ -13,7 +13,7 @@ import "../../services/audio/MicLogic.js" as MicLogic
 // On-screen display for volume, microphone mute and screen brightness, and for a short
 // message. It reacts to value changes from any source (hardware keys, other apps) and stays
 // hidden for a kind while a panel that shows the same control is open: the volume popup, or
-// the control center with that tile (OsdLogic.suppressed).
+// the control center with that tile or on its audio page (OsdLogic.suppressed).
 // It comes out of the notch when there is one and sits at the bottom of the screen when
 // there is not. A notch hidden behind a fullscreen window reports no rectangle, so an OSD
 // over a film appears at the bottom rather than over its top edge.
@@ -32,12 +32,14 @@ PanelWindow {
         : kind === "brightness" ? (level > 0.66 ? "󰃠" : level > 0.33 ? "󰃟" : "󰃞")
         : kind === "mic" ? (AudioService.micMuted ? "󰍭" : "󰍬")
         : AudioService.volumeIcon(AudioService.volume, AudioService.muted)
-    readonly property string valueText: mutedState ? "Muted" : Math.round(level * 100) + "%"
+    // The level stays a figure while muted, greyed as the bar: the glyph and the grey say
+    // muted, and the level it comes back to stays in sight.
+    readonly property string valueText: Math.round(level * 100) + "%"
     property bool showing: false
 
     function show(nextKind) {
         if (!armed || !SettingsService.value("desktop.osd") || LockStateService.locked) return
-        if (Logic.suppressed(nextKind, PanelService.active, LayoutService.quickTypes)) return
+        if (Logic.suppressed(nextKind, PanelService.active, LayoutService.quickTypes, AudioService.levelsPageOpen)) return
         kind = nextKind
         showing = true
         hideTimer.restart()
@@ -260,10 +262,10 @@ PanelWindow {
             }
 
             // The card's reading, as the notch's OSD and the overview's level draw it: the
-            // look's digits, in bold dots as every label-sized number. "Muted" stays the
-            // font: DigitText takes only a reading.
+            // look's digits, in bold dots as every label-sized number; grey while muted.
             DigitText {
                 visible: !window.isMessage
+                color: window.mutedState ? Colors.mutedText : Colors.text
                 Layout.minimumWidth: Metrics.iconXl
                 horizontalAlignment: Text.AlignRight
                 text: window.valueText

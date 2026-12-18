@@ -35,19 +35,17 @@ function split(label, port, others) {
     return { title: full, subtitle: "" }
 }
 
-// The device in a line that says something else first ("In use · …", the volume popup's microphone):
-// the title where the card goes without saying (the only device, or another has the same card), else the
-// whole label - a USB headset's port is only its profile ("Mono").
-function shortName(label, port, others) {
-    const parts = split(label, port, others)
-    const list = Array.prototype.slice.call(others || [])
-    if (!parts.subtitle.length || !list.length) return parts.title
-    const card = words(parts.subtitle)
-    const sibling = list.some(other => {
-        const otherWords = words(other)
-        return otherWords.length > card.length && sharedWords(card, otherWords) === card.length
-    })
-    return sibling ? parts.title : words(label).join(" ")
+// The device on a line of its own, the volume popup's header: the label without a trailing
+// profile that names no device ("Analog Stereo", "Mono", "Surround 5.1"), which PipeWire
+// appends to a USB headset's or a card's name; a port that does name one ("Speaker",
+// "Headphones", "Digital Stereo (HDMI)") stays, and so does a label that is only the profile.
+const GENERIC_PROFILE = /^(?:(?:analog|digital|pro)\s+)?(?:stereo|mono|surround(?:\s+\d+(?:\.\d+)?)?|multichannel)(?:\s+(?:input|output|duplex))?$/i
+function withoutProfile(label, port) {
+    const full = words(label).join(" ")
+    const tail = words(port).join(" ")
+    if (!tail.length || !GENERIC_PROFILE.test(tail)) return full
+    if (full.length > tail.length + 1 && full.endsWith(" " + tail)) return full.slice(0, full.length - tail.length - 1)
+    return full
 }
 
 // The audio widget's app rows: one per app, by its name, in the order the apps first appear.
@@ -81,6 +79,11 @@ function iconCandidates(props) {
     add(binary)
     add(binary.toLowerCase())
     add(String(props["application.name"] || "").toLowerCase())
-    if (/^(hdx|wfica)/i.test(binary)) add("Citrix-Receiver")
+    if (isCitrix(props)) add("Citrix-Receiver")
     return names
+}
+
+// Citrix plays a session's sound through HdxRtcEngine (and wfica).
+function isCitrix(props) {
+    return /^(hdx|wfica)/i.test(String(props["application.process.binary"] || ""))
 }

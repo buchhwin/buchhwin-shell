@@ -21,6 +21,10 @@ ShellRoot {
         T.eq(O.suppressed("volume", "controlCenter", undefined), false, "no tiles known")
         T.eq(O.suppressed("volume", "", tiles), false, "no panel open")
         T.eq(O.suppressed("volume", "launcher", tiles), false, "a panel without the control")
+        T.eq(O.suppressed("mic", "controlCenter", ["wifi"], true), true, "the control center's audio page has the microphone")
+        T.eq(O.suppressed("volume", "controlCenter", ["wifi"], true), true, "and the volume, without an audio tile")
+        T.eq(O.suppressed("brightness", "controlCenter", ["wifi"], true), false, "but not the brightness")
+        T.eq(O.suppressed("mic", "launcher", tiles, true), false, "the page counts only while the control center is the panel")
 
         // ---- a default device that changes ---------------------------------
         const headset = { name: "headset" }
