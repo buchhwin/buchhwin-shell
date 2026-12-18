@@ -71,6 +71,17 @@ ShellRoot {
         T.ok(!CalendarService.writesBlocked && CalendarService.writerState === "",
              "outside the real session the writer is never asked for")
 
+        // An event queued behind a running match goes when another one is opened, or none:
+        // started later, its answer would be taken for whatever is open then.
+        CalendarService.queuedEvent = later
+        CalendarService.resolveEvent(null)
+        T.eq([CalendarService.queuedEvent, CalendarService.identityState], [null, ""], "closed, nothing is queued")
+        CalendarService.queuedEvent = later
+        CalendarService.resolveEvent(call)
+        T.eq([CalendarService.queuedEvent, CalendarService.identityState], [null, "refused"],
+             "nor behind an event refused at once")
+        CalendarService.resolveEvent(null)
+
         // Status across two starts of the backend: the first one slow.
         T.eq(C.status(false, 0, false), "loading", "waiting for the first rows")
         T.eq(C.status(false, 0, true), "unavailable", "15 s without rows: unavailable")

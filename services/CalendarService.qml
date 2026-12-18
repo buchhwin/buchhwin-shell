@@ -64,8 +64,12 @@ Singleton {
     readonly property var newEventCalendars: Draft.calendarOptions(calendarGroups, writableIds, hiddenIds)
     readonly property int visibleCalendarCount: calendarRows.filter(row => row.selectable && hiddenIds.indexOf(row.id) < 0).length
 
+    // Plasma's plugin delivers events, but there is no list of calendars to go with them
+    // (CalendarBackend.listMissing): events that came count as the calendars being there.
+    readonly property bool calendarListMissing: !!backendItem && backendItem.listMissing === true
     // disabled | sandbox | loading | ok | unavailable
-    readonly property string status: Logic.status(sandboxed, calendarRows.length, timedOut || backendBroken)
+    readonly property string status: Logic.status(sandboxed,
+        calendarRows.length || (calendarListMissing && revision > 0 ? 1 : 0), timedOut || backendBroken)
 
     readonly property var todayEvents: {
         const unused = revision
@@ -319,6 +323,8 @@ Singleton {
     property var queuedEvent: null
 
     function resolveEvent(event) {
+        // An event queued before this one is not wanted any more, whichever way this one goes.
+        queuedEvent = null
         identityEvent = event
         identity = Edit.refuse("notFound")
         if (!event) { identityState = ""; return }
@@ -342,7 +348,7 @@ Singleton {
             queuedEvent = event
             return
         }
-        startResolve(request)
+        startResolve(request, event)
     }
 
     // The calendars shown: a shown event comes from one of them, so the helper reads only
@@ -356,7 +362,8 @@ Singleton {
         identityState = found.ok ? "ok" : "refused"
     }
 
-    function startResolve(request) {
+    function startResolve(request, event) {
+        resolver.event = event
         resolver.request = JSON.stringify(request)
         resolver.exitCode = -1
         resolver.outDone = false
@@ -375,14 +382,18 @@ Singleton {
             const next = queuedEvent
             queuedEvent = null
             const request = Edit.resolveRequest(next, shownCollections())
-            if (request) { Qt.callLater(() => startResolve(request)); return }
+            if (request) { Qt.callLater(() => startResolve(request, next)); return }
         }
+        // Only for the event it was asked for: another one opened since (or the pane closed)
+        // has its own answer, and a save there must not write to this one.
+        if (identityEvent === null || !Edit.sameEvent(resolver.event, identityEvent)) return
         applyIdentity(Edit.applyResolve(answer))
     }
 
     // The request goes in on stdin so a title is never a process argument.
     Process {
         id: resolver
+        property var event: null
         property string request: "{}"
         property int exitCode: -1
         property bool outDone: false
@@ -535,7 +546,8 @@ Singleton {
     // meeting. It samples instead of holding the backend: started (or found running), today's
     // and tomorrow's events copied once settled, and let go at once. Again every
     // `hintEveryMs`, after a wall-clock jump, and whenever a running backend's events change.
-    // Under the session lock a due sample waits for the unlock (`hintAfterLock`).
+    // Under the session lock or with the screens off, where nobody sees the hint, a due sample
+    // waits until they are seen again (`hintAfterLock`).
     property int hintTrackers: 0
     property bool sampling: false
     // Plain copies (CalendarLogic.fromEventData), titles included: never logged.
@@ -574,17 +586,17 @@ Singleton {
     function sampleHint() {
         if (hintTrackers === 0 || sandboxed || backendBroken) return
         hintNext.stop()
-        if (LockStateService.locked) {
+        if (LockStateService.unseen) {
             hintAfterLock = true
             return
         }
         hintAfterLock = false
         sampling = true
         hintGiveUp.restart()
-        if (calendarRows.length > 0) hintSettle.restart()
+        if (calendarRows.length > 0 || calendarListMissing) hintSettle.restart()
     }
     function takeHint() {
-        if (!backendItem || calendarRows.length === 0) return
+        if (!backendItem || (calendarRows.length === 0 && !calendarListMissing)) return
         hintEvents = todayEvents.concat(backendItem.eventsOn(backendItem.todayCalendar, Logic.addDays(new Date(), 1)))
         hintTakenAt = Date.now()
     }
@@ -624,7 +636,7 @@ Singleton {
     }
     Connections {
         target: root.hintAfterLock ? LockStateService : null
-        function onLockedChanged() { if (!LockStateService.locked) root.sampleHint() }
+        function onUnseenChanged() { if (!LockStateService.unseen) root.sampleHint() }
     }
 
     // The KDE side (calendar/CalendarBackend.qml) is named by its path, not as a type: a type

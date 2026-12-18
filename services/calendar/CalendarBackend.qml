@@ -116,35 +116,49 @@ Scope {
     // The PIM calendar list. kdepim-addons renamed its module in 26.12 (org.kde.plasma.PimCalendars ->
     // org.kde.CalendarEventsPlugin), and importing a gone name would leave the whole backend unloaded, so
     // it is not imported here: the file for the new name is made, else the one for the old name. Null when
-    // neither loads; the events still come from Plasma's plugin.
+    // neither loads; the events still come from Plasma's plugin (`listMissing`), and the log says
+    // which module is missing.
     readonly property var pimCalendars: {
         for (const file of ["PimCalendarsModel.qml", "PimCalendarsModelOld.qml"]) {
             const component = Qt.createComponent(Qt.resolvedUrl(file))
             if (component.status === Component.Ready) return component.createObject(scope)
         }
+        console.warn("buchhwin-shell: CalendarBackend: no PIM calendar list (org.kde.CalendarEventsPlugin or org.kde.plasma.PimCalendars, kdepim-addons); events only")
         return null
     }
+    readonly property bool listMissing: pimCalendars === null
 
-    // Calendars that accept new events (read-only Akonadi collection list).
-    Instantiator {
-        id: writableObjects
-        model: Akonadi.CollectionComboBoxModel {
-            mimeTypeFilter: [Akonadi.MimeTypes.calendar]
-            accessRightsFilter: Akonadi.Collection.CanCreateItem
+    // Calendars that accept new events (read-only Akonadi collection list), for the new-event
+    // form's choice: built the first time an events view is open and kept with the backend
+    // from then on, never for the clock's hourly sample, which reads only events.
+    property bool writableWanted: false
+    readonly property bool eventsShown: CalendarService.trackers > 0
+    onEventsShownChanged: if (eventsShown) writableWanted = true
+    Component.onCompleted: if (eventsShown) writableWanted = true
+    LazyLoader {
+        id: writableLoader
+        active: scope.writableWanted
+        Instantiator {
+            model: Akonadi.CollectionComboBoxModel {
+                mimeTypeFilter: [Akonadi.MimeTypes.calendar]
+                accessRightsFilter: Akonadi.Collection.CanCreateItem
+            }
+            delegate: QtObject {
+                required property var collectionId
+            }
+            onObjectAdded: writableTimer.restart()
+            onObjectRemoved: writableTimer.restart()
         }
-        delegate: QtObject {
-            required property var collectionId
-        }
-        onObjectAdded: writableTimer.restart()
-        onObjectRemoved: writableTimer.restart()
     }
     Timer {
         id: writableTimer
         interval: 100
         onTriggered: {
+            const objects = writableLoader.item
+            if (!objects) return
             const ids = []
-            for (let i = 0; i < writableObjects.count; ++i) {
-                const row = writableObjects.objectAt(i)
+            for (let i = 0; i < objects.count; ++i) {
+                const row = objects.objectAt(i)
                 if (row && Number(row.collectionId) > 0) ids.push(Number(row.collectionId))
             }
             scope.writableIds = ids

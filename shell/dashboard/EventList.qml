@@ -51,7 +51,8 @@ ColumnLayout {
         row: true
         icon: root.status === "unavailable" ? Icons.warning : "󰃭"
         title: root.status === "sandbox" ? "No calendar in the test session"
-            : root.status === "ok" && CalendarService.visibleCalendarCount === 0 ? "All calendars are hidden"
+            : root.status === "ok" && CalendarService.visibleCalendarCount === 0 && !CalendarService.calendarListMissing
+                ? "All calendars are hidden"
             : root.status === "unavailable" ? "KDE calendars are unavailable"
             : root.status === "loading" ? "Loading events …"
             : root.remainingOnly ? (CalendarService.todayEvents.length ? "Nothing else today" : "No events today")
@@ -66,6 +67,7 @@ ColumnLayout {
     ShellButton {
         focusOnTab: false
         visible: root.all.length === 0 && root.status === "ok" && CalendarService.visibleCalendarCount === 0
+            && !CalendarService.calendarListMissing
         icon: Icons.settings
         text: "Calendar settings"
         compact: true
