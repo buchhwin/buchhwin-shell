@@ -23,7 +23,10 @@ ColumnLayout {
                 }
             }
         }
+        // Only for a layout chosen here: the system's comes with its own variant, which a
+        // variant set here would not change (InputLogic.values).
         SettingRow {
+            visible: SettingsService.value("input.kbLayout") !== ""
             label: "Variant"
             ShellSelect {
                 options: InputService.variantsFor(SettingsService.value("input.kbLayout"))

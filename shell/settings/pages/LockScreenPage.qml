@@ -19,6 +19,29 @@ ColumnLayout {
         onClosed: { FingerprintService.untrack(); SecurityKeyService.untrack() }
     }
 
+    // A command to run, with the compact copy button beside it, as About's health findings have.
+    component CommandLine: RowLayout {
+        id: line
+        property string commandText: ""
+        Layout.fillWidth: true
+        spacing: Metrics.spaceSm
+        ShellText {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            text: line.commandText
+            font.family: Typography.monoFamily
+            wrapMode: Text.Wrap
+        }
+        ShellButton {
+            Layout.alignment: Qt.AlignTop
+            icon: Icons.copy
+            compact: true
+            variant: "ghost"
+            toolTip: "Copy command"
+            onClicked: Quickshell.clipboardText = line.commandText
+        }
+    }
+
     SettingsSection {
         Layout.fillWidth: true
         title: "Lock screen"
@@ -108,17 +131,7 @@ ColumnLayout {
                         role: "caption"
                         wrapMode: Text.Wrap
                     }
-                    ShellText {
-                        Layout.fillWidth: true
-                        text: DistroService.fingerprintOffCommand
-                        font.family: Typography.monoFamily
-                        wrapMode: Text.Wrap
-                    }
-                    ShellButton {
-                        icon: Icons.copy
-                        text: "Copy command"
-                        onClicked: Quickshell.clipboardText = DistroService.fingerprintOffCommand
-                    }
+                    CommandLine { commandText: DistroService.fingerprintOffCommand }
                 }
             }
             // Not system-auth, which SDDM and sudo include as well.
@@ -142,17 +155,7 @@ ColumnLayout {
                         role: "caption"
                         wrapMode: Text.Wrap
                     }
-                    ShellText {
-                        Layout.fillWidth: true
-                        text: DistroService.fingerprintOnCommand
-                        font.family: Typography.monoFamily
-                        wrapMode: Text.Wrap
-                    }
-                    ShellButton {
-                        icon: Icons.copy
-                        text: "Copy command"
-                        onClicked: Quickshell.clipboardText = DistroService.fingerprintOnCommand
-                    }
+                    CommandLine { commandText: DistroService.fingerprintOnCommand }
                 }
             }
             // Both commands show while it is off: the way back is known first.
@@ -181,18 +184,9 @@ ColumnLayout {
                         role: "caption"
                         wrapMode: Text.Wrap
                     }
-                    ShellText {
-                        Layout.fillWidth: true
+                    CommandLine {
                         visible: polkitNote.answer === "off"
-                        text: polkitNote.onCommand
-                        font.family: Typography.monoFamily
-                        wrapMode: Text.Wrap
-                    }
-                    ShellButton {
-                        visible: polkitNote.answer === "off"
-                        icon: Icons.copy
-                        text: "Copy command"
-                        onClicked: Quickshell.clipboardText = polkitNote.onCommand
+                        commandText: polkitNote.onCommand
                     }
                     ShellText {
                         Layout.fillWidth: true
@@ -201,18 +195,9 @@ ColumnLayout {
                         role: "caption"
                         wrapMode: Text.Wrap
                     }
-                    ShellText {
-                        Layout.fillWidth: true
+                    CommandLine {
                         visible: polkitNote.answer !== "system"
-                        text: polkitNote.offCommand
-                        font.family: Typography.monoFamily
-                        wrapMode: Text.Wrap
-                    }
-                    ShellButton {
-                        visible: polkitNote.answer !== "system"
-                        icon: Icons.copy
-                        text: polkitNote.answer === "on" ? "Copy command" : "Copy the way back"
-                        onClicked: Quickshell.clipboardText = polkitNote.offCommand
+                        commandText: polkitNote.offCommand
                     }
                 }
             }
