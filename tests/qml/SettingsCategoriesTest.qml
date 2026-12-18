@@ -52,6 +52,37 @@ ShellRoot {
         if (Math.abs(view.contentY - Math.min(end, top)) <= Metrics.spaceLg + 1) return true
         return top > end && view.contentY <= end && top < view.contentY + view.height
     }
+    // Where each drawn heading starts in the view: a titled block's title, a
+    // section's own (spaceLg above it). A section named as its page draws none.
+    function headingTops() {
+        const view = flick()
+        const tops = []
+        const walk = item => {
+            if (!item || item.visible === false) return
+            if (item.keywords !== undefined && item.shownTitle !== undefined) {
+                if (item.shownTitle.length) tops.push(item.mapToItem(view.contentItem, 0, 0).y - Metrics.spaceLg)
+                return
+            }
+            for (const child of item.children) walk(child)
+        }
+        for (const item of blocks()) {
+            if (item.titled) tops.push(item.mapToItem(view.contentItem, 0, 0).y)
+            walk(item.page)
+        }
+        return tops
+    }
+    // The sidebar's search field.
+    function searchField() {
+        const walk = item => {
+            if (item.placeholder === "Search" && item.inputActiveFocus !== undefined) return item
+            for (const child of item.children) {
+                const found = walk(child)
+                if (found) return found
+            }
+            return null
+        }
+        return walk(panel.contentItem)
+    }
     function findSection(item, title) {
         if (!item) return null
         if (item.title === title && item.keywords !== undefined) return item
@@ -69,7 +100,8 @@ ShellRoot {
         running: true
         onTriggered: {
             root.waits += 1
-            if (root.waits > 80) {
+            // Under the runner's ~15 s, so its own message names the stage.
+            if (root.waits > 40) {
                 T.ok(false, "the test ran out of time at stage " + root.stage)
                 T.finish("SettingsCategoriesTest")
                 running = false
@@ -136,20 +168,28 @@ ShellRoot {
             T.eq(panel.category, "connections", "back walks the categories' history")
             panel.goForward()
             T.eq(panel.category, "apps", "and forward again")
-            panel.search = "nearby"
-            panel.selectFirstMatch()
+            // Typed into the sidebar's field: the category follows after its pause.
+            searchField().text = "nearby"
+            T.eq(panel.category, "apps", "not at once while typing")
             return true
         }
         if (at === 8) {
+            // Chosen after the field's pause, then scrolled once the page lays out.
+            if (panel.category !== "connections" || panel.askedPage.length || panel.askedWords.length) return false
             T.eq(panel.rows.map(row => row.id), ["connections"], "the search lists the categories with a matching page")
             T.eq(panel.category, "connections", "the first becomes the category")
             T.ok(block("bluetooth").page !== null && atTop(findSection(block("bluetooth").page, "Nearby devices")),
                  "scrolled to the matching section of its first matching page, built for it")
             // Too near the end to reach the top, it does not stop with a heading cut under the
-            // page title: the view starts at the heading above it, the page's own title, as the
-            // section named like the page draws none.
-            T.eq(flick().contentY, block("bluetooth").mapToItem(flick().contentItem, 0, 0).y,
-                 "a late section stops at the heading above it, not part-way into one")
+            // page title: the view starts at a heading drawn above it. Without NetworkManager
+            // and BlueZ (the runner keeps the system bus away) both pages are short, so
+            // "Nearby devices" is always late here.
+            const nearbyTop = findSection(block("bluetooth").page, "Nearby devices").mapToItem(flick().contentItem, 0, 0).y
+            const end = Math.max(0, flick().contentHeight - flick().height)
+            T.ok(nearbyTop > end + 1, "Nearby devices is too near the end to reach the top")
+            T.ok(flick().contentY < nearbyTop && headingTops().some(y => Math.abs(y - flick().contentY) <= 1),
+                 "a late section stops at a heading drawn above it, not part-way into one: " + flick().contentY
+                 + " among " + JSON.stringify(headingTops()))
             // A heading that only repeats the one above it is left out (Bluetooth / Bluetooth).
             T.eq([block("bluetooth").titled, findSection(block("bluetooth").page, "Bluetooth").shownTitle,
                   findSection(block("bluetooth").page, "Nearby devices").shownTitle], [true, "", "Nearby devices"],

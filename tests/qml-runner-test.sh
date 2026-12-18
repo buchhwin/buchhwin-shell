@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# tests/run-qml-test.sh itself, on throwaway tests that all print TESTS
-# PASSED: a clean one, a binding loop while loading, a TypeError 100 ms after
-# PASSED, and probes that the session's Hyprland signature, the caller's
-# runtime directory and the caller's session bus stay out of reach.
+# tests/run-qml-test.sh itself, on throwaway tests: a clean one, a binding
+# loop while loading, a TypeError and a thrown Error 100 ms after PASSED, a
+# failing assertion, a test that asserts nothing, one that never finishes and
+# one that does not load, a long TMPDIR, and probes that the session's
+# Hyprland signature, the caller's runtime directory and the caller's session
+# and system buses stay out of reach.
 set -uo pipefail
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 command -v quickshell >/dev/null 2>&1 || { printf 'qml runner test: quickshell is not installed\n'; exit 77; }
@@ -26,6 +28,8 @@ $body
 }
 EOF
 }
+# A test file written out whole, for the probes the template cannot make.
+raw() { cat > "$sb/${1}Test.qml"; }
 expect() {
   local name=$1 want=$2 what=$3 rc=0
   "$project_dir/tests/run-qml-test.sh" "$sb/${name}Test.qml" >"$sb/$name.log" 2>&1 || rc=$?
@@ -49,6 +53,37 @@ probe Runtime '' 'Quickshell.env("XDG_RUNTIME_DIR").length > 0 && Quickshell.env
 # Nor the caller's session bus: NotificationService would queue for the
 # notification name there.
 probe Bus '' 'Quickshell.env("DBUS_SESSION_BUS_ADDRESS") !== "unix:path=/nonexistent/caller-bus"'
+# Nor the system bus: pages would build from this machine's NetworkManager and
+# BlueZ, which CI has not.
+probe SystemBus '' 'Quickshell.env("DBUS_SYSTEM_BUS_ADDRESS").length > 0 && Quickshell.env("DBUS_SYSTEM_BUS_ADDRESS") !== "unix:path=/nonexistent/caller-system-bus"'
+probe Failing '' 'false'
+probe Thrown '    Timer { interval: 100; running: true; onTriggered: { throw new Error("invalid window address") } }'
+raw Empty <<'QML'
+import Quickshell
+import QtQuick
+import "Harness.js" as T
+
+ShellRoot {
+    Component.onCompleted: {
+        for (const row of []) T.ok(row, "never reached")
+        T.finish("Empty")
+    }
+}
+QML
+raw Hang <<'QML'
+import Quickshell
+import QtQuick
+
+ShellRoot {}
+QML
+raw Broken <<'QML'
+import Quickshell
+import QtQuick
+
+ShellRoot {
+    Item { width: }
+}
+QML
 
 expect Clean 0 "a clean test passes"
 expect Loop 1 "a binding loop next to PASSED fails the test"
@@ -57,6 +92,17 @@ HYPRLAND_INSTANCE_SIGNATURE=runner-probe BUCHHWIN_SHELL_PATH=/nowhere \
   expect Session 0 "the session's signature and shell path do not reach a test"
 XDG_RUNTIME_DIR="$sb/caller-run" expect Runtime 0 "a test runs in a runtime directory of its own"
 DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/caller-bus expect Bus 0 "a test does not reach the caller's session bus"
+DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent/caller-system-bus expect SystemBus 0 "a test does not reach the system bus"
+expect Failing 1 "a failing assertion fails the test"
+expect Thrown 1 "an Error thrown in a test's code after PASSED fails the test"
+expect Empty 1 "a test that asserted nothing fails"
+expect Broken 1 "a test that does not load fails"
+# Never finishes: a timeout (2), on a short budget so the suite does not wait 15 s.
+BUCHHWIN_QML_TEST_POLLS=20 expect Hang 2 "a test that never finishes times out"
+# A TMPDIR too long for the IPC socket: the runtime directory moves to /tmp.
+long_tmp="$sb/$(printf 'a%.0s' {1..70})"
+mkdir -p "$long_tmp"
+TMPDIR=$long_tmp expect Clean 0 "a clean test passes under a long TMPDIR"
 if [[ -n $(ls -A "$sb/caller-run" 2>/dev/null) ]]; then
   printf "FAIL qml runner: a test left something in the caller's runtime directory: %s\n" "$(ls -A "$sb/caller-run")"
   failures=$((failures + 1))

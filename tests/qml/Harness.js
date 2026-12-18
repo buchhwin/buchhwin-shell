@@ -10,8 +10,15 @@ var passed = 0
 // out by name. -0 stays 0: tests compare it with 0 on purpose. The mark is
 // a NUL, which JSON escapes: only a string that holds one could look like a
 // mark (a private-use character would be a glyph's - Nerd Fonts live there).
+// JSON also writes an invalid Date as null (its toJSON runs before this sees
+// it, so the holder's own value is read) and a Map or Set as {}: those are
+// written out by name and contents too.
 const MARK = "\u0000"
 function marked(key, value) {
+    const raw = this[key]
+    if (raw instanceof Date && isNaN(raw.getTime())) return MARK + "Invalid Date"
+    if (raw instanceof Map) return [MARK + "Map"].concat(Array.from(raw.entries()))
+    if (raw instanceof Set) return [MARK + "Set"].concat(Array.from(raw.values()))
     if (value === undefined) return MARK + "undefined"
     if (typeof value === "function") return MARK + "function"
     if (typeof value === "number" && !isFinite(value)) return MARK + String(value)
@@ -46,12 +53,16 @@ function near(actual, expected, message, epsilon) {
        message + ": expected ~" + expected + ", got " + format(actual))
 }
 
+// The function under test refusing its input: a TypeError or ReferenceError is
+// a renamed or missing function (or a slip inside it), not that refusal.
 function throwsError(callback, message) {
     try {
         callback()
         failures.push(message + ": expected an error")
     } catch (error) {
-        passed += 1
+        if (error instanceof TypeError || error instanceof ReferenceError)
+            failures.push(message + ": expected a refusal, got " + error.name + ": " + error.message)
+        else passed += 1
     }
 }
 
@@ -72,7 +83,16 @@ function waitUntil(parent, pred, timeoutMs, done) {
     timer.start()
 }
 
+// A part of a test this machine cannot run (a program not installed): named in
+// the log, and scripts/test.sh lists it with the skipped sections.
+function skip(name, reason) {
+    console.info("SKIPPED " + name + ": " + reason)
+}
+
+// A test that asserted nothing has not passed: its checks sat in a loop over an
+// empty list or on a path that never ran.
 function finish(name) {
+    if (!failures.length && passed === 0) failures.push("no assertion ran")
     for (const failure of failures) console.info("FAIL " + name + ": " + failure)
     if (failures.length) console.info("TESTS FAILED " + name + " (" + failures.length + " failed, " + passed + " passed)")
     else console.info("TESTS PASSED " + name + " (" + passed + " assertions)")

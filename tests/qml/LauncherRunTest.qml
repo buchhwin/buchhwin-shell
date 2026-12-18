@@ -8,7 +8,7 @@ import "../../services/launcher/ConvertLogic.js" as C
 // own (not a mode), a plain query asks every source without a TypeError while
 // no compositor is there, and "= 10 km to mi" reaches qalc and comes back as a
 // row once typing settles, with qalc's settings in the shell's cache folder
-// (the sandbox's here). Without qalc the last part says so and passes.
+// (the sandbox's here). Without qalc the last part is skipped and named so.
 ShellRoot {
     id: root
 
@@ -38,7 +38,7 @@ ShellRoot {
 
     function checkConversion() {
         if (LauncherService.qalcMissing) {
-            console.warn("LauncherRunTest: qalc is not installed here, the conversion is not checked")
+            T.skip("LauncherRunTest", "qalc conversions (qalc not installed; package libqalculate)")
         } else {
             const rows = LauncherService.results("= 10 km to mi")
             T.eq(rows.map(entry => [entry.kind, entry.key, entry.title]), [["calculator", "convert", "6.21371 mi"]],
@@ -61,9 +61,11 @@ ShellRoot {
         overtaken.start()
     }
 
+    // convertKill's 3 s: by then the overtaken run has answered or was stopped,
+    // so an answer it still wrote would be there.
     Timer {
         id: overtaken
-        interval: 1500
+        interval: 3300
         onTriggered: {
             T.eq(LauncherService.convertAnswers, {}, "a run still going at the close leaves no answer behind")
             T.finish("LauncherRunTest")

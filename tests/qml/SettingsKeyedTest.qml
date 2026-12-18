@@ -149,18 +149,21 @@ ShellRoot {
             T.ok(select !== null && after.length === 2 && root.walk(after[1], item => item === select, []).length === 1 && focused(select),
                  "the select stays in its row and keeps the keyboard")
             root.load(desktopPage)
+            root.waits = 0
             barWait.start()
         }
     }
 
-    // Desktop: its Notch section's Panels open row.
+    // Desktop: its Notch section's Panels open row. Gives up in 10 s, under the
+    // runner's ~15 s, so the failure is named here.
     Timer {
         id: barWait; interval: 50; repeat: true
         onTriggered: {
             root.waits += 1
             const settled = LayoutService.loaded && LayoutService.freshDecided
-            if (!settled && root.waits < 400) return
+            if (!settled && root.waits < 200) return
             stop()
+            T.ok(settled, "the layout is read before the Desktop page is checked")
             barStep.start()
         }
     }

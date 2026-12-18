@@ -30,7 +30,16 @@ trap 'rm -rf -- "$sandbox"' EXIT
 root="$sandbox/root"
 mkdir -p "$root" "$sandbox/config" "$sandbox/state" "$sandbox/cache"
 mkdir -m 700 "$sandbox/run"
-tar -C "$project_dir" --exclude=.git -cf - . | tar -C "$root" -xf -
+# What Git would commit, as tests/run-qml-test.sh copies it.
+if [[ $(git -C "$project_dir" rev-parse --show-toplevel 2>/dev/null) == "$project_dir" ]]; then
+  git -C "$project_dir" ls-files -z -co --exclude-standard \
+    | (cd -- "$project_dir" && while IFS= read -r -d '' file; do
+        [[ -e $file || -L $file ]] && printf '%s\0' "$file"; done) \
+    | tar -C "$project_dir" --null -T - -cf - | tar -C "$root" -xf -
+else
+  tar -C "$project_dir" --exclude=.git --exclude=.claude --exclude=.cache --exclude=docs \
+    --exclude=__pycache__ -cf - . | tar -C "$root" -xf -
+fi
 
 # One property per singleton: reading it makes the singleton, as the first
 # use in the shell would.

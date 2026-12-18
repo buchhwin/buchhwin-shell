@@ -13,7 +13,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 suite = (ROOT / "scripts" / "test.sh").read_text()
-run = set(re.findall(r'^\s*"\$project_dir/tests/([\w.-]+-test\.sh)"', suite, re.M))
+# Called as is or through run_test (its time limit).
+run = set(re.findall(r'^\s*(?:run_test\s+)?"\$project_dir/tests/([\w.-]+-test\.sh)"', suite, re.M))
 tests = sorted(path.name for path in (ROOT / "tests").glob("*-test.sh") if path.name != "run-qml-test.sh")
 
 failures = []
