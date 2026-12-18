@@ -11,8 +11,9 @@ ShellPanel {
     id: root
     keyForward: search
     panelId: "clipboard"
+    // Where and as wide as the launcher and the emoji panel, its sibling pickers.
     placement: NotchService.centrePlacement(screen ? screen.name : "")
-    cardWidth: Metrics.launcherWidth
+    cardWidth: Metrics.launcherSimpleWidth
     scrimColor: Colors.scrim
     property int currentIndex: 0
     readonly property var filtered: {

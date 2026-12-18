@@ -137,7 +137,8 @@ Singleton {
     readonly property int emojiCell: 52
     readonly property int dotSize: 6
     readonly property int toneSelectWidth: 150
-    // The clipboard panel and the overview's search field.
+    // The overview's search field is measured from the width (overviewSearchWidth), the clipboard's
+    // list from the height.
     readonly property int launcherWidth: 880
     readonly property int launcherHeight: 600
     // Decode width of the wallpaper picker's pictures; thumbnails are cached at twice it.
