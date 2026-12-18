@@ -122,15 +122,20 @@ ColumnLayout {
                         cursorShape: enabled ? (drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.ArrowCursor
                         drag.target: monitorRect
                         drag.threshold: Metrics.dragThreshold
+                        // Set once the press has become a drag: a click alone moves nothing (it
+                        // would snap a display sitting near a neighbour's edge).
+                        property bool moved: false
                         // A click hands it the keyboard.
                         onPressed: {
+                            moved = false
                             if (!monitorRect.modelData) return
                             monitorRect.forceActiveFocus()
                             root.selected = monitorRect.modelData.name
                             root.frozen = canvas.layoutBox
                         }
+                        onPositionChanged: if (drag.active) moved = true
                         onReleased: {
-                            if (monitorRect.modelData && (drag.active || root.frozen)) {
+                            if (monitorRect.modelData && moved) {
                                 const logicalX = (monitorRect.x - canvas.offsetX) / canvas.factor + canvas.layoutBox.minX
                                 const logicalY = (monitorRect.y - canvas.offsetY) / canvas.factor + canvas.layoutBox.minY
                                 const snapped = DisplayService.snap(monitorRect.modelData.name, logicalX, logicalY,

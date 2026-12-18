@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import QtTest
 import qs.services
 import "Harness.js" as T
 import "../../shell/settings/pages"
@@ -9,7 +10,8 @@ import "../../services/display/DisplayLogic.js" as D
 // the row the keyboard is on - when the list changes: a Repeater over the
 // list itself built every row again, and the focus went with the row.
 // Loaded for real, offscreen, one after the other: Displays (a key step on
-// Scale), Default apps (a new list after a read), Desktop (its Notch
+// Scale; a click on a tile moves nothing, a drag does), Default apps (a new
+// list after a read), Desktop (its Notch
 // section's Panels open row stores where panels open and shows it).
 ShellRoot {
     id: root
@@ -86,6 +88,35 @@ ShellRoot {
             T.ok(root.scaleControl(section) === scale && held(scale), "and Scale still has the keyboard")
             scale.step(1)
             T.eq(DisplayService.draft.find(monitor => monitor.name === "eDP-1").scale, 1.5, "so the next press goes on from there")
+            DisplayService.draft = DisplayService.monitors.slice()
+            // A display set a little below its neighbour's top edge, within the snap.
+            const offset = root.sample.map(monitor => Object.assign({}, monitor, monitor.name === "DP-1" ? { y: 40 } : {}))
+            const parsedOffset = D.parseMonitors(JSON.stringify(offset))
+            DisplayService.monitors = parsedOffset
+            DisplayService.draft = parsedOffset.slice()
+            tileStep.start()
+        }
+    }
+    // A click on a display's tile chooses it and moves nothing; a drag moves it.
+    TestEvent { id: events }
+    function tile(name) {
+        return walk(loader.item, item => typeof item.nudge === "function" && item.modelData && item.modelData.name === name, [])[0] || null
+    }
+    Timer {
+        id: tileStep; interval: 200
+        onTriggered: {
+            const tile = root.tile("DP-1")
+            T.ok(tile !== null && tile.width > 0, "the second display's tile")
+            if (tile) events.mouseClick(tile, tile.width / 2, tile.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+            T.eq(DisplayService.draft.find(monitor => monitor.name === "DP-1").y, 40, "a click on a tile leaves it where it is")
+            T.eq(DisplayService.dirty, false, "and the draft unchanged")
+            if (tile) {
+                events.mousePress(tile, tile.width / 2, tile.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+                for (let step = 1; step <= 8; ++step)
+                    events.mouseMove(tile, tile.width / 2, tile.height / 2 + step * 8, -1, Qt.LeftButton, Qt.NoModifier)
+                events.mouseRelease(tile, tile.width / 2, tile.height / 2 + 64, Qt.LeftButton, Qt.NoModifier, -1)
+            }
+            T.ok(DisplayService.draft.find(monitor => monitor.name === "DP-1").y > 40, "a drag down moves it")
             DisplayService.draft = DisplayService.monitors.slice()
             root.load(defaultAppsPage)
             defaultAppsWait.start()
