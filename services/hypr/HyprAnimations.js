@@ -29,10 +29,11 @@ var SPRINGS = [
 //   buchhwinAccel     Material's emphasized accelerate, for leaving
 
 // The leaves. `spring` is what the Lua configuration animates with; `bezier` and `speed` are what the
-// legacy one uses (and a leaf without a spring in both). `popin 87%` is enough travel to be seen.
+// legacy one uses (and a leaf without a spring in both). The windows' style is the one Settings
+// starts with; the shell sends the chosen one (styleOf).
 var BASE = [
-    { leaf: "windows", speed: 2.0, spring: "buchhwinSpatial", bezier: "buchhwinSpring", style: "popin 87%" },
-    { leaf: "windowsOut", speed: 1.7, spring: "buchhwinSpatialFast", bezier: "buchhwinFast", style: "popin 87%" },
+    { leaf: "windows", speed: 2.0, spring: "buchhwinSpatial", bezier: "buchhwinSpring", style: "gnomed" },
+    { leaf: "windowsOut", speed: 1.7, spring: "buchhwinSpatialFast", bezier: "buchhwinFast", style: "gnomed" },
     { leaf: "windowsMove", speed: 2.0, spring: "buchhwinSpatial", bezier: "buchhwinFast", style: "" },
     { leaf: "fade", speed: 1.7, spring: "buchhwinEffects", bezier: "buchhwinFast", style: "" },
     // A new window's fade-in only, sooner than the other fades (hyprland.lua).
@@ -79,7 +80,7 @@ var REDUCED = {
 // `curves()`. `presetName` (AnimationLogic.PRESETS) scales the timed leaves' durations; `styles`
 // ({ windows, workspaces }) is how windows come and go and workspaces change (Settings > Appearance).
 // Reduced's own overrides win over both.
-function styleOf(leaf, entry, shape, styles) {
+function styleOf(leaf, entry, styles) {
     const wanted = styles || {}
     if (leaf === "windows" || leaf === "windowsOut") return Anim.windowHyprStyle(wanted.windows)
     if (leaf === "workspaces") return Anim.workspaceHyprStyle(wanted.workspaces)
@@ -100,7 +101,7 @@ function entries(mode, speed, presetName, styles) {
             speed: Math.max(0.1, Math.round(Anim.travelSpeed(entry.speed, wanted.factor * shape.lengths / pace, wanted.moving) * 100) / 100),
             spring: change.spring !== undefined ? change.spring : entry.spring,
             bezier: entry.bezier,
-            style: change.style !== undefined ? change.style : styleOf(entry.leaf, entry, shape, styles)
+            style: change.style !== undefined ? change.style : styleOf(entry.leaf, entry, styles)
         }
     })
 }

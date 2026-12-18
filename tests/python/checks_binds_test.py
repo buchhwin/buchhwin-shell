@@ -75,6 +75,10 @@ check(problems == ["duplicate binding SUPER + D at hyprland.lua:9 and hyprland.l
 problems, _, _ = checks._bind_problems(same + [(("key", "SUPER", "O"), ("SUPER", "O"), "launcher toggle", "hyprland.lua:9")])
 check(problems == ["two bindings call the same action 'launcher toggle' at hyprland.lua:9 and hyprland.lua:1"],
       f"two keys for one action: {problems}")
+media = [(("key", "", "XF86AUDIOPLAY"), ("", "XF86AUDIOPLAY"), "media toggle", "hyprland.lua:5"),
+         (("key", "", "XF86AUDIOPAUSE"), ("", "XF86AUDIOPAUSE"), "media toggle", "hyprland.lua:6")]
+problems, _, _ = checks._bind_problems(same + media)
+check(problems == [], f"Play and Pause may share their action: {problems}")
 
 # ---- submaps -----------------------------------------------------------------
 # A bind inside a submap is a key of that submap: the keyboard passthrough's

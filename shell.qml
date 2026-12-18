@@ -831,6 +831,17 @@ ShellRoot {
         }
     }
 
+    // The media keys (global shortcuts from hypr/hyprland.lua): the player the shell shows and
+    // controls (MprisService.active, the one picked with a chip), not playerctl's most recent
+    // one; with no player known here, playerctl's.
+    IpcHandler {
+        id: mediaIpc
+        target: "media"
+        function toggle(): void { if (MprisService.active) MprisService.togglePlaying(); else Quickshell.execDetached(["playerctl", "play-pause"]) }
+        function next(): void { if (MprisService.active) MprisService.next(); else Quickshell.execDetached(["playerctl", "next"]) }
+        function previous(): void { if (MprisService.active) MprisService.previous(); else Quickshell.execDetached(["playerctl", "previous"]) }
+    }
+
     DashboardPanel { id: dashboard }
     LazyLoader { source: PanelService.demanded.wifiPassword === true ? "shell/network/WifiDialog.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.pairing === true ? "shell/bluetooth/PairingDialog.qml" : ""; active: source.length > 0 }
@@ -905,7 +916,7 @@ ShellRoot {
         notifications: notificationsIpc, dashboard: dashboardIpc, powerMenu: powerMenuIpc,
         overview: overviewIpc, wallpaperPicker: wallpaperPickerIpc, colorPicker: colorPickerIpc,
         switcher: switcherIpc, clipboard: clipboardIpc, emoji: emojiIpc,
-        workspaces: workspacesIpc, brightness: brightnessIpc, audio: audioIpc,
+        workspaces: workspacesIpc, brightness: brightnessIpc, audio: audioIpc, media: mediaIpc,
         gestures: gesturesIpc, dock: dockIpc, displays: displaysIpc,
         zoom: zoomIpc, window: windowIpc,
         notch: notchIpc

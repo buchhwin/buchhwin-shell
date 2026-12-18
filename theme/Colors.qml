@@ -180,8 +180,9 @@ Singleton {
     readonly property color borderStrong: surfaceDark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.22)
     // A dark panel needs a deeper shadow to read; on a light one it looks dirty.
     readonly property color shadow: Qt.rgba(0, 0, 0, surfaceDark ? 0.55 : 0.22)
-    // Scrims stay at or below Hyprland's layer ignore_alpha 0.35 (hypr/hyprland.lua), so
-    // nothing behind them is blurred; the session menu's stronger one has its own rule.
+    // Scrims are drawn on a layer of their own that is never blurred (ScrimLayer,
+    // buchhwin-scrim in hypr/hyprland.lua), so even the session menu's stronger one leaves
+    // what is behind it sharp.
     readonly property color scrim: Qt.rgba(0, 0, 0, dark ? 0.22 : 0.12)
     readonly property color scrimStrong: Qt.rgba(0, 0, 0, dark ? 0.45 : 0.3)
     // For the wallpaper strip, which is for looking past: just enough to lift the card.

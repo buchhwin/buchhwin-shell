@@ -8,7 +8,7 @@ set -euo pipefail
 project_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)
 # Every IpcHandler target shell.qml declares, in its order; only `show` is
 # read. tests/python/smoke_targets_test.py keeps this list in sync.
-expected_targets=(emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint updates shortcuts overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces power displays notch timer audio osd dock zoom window passthrough citrix widgets health)
+expected_targets=(emoji launcher controlCenter notifications powerMenu settings dashboard popup weather calendar network bluetooth fingerprint updates shortcuts overview gestures colorPicker wallpaperPicker switcher clipboard brightness workspaces power displays notch timer audio media osd dock zoom window passthrough citrix widgets health)
 [[ -n ${BUCHHWIN_EXPECTED_TARGETS:-} ]] && read -r -a expected_targets <<<"$BUCHHWIN_EXPECTED_TARGETS"
 
 # Warnings from the environment or Quickshell itself, not from this shell:

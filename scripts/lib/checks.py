@@ -199,6 +199,11 @@ def lua_binds(text):
     return found
 
 
+# Actions two keys may share on purpose: Play and Pause are one key on some
+# keyboards and headsets and two on others, and both toggle the player.
+SHARED_ACTIONS = {"media toggle"}
+
+
 def _bind_problems(binds):
     """Duplicate combos and two combos for one shell action."""
     seen = {}
@@ -209,7 +214,7 @@ def _bind_problems(binds):
             problems.append(f"duplicate binding {' + '.join(filter(None, combo))} at {where} and {seen[namespace]}")
         else:
             seen[namespace] = where
-        if action is None:
+        if action is None or action in SHARED_ACTIONS:
             continue
         if action in actions:
             problems.append(f"two bindings call the same action '{action}' at {where} and {actions[action]}")
@@ -798,8 +803,8 @@ def check_ipc():
 
 
 # ---- Hyprland: the config and the shell's runtime copy of its numbers -------
-# services/hypr/HyprAnimations.js copies hyprland.lua's animation table and
-# Metrics.windowGap its outer gap; `--verify-config` only says the file parses.
+# services/hypr/HyprAnimations.js copies hyprland.lua's animation table, and the
+# file's look is SettingsService's defaults; `--verify-config` only says the file parses.
 # Also every panel's place in the no_anim layer rule and the hidden helpers' rule.
 # The sections hyprland.lua's settings are read from (_hypr_lua).
 HYPR_SECTIONS = ("general", "decoration", "misc", "input", "dwindle", "xwayland", "render", "animations")
@@ -1041,21 +1046,59 @@ def check_hypr():
     source = (ROOT / "services" / "hypr" / "HyprAnimations.js").read_text()
     problems += animation_drift(lua, source)
 
-    # The shell's copy of the outer gap: reserved space is reduced by it, so drift
-    # moves every panel by a few pixels.
-    metrics = (ROOT / "theme" / "Metrics.qml").read_text()
-    match = re.search(r"readonly property int windowGap:\s*(\d+)", metrics)
-    if not match:
-        problems.append("theme/Metrics.qml: no windowGap")
-    elif "general:gaps_out" not in lua:
-        problems.append("hyprland.lua: no general:gaps_out for windowGap to match")
-    elif _fmt(lua["general:gaps_out"]) != _fmt(match.group(1)):
-        problems.append(f"windowGap: Metrics {match.group(1)} vs gaps_out {lua['general:gaps_out']}")
+    # The look the file ships is the shell's defaults, which AppearanceService puts
+    # over it after every reload: any other and each reload moves every window
+    # there and back.
+    settings = (ROOT / "services" / "SettingsService.qml").read_text()
+    problems += look_drift(lua, settings)
 
     for problem in problems:
         print(problem)
     print(f"read {len(lua)} Hyprland settings, {len(rules)} window rules and {len(ids)} panels")
     return bool(problems)
+
+
+def look_drift(lua, settings):
+    """Where hyprland.lua's look differs from SettingsService.qml's defaults.
+
+    AppearanceService.applyOptions sends gaps, border, blur and rounding from
+    the settings (blur size 2 + strength x 10, no border while it is off), and
+    the window style from appearance.windowAnimation; the first `"key": value`
+    in the file is its default.
+    """
+    def default(name):
+        match = re.search(r'"%s"\s*:\s*("[^"]*"|[-\w.]+)' % re.escape(name), strip_comments_only(settings))
+        return match.group(1).strip('"') if match else None
+
+    names = ("gapsIn", "gapsOut", "borderEnabled", "borderSize", "blurStrength", "windowRadius", "windowAnimation")
+    values = {name: default(name) for name in names}
+    missing = [name for name in names if values[name] is None]
+    if missing:
+        return [f"services/SettingsService.qml: no default for {', '.join(missing)}"]
+    try:
+        want = {
+            "general:gaps_in": _fmt(values["gapsIn"]),
+            "general:gaps_out": _fmt(values["gapsOut"]),
+            "general:border_size": _fmt(values["borderSize"] if values["borderEnabled"] == "true" else "0"),
+            "decoration:blur:size": _fmt(str(round(2 + float(values["blurStrength"]) * 10))),
+            "decoration:rounding": _fmt(values["windowRadius"]),
+        }
+    except ValueError as error:
+        return [f"services/SettingsService.qml: unreadable look default ({error})"]
+    problems = []
+    for key, value in want.items():
+        if key not in lua:
+            problems.append(f"hyprland.lua: no {key} (the default is {value})")
+        elif _fmt(lua[key]) != value:
+            problems.append(f"hyprland.lua: {key} {_fmt(lua[key])} vs the shell's default {value} (SettingsService.qml)")
+    # The style by its kind: a bouncy window is a pop-in from further away.
+    style = "popin" if values["windowAnimation"] in ("popin", "bouncy") else values["windowAnimation"]
+    for leaf in ("windows", "windowsOut"):
+        parts = str(lua.get("animation:" + leaf, "")).split(",")
+        used = parts[3].split()[0] if len(parts) > 3 and parts[3].strip() else ""
+        if used != style:
+            problems.append(f"hyprland.lua: animation:{leaf} style {used!r} vs the shell's default {style!r} (SettingsService.qml)")
+    return problems
 
 
 def _without_curve(value):

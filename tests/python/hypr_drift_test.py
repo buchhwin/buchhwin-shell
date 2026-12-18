@@ -142,6 +142,42 @@ check(len(checks.no_anim_problems({"launcher", "colorPicker"}, layers, "hyprland
 missing_panel = checks.no_anim_problems({"launcher", "dockMenu"}, layers, "hyprland.lua")
 check(len(missing_panel) == 1 and "dockMenu" in missing_panel[0], f"a panel outside it is reported: {missing_panel}")
 
+# The file's look against the shell's defaults (SettingsService.qml).
+SETTINGS = """
+    readonly property var defaults: ({
+        "appearance": {
+            // "gapsIn": 99 in a comment is no default
+            "blurStrength": 0.5,
+            "windowAnimation": "gnomed",
+            "windowRadius": 16,
+            "borderEnabled": false,
+            "borderSize": 1,
+            "gapsIn": 4,
+            "gapsOut": 8
+        }
+    })
+"""
+LOOK = """
+hl.config({
+    general = { gaps_in = 4, gaps_out = 8, border_size = 0 },
+    decoration = { rounding = 16, blur = { enabled = true, size = 7 } },
+})
+hl.animation({ leaf = "windows", enabled = true, speed = 2.0, bezier = "curveA", style = "gnomed" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.7, bezier = "curveA", style = "gnomed" })
+"""
+check(checks.look_drift(checks._hypr_lua(LOOK), SETTINGS) == [], f"the defaults' look passes: {checks.look_drift(checks._hypr_lua(LOOK), SETTINGS)}")
+drift = checks.look_drift(lua, SETTINGS)
+check(any("gaps_in 6" in line for line in drift) and any("border_size 1" in line for line in drift)
+      and any("blur:size 6" in line for line in drift) and any("gaps_out" in line for line in drift)
+      and any("animation:windows style 'popin'" in line for line in drift),
+      f"gaps, border, blur, a missing gap and the window style are reported: {drift}")
+bordered = SETTINGS.replace('"borderEnabled": false', '"borderEnabled": true')
+check(any("border_size 0.0 vs the shell's default 1.0" in line for line in checks.look_drift(checks._hypr_lua(LOOK), bordered)),
+      "a border that is on is its size")
+check(checks.look_drift(checks._hypr_lua(LOOK), "{}") == ["services/SettingsService.qml: no default for gapsIn, gapsOut, "
+                                                         "borderEnabled, borderSize, blurStrength, windowRadius, windowAnimation"],
+      "missing defaults are named")
+
 if failures:
     for failure in failures:
         print("FAIL hypr_drift: " + failure)

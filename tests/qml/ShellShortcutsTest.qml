@@ -14,11 +14,13 @@ ShellRoot {
         T.eq([S.runsOn("launcher.toggle", true), S.runsOn("launcher.toggle", false),
               S.runsOn("switcher.confirm", true), S.runsOn("switcher.confirm", false)],
              [true, false, false, true], "a key acts on press, the confirm on release")
-        T.eq(S.names().length, 54, "33 shell actions, 3 swipes and 2 x 9 workspace keys")
+        T.eq(S.names().length, 57, "36 shell actions, 3 swipes and 2 x 9 workspace keys")
         // No start menu action: no key, no IPC.
         T.ok(S.names().every(name => name.indexOf("startMenu.") !== 0), "no start menu action")
         T.ok(S.names().indexOf("brightness.up") >= 0 && S.names().indexOf("brightness.down") >= 0, "the brightness keys")
         T.ok(["audio.up", "audio.down", "audio.mute", "audio.micMute"].every(name => S.names().indexOf(name) >= 0), "the volume keys")
+        T.ok(["media.toggle", "media.next", "media.previous"].every(name => S.names().indexOf(name) >= 0),
+             "the media keys, for the player the shell shows")
         T.ok(["gestures.overview", "gestures.launcher", "gestures.closePanel"].every(name => S.names().indexOf(name) >= 0
                  && S.runsOn(name, true) && S.runsOn(name, false)), "the swipes, on either event")
         T.ok(S.names().indexOf("power.lidClosed") < 0, "the lid switches stay on exec")

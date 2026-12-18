@@ -109,10 +109,13 @@ hl.config({
         -- Colour management costs a shader pass per surface; only HDR/wide-gamut needs it.
         cm_enabled = false,
     },
+    -- The look is the shell's defaults (services/SettingsService.qml; checks.py
+    -- holds the two together): Settings re-applies its own after every reload, and
+    -- a different file look would make every window jump there and back.
     general = {
-        gaps_in = 6,
-        gaps_out = 12,
-        border_size = 1,
+        gaps_in = 4,
+        gaps_out = 8,
+        border_size = 0,
         col = {
             active_border = "rgba(4f8ff7cc)",
             inactive_border = "rgba(ffffff22)",
@@ -135,7 +138,7 @@ hl.config({
         },
         blur = {
             enabled = true,
-            size = 6,
+            size = 7,
             passes = 2,
             ignore_opacity = true,
             new_optimizations = true,
@@ -201,8 +204,8 @@ hl.curve("buchhwinFast", { type = "bezier", points = { {0.22, 1.0}, {0.36, 1.0} 
 hl.curve("buchhwinSpring", { type = "bezier", points = { {0.2, 1.12}, {0.32, 1.0} } })
 hl.curve("buchhwinStandard", { type = "bezier", points = { {0.2, 0.0}, {0.0, 1.0} } })
 hl.curve("buchhwinAccel", { type = "bezier", points = { {0.3, 0.0}, {0.8, 0.15} } })
-hl.animation({ leaf = "windows", enabled = true, speed = 2.0, spring = "buchhwinSpatial", style = "popin 87%" })
-hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.7, spring = "buchhwinSpatialFast", style = "popin 87%" })
+hl.animation({ leaf = "windows", enabled = true, speed = 2.0, spring = "buchhwinSpatial", style = "gnomed" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.7, spring = "buchhwinSpatialFast", style = "gnomed" })
 hl.animation({ leaf = "windowsMove", enabled = true, speed = 2.0, spring = "buchhwinSpatial" })
 hl.animation({ leaf = "fade", enabled = true, speed = 1.7, spring = "buchhwinEffects" })
 -- A new window's own fade-in is faster than every other fade, so it shows sooner.
@@ -444,22 +447,25 @@ local kbdLight = "brightnessctl -q -c leds -d '*kbd_backlight' "
 hl.bind("XF86KbdBrightnessUp", exec(kbdLight .. "set 1+"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light up" })
 hl.bind("XF86KbdBrightnessDown", exec(kbdLight .. "set 1-"), { locked = true, submap_universal = true, repeating = true, description = "Keyboard light down" })
 hl.bind("XF86KbdLightOnOff", exec("[ \"$(" .. kbdLight .. "get)\" -gt 0 ] && " .. kbdLight .. "set 0 || " .. kbdLight .. "set 100%"), { locked = true, submap_universal = true, description = "Keyboard light on or off" })
-hl.bind("XF86AudioPlay", exec("playerctl play-pause"), { locked = true, submap_universal = true, description = "Play or pause" })
-hl.bind("XF86AudioPause", exec("playerctl play-pause"), { locked = true, submap_universal = true, description = "Play or pause" })
-hl.bind("XF86AudioNext", exec("playerctl next"), { locked = true, submap_universal = true, description = "Next track" })
-hl.bind("XF86AudioPrev", exec("playerctl previous"), { locked = true, submap_universal = true, description = "Previous track" })
+-- The player the shell shows and controls (the one picked in the media popup),
+-- through the shell; without a shell playerctl's most recent one.
+hl.bind("XF86AudioPlay", shellOr("media toggle", exec("playerctl play-pause")), { locked = true, submap_universal = true, description = "Play or pause" })
+hl.bind("XF86AudioPause", shellOr("media toggle", exec("playerctl play-pause")), { locked = true, submap_universal = true, description = "Play or pause" })
+hl.bind("XF86AudioNext", shellOr("media next", exec("playerctl next")), { locked = true, submap_universal = true, description = "Next track" })
+hl.bind("XF86AudioPrev", shellOr("media previous", exec("playerctl previous")), { locked = true, submap_universal = true, description = "Previous track" })
 -- Without a shell `quickshell ipc` fails and session-action.sh still locks (and
 -- suspends as the shell would); so does a hung shell, whose call times out after
 -- 3 s (logind leaves the lid to the session). A second lock request is a no-op.
+-- Opening times out too, so a hung shell leaves no blocked call per opening; a
+-- restarted shell reads the lid itself.
 hl.bind("switch:on:Lid Switch", exec("timeout 3 " .. ipc .. "power lidClosed || " .. projectPath .. "/scripts/session-action.sh lid-closed"), { locked = true, submap_universal = true, description = "Lid closed" })
-hl.bind("switch:off:Lid Switch", exec(ipc .. "power lidOpened"), { locked = true, submap_universal = true, description = "Lid opened" })
+hl.bind("switch:off:Lid Switch", exec("timeout 3 " .. ipc .. "power lidOpened"), { locked = true, submap_universal = true, description = "Lid opened" })
 
 -- Rules ---------------------------------------------------------------------
 -- Blur only behind pixels more opaque than ignore_alpha: panels (at least 40 %
--- opaque) keep their blur, scrims and shadows (at most 35 %) stay sharp. The
--- session menu's stronger scrim needs the higher threshold.
+-- opaque) keep their blur, shadows (at most 35 %) stay sharp. The scrims are a
+-- layer of their own without blur (buchhwin-scrim, below).
 hl.layer_rule({ name = "buchhwin-layers", match = { namespace = "^(buchhwin-.*)$" }, blur = true, ignore_alpha = 0.35 })
-hl.layer_rule({ name = "buchhwin-session-menu", match = { namespace = "^(buchhwin-powerMenu)$" }, ignore_alpha = 0.5 })
 -- No blur behind surfaces that cover a lot and show little (wallpaper, notch,
 -- screen corners, scrim): it costs a two-pass blur of their area every frame.
 -- The rule above is a catch-all, so a new large layer belongs here.

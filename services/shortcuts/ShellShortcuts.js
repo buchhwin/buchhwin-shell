@@ -16,6 +16,7 @@ var ACTIONS = [
     "clipboard toggle", "emoji toggle",
     "brightness up", "brightness down",
     "audio up", "audio down", "audio mute", "audio micMute",
+    "media toggle", "media next", "media previous",
     "dock toggle",
     "workspaces next", "workspaces previous", "workspaces moveNext", "workspaces movePrevious",
     "workspaces scroll down", "workspaces scroll up",
