@@ -1,3 +1,4 @@
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
@@ -22,14 +23,23 @@ ShellPanel {
     // so the first frame of an open already has the rows.
     readonly property var groups: shown ? ShortcutService.grouped(query) : []
     readonly property int count: groups.reduce((total, group) => total + group.rows.length, 0)
+    // The rows below are keyed by strings (group ids, ShortcutService.rowKeys), so a letter
+    // typed into the search only takes rows away rather than building every one again.
+    readonly property var groupById: {
+        const table = {}
+        for (const group of root.groups) table[group.id] = group
+        return table
+    }
 
     // The field is cleared with the filter: the sheet is built once and kept, field and
     // all, so resetting `query` alone would reopen it on the old search text over an
-    // unfiltered list. The binds are read as it opens, not at start.
+    // unfiltered list. The binds are read as it first opens, not at start, and after that
+    // whenever the configuration is reloaded (ShortcutService); again only while there are
+    // none.
     onWantedChanged: if (wanted) {
         search.text = ""
         query = ""
-        ShortcutService.refresh()
+        if (!ShortcutService.binds.length) ShortcutService.refresh()
     }
 
     ColumnLayout {
@@ -67,8 +77,9 @@ ShellPanel {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.groups.length === 0
-            icon: ShortcutService.binds.length ? Icons.search : Icons.busy
-            title: ShortcutService.binds.length ? "No shortcut matches" : "Loading …"
+            // Waiting only while hyprctl is asked: an empty or failed answer is no match.
+            icon: ShortcutService.loading ? Icons.busy : Icons.search
+            title: ShortcutService.loading ? "Loading …" : "No shortcut matches"
         }
 
         Flickable {
@@ -107,6 +118,9 @@ ShellPanel {
             // `ShortcutService.columnise` decides which group goes where.
             readonly property int columnCount:
                 Math.max(1, Math.min(3, Math.floor(width / Metrics.shortcutColumnWidth)))
+            // The group ids in each column.
+            readonly property var columnIds: ShortcutService.columnise(root.groups, columnCount)
+                .map(column => column.map(group => group.id))
 
             RowLayout {
                 id: columns
@@ -114,41 +128,53 @@ ShellPanel {
                 spacing: Metrics.spaceXl
 
                 Repeater {
-                    model: ShortcutService.columnise(root.groups, sheet.columnCount)
+                    // By place: the columns stay, what they hold moves.
+                    model: ScriptModel { values: sheet.columnIds.map((ids, index) => index) }
                     ColumnLayout {
                         id: column
-                        required property var modelData
+                        required property int modelData
+                        readonly property var ids: sheet.columnIds[modelData] || []
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                         Layout.preferredWidth: 1
                         spacing: Metrics.spaceLg
 
                         Repeater {
-                            model: column.modelData
+                            model: ScriptModel { values: column.ids }
                             CardSection {
                                 id: group
-                                required property var modelData
+                                required property string modelData
+                                // Gone in the same turn as its place: an empty one until then.
+                                readonly property var entry: root.groupById[modelData] || ({ id: modelData, title: "", rows: [] })
+                                readonly property var keys: ShortcutService.rowKeys(entry.rows)
+                                readonly property var rowByKey: {
+                                    const table = {}
+                                    keys.forEach((key, at) => table[key] = entry.rows[at])
+                                    return table
+                                }
                                 Layout.fillWidth: true
                                 padding: Metrics.spaceMd
                                 spacing: Metrics.spaceXxs
-                                title: modelData.title
+                                title: entry.title
 
                                 Repeater {
-                                    model: group.modelData.rows
+                                    model: ScriptModel { values: group.keys }
                                     RowLayout {
                                         id: bindRow
-                                        required property var modelData
+                                        required property string modelData
+                                        readonly property var row: group.rowByKey[modelData]
+                                            || ({ keys: [], title: "", raw: false })
                                         Layout.fillWidth: true
                                         Layout.minimumHeight: Metrics.controlHeight
                                         spacing: Metrics.spaceMd
                                         ShellText {
                                             Layout.fillWidth: true
                                             elide: Text.ElideRight
-                                            text: bindRow.modelData.title
-                                            font.family: bindRow.modelData.raw ? Typography.monoFamily : Typography.family
-                                            color: bindRow.modelData.raw ? Colors.mutedText : Colors.text
+                                            text: bindRow.row.title
+                                            font.family: bindRow.row.raw ? Typography.monoFamily : Typography.family
+                                            color: bindRow.row.raw ? Colors.mutedText : Colors.text
                                         }
-                                        KeyChips { keys: bindRow.modelData.keys }
+                                        KeyChips { keys: bindRow.row.keys }
                                     }
                                 }
                             }

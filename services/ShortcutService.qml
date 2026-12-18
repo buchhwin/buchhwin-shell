@@ -12,6 +12,9 @@ Singleton {
 
     property var binds: []
     property bool loading: false
+    // hyprctl's last answer: the same text again leaves `binds` as they are, so the lists
+    // built from them are not built again.
+    property string answer: ""
 
     readonly property var rows: Logic.rows(binds)
 
@@ -37,10 +40,15 @@ Singleton {
         command: ["hyprctl", "-j", "binds"]
         stdout: StdioCollector {
             onStreamFinished: {
-                root.binds = Logic.parseBinds(text)
+                if (text !== root.answer) {
+                    root.answer = text
+                    root.binds = Logic.parseBinds(text)
+                }
                 root.loading = false
             }
         }
+        // Also when hyprctl could not start or said nothing: nothing more is coming.
+        onRunningChanged: if (!running) root.loading = false
     }
     Timer { id: refreshAgain; interval: 100; onTriggered: root.refresh() }
 

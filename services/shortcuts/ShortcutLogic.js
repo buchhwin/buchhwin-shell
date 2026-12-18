@@ -222,10 +222,12 @@ function describe(bind) {
     case "submap": return titleOf(arg === "reset" ? "Give the keys back" : "Pass the keys to the window")
     case "mouse": return titleOf(arg === "movewindow" ? "Move window" : arg === "resizewindow" ? "Resize window" : arg, "windows")
     // A conf dialect's bind on the shell's own global shortcuts:
-    // `buchhwin:audio.micMute` is "audio micMute".
+    // `buchhwin:audio.micMute` is "audio micMute", titled as the same call in an exec
+    // (`buchhwin:launcher.toggle` is the Launcher).
     case "global": {
         const action = arg.indexOf(Shell.APPID + ":") === 0 ? arg.slice(Shell.APPID.length + 1).split(".").join(" ") : ""
-        return actionTitles[action] ? titleOf(actionTitles[action]) : titleOf(("global " + arg).trim(), "other", { raw: true })
+        const described = action.length ? describeExec("ipc call " + action) : null
+        return described && !described.raw ? described : titleOf(("global " + arg).trim(), "other", { raw: true })
     }
     case "__lua": return titleOf("Lua action", "other", { raw: true })
     default:

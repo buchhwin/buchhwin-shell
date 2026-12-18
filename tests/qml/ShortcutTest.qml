@@ -127,6 +127,12 @@ ShellRoot {
               S.describeExec("quickshell --path /opt/b ipc call audio micMute || wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")],
              [{ title: "Mute microphone", group: "system" },
               { title: "Mute microphone", group: "system" }], "the microphone key in the conf dialect")
+        T.eq([S.describe({ dispatcher: "global", arg: "buchhwin:launcher.toggle" }),
+              S.describe({ dispatcher: "global", arg: "buchhwin:switcher.next" }),
+              S.describe({ dispatcher: "global", arg: "buchhwin:nothing.here" })],
+             [{ title: "Launcher", group: "panels" }, { title: "Next window", group: "windows" },
+              { title: "global buchhwin:nothing.here", group: "other", raw: true }],
+             "a panel's global shortcut is titled as its exec is, an unknown one stays raw")
         T.eq(S.describe({ dispatcher: "global", arg: "other:thing" }), { title: "global other:thing", group: "other", raw: true },
              "another program's global shortcut stays a raw line")
 
