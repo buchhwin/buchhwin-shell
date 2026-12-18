@@ -109,9 +109,13 @@ function groups(entries, monitors) {
     }
     // A workspace on a monitor the list does not know keeps a row of its own rather than vanishing, last.
     const orphans = list.filter(entry => order.indexOf(entry.monitor) < 0)
-    if (orphans.length)
+    // Its "New workspace" card checks every row's numbers, not only its own: the first free one of
+    // all, or none.
+    if (orphans.length) {
+        const offered = nextFreeIn(list, 0)
         result.push({ monitor: "", title: "", number: 0, focused: false, base: 0, aspect: 0.5625, workspaces: orphans,
-                      newCard: newCard(nextFreeIn(orphans, 0), "", 0.5625) })
+                      newCard: offered > 0 ? newCard(offered, "", 0.5625) : null })
+    }
     // The rows stay in the monitors' own order and the focused one is marked (accent), not moved to the
     // front: a changing order reads as jumbled workspaces.
     return result
@@ -141,19 +145,31 @@ function parseBatch(text, names) {
     return result
 }
 
-function matches(window, query) {
+// Whether a batch answer parseBatch refused still is JSON: a Hyprland that answers the batch in
+// another shape (refused for good, the shell asks instead), not an error or empty answer of a
+// Hyprland that is busy or reloading (refused for this load only).
+function batchIsJson(text) {
+    return /^\s*[\[{]/.test(String(text || ""))
+}
+
+// `titles` (optional): the windows' titles as they are now, by normalizeAddress; the entry's own
+// is from the last hyprctl read.
+function matches(window, query, titles) {
     const q = String(query || "").trim().toLowerCase()
-    return !q.length || window.title.toLowerCase().includes(q) || window.appClass.toLowerCase().includes(q)
+    if (!q.length) return true
+    const live = titles ? titles[normalizeAddress(window.address)] : undefined
+    const title = typeof live === "string" && live.length ? live : window.title
+    return title.toLowerCase().includes(q) || window.appClass.toLowerCase().includes(q)
 }
 
 // The next free number inside one monitor's block, for that row's "New workspace" card (a global
-// next-free would hand the third monitor the first one's numbers).
+// next-free would hand the third monitor the first one's numbers); 0 when the block is full.
 function nextFreeIn(workspaces, base) {
     const start = Math.max(0, Math.round(Number(base)) || 0)
     const ids = (workspaces || []).map(workspace => workspace.id)
     for (let local = 1; local <= Workspaces.perMonitorBlock; ++local)
         if (ids.indexOf(start + local) < 0) return start + local
-    return start + 1
+    return 0
 }
 
 function normalizeAddress(address) {

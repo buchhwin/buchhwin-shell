@@ -40,7 +40,16 @@ ShellPanel {
     // workspace cards (SelectionLogic.stops). `selected` is an index into
     // them and `selectedKey` the stop it is on, so the selection stays on a
     // window or a card while the list changes around it.
-    readonly property var stops: Selection.stops(groups, search.text)
+    readonly property var stops: Selection.stops(groups, search.text, liveTitles)
+    // The windows' titles as they are now, while a search is typed: the batch's are from its
+    // last read, and a title changing (a page loading) reads nothing again.
+    readonly property var liveTitles: {
+        const result = {}
+        if (!wanted || !search.text.trim().length) return result
+        for (const toplevel of Hyprland.toplevels.values)
+            result[Logic.normalizeAddress(toplevel.address)] = String(toplevel.title || "")
+        return result
+    }
     property int selected: 0
     property string selectedKey: ""
     // Until a key moves the selection, it is on the first window: Enter
@@ -79,8 +88,10 @@ ShellPanel {
     readonly property real workspaceWidth: Math.min(Metrics.overviewCardWidth,
         (cardsRoom - plusRoom - Metrics.spaceXl * (columns - 1)) / columns)
 
+    // The hyprctl batch carries all the overview draws; Quickshell's toplevels (the previews'
+    // captures) follow the events by themselves, so no refreshToplevels (only lastIpcObject,
+    // which nothing here reads, needs one).
     function refresh() {
-        Hyprland.refreshToplevels()
         if (!loadProc.running) loadProc.running = true
     }
     function dispatch(command) {
@@ -134,21 +145,26 @@ ShellPanel {
     }
 
     // One `hyprctl --batch` for the three answers: a shell and three hyprctl were ~35 ms of
-    // CPU on every open and every event while open. A Hyprland whose batch answer is not
-    // three JSON documents gets the shell from then on, rather than an empty overview.
+    // CPU on every open and every event while open. A Hyprland whose batch answer is JSON but
+    // not three documents gets the shell from then on, rather than an empty overview; an
+    // error or empty answer (Hyprland busy or reloading) gets it for the next load only.
     property bool batchRefused: false
+    property bool shellOnce: false
     Process {
         id: loadProc
-        command: window.batchRefused
+        stderr: ErrorLog { label: "Overview.loadProc" }
+        command: window.batchRefused || window.shellOnce
             ? ["sh", "-c", "printf '{\"clients\":'; hyprctl -j clients; printf ',\"monitors\":'; hyprctl -j monitors; printf ',\"workspaces\":'; hyprctl -j workspaces; printf '}'"]
             : ["hyprctl", "-j", "--batch", "clients; monitors; workspaces"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let data = null
-                if (!window.batchRefused) {
+                if (window.shellOnce) window.shellOnce = false
+                else if (!window.batchRefused) {
                     data = Logic.parseBatch(text, ["clients", "monitors", "workspaces"])
                     if (!data) {
-                        window.batchRefused = true
+                        if (Logic.batchIsJson(text)) window.batchRefused = true
+                        else window.shellOnce = true
                         refreshTimer.restart()
                         return
                     }
@@ -175,8 +191,9 @@ ShellPanel {
 
     Connections {
         target: Hyprland
+        enabled: window.wanted
         function onRawEvent(event) {
-            if (window.wanted && ["openwindow", "closewindow", "movewindow", "movewindowv2", "workspace", "workspacev2", "createworkspacev2", "destroyworkspacev2",
+            if (["openwindow", "closewindow", "movewindow", "movewindowv2", "workspace", "workspacev2", "createworkspacev2", "destroyworkspacev2",
                                   "moveworkspace", "moveworkspacev2", "monitoradded", "monitoraddedv2", "monitorremoved", "monitorremovedv2"].indexOf(event.name) >= 0)
                 refreshTimer.restart()
         }
@@ -484,7 +501,7 @@ ShellPanel {
                                             Rectangle {
                                                 id: thumb
                                                 required property var modelData
-                                                visible: Logic.matches(modelData, search.text) && !sent
+                                                visible: Logic.matches(modelData, search.text, window.liveTitles) && !sent
                                                 readonly property string address: modelData.address
                                                 readonly property int workspaceId: card.modelData.id
                                                 // Dropped on another workspace: gone from
@@ -625,7 +642,7 @@ ShellPanel {
                                                             id: label
                                                             anchors.fill: parent
                                                             anchors.margins: Metrics.spaceXs
-                                                            text: thumb.modelData.title || thumb.modelData.appClass
+                                                            text: (thumb.toplevel && thumb.toplevel.title) || thumb.modelData.title || thumb.modelData.appClass
                                                             role: "caption"
                                                             color: Colors.text
                                                         }

@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import qs.services
 import "Harness.js" as T
 import "../../services/switcher/SwitcherLogic.js" as S
 
@@ -36,6 +37,21 @@ ShellRoot {
         T.eq([S.openIndex([], "", 1), S.selection([], "", 1, 2)], [-1, -1], "no windows")
         T.eq(S.build(null), [], "missing client list")
         T.eq(S.wrap(-1, 3), 2, "wrap negative")
+
+        // Alt released on the overlay confirms, and Hyprland's transparent release bind sends a
+        // confirm for the same release right after: that one is no stray, or an Alt+Tab held
+        // within the stray window would switch at once instead of browsing.
+        SwitcherService.active = true
+        SwitcherService.loading = false
+        SwitcherService.releaseConfirm()
+        T.eq(SwitcherService.active, false, "the overlay's Alt release confirms")
+        SwitcherService.confirm()
+        T.eq(SwitcherService.strayConfirmAt, 0, "the bind's confirm for the same release is not a stray")
+        SwitcherService.confirm()
+        T.ok(SwitcherService.strayConfirmAt > 0, "a further confirm without a switcher still is")
+        SwitcherService.strayConfirmAt = 0
+        SwitcherService.releaseConfirm()
+        T.eq([SwitcherService.active, SwitcherService.releaseConfirmedAt], [false, 0], "an overlay release without a switcher does nothing")
         T.finish("SwitcherTest")
     }
 }

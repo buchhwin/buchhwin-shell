@@ -23,16 +23,17 @@ function step(selected, delta, count) {
 // monitor), card by card, each card's windows in reading order and then the card itself, a
 // row's "New workspace" card last. While a search is typed only the matching windows are
 // stops: a card cannot match a query.
-// `rows` is OverviewLogic.groups(). Each stop is { kind: "window" | "card" | "new", key,
-// row, card, workspace } with `window` (a window's entry) or `entry` (the card's).
-function stops(rows, query) {
+// `rows` is OverviewLogic.groups(), `titles` the live titles OverviewLogic.matches takes. Each
+// stop is { kind: "window" | "card" | "new", key, row, card, workspace } with `window` (a
+// window's entry) or `entry` (the card's).
+function stops(rows, query, titles) {
     const typed = String(query || "").trim().length > 0
     const result = []
     const list = rows || []
     list.forEach((row, rowIndex) => {
         const cards = (row.workspaces || []).concat(row.newCard ? [row.newCard] : [])
         cards.forEach((card, cardIndex) => {
-            const windows = (card.windows || []).filter(window => Overview.matches(window, query))
+            const windows = (card.windows || []).filter(window => Overview.matches(window, query, titles))
                 .sort((a, b) => a.y - b.y || a.x - b.x)
             for (const window of windows)
                 result.push({ kind: "window", key: "w:" + window.address, row: rowIndex, card: cardIndex,

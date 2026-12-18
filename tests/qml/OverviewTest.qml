@@ -33,6 +33,12 @@ ShellRoot {
         T.eq([O.matches(model[2].windows[0], "KATE"), O.matches(model[0].windows[0], "KATE")], [true, false],
              "search matches class case-insensitively")
         T.eq(O.normalizeAddress("0xABC"), "abc", "address normalisation")
+        // The title as it is now, where one is known: the batch's is from its last read.
+        const brave = model[0].windows[0]
+        const live = {}
+        live[O.normalizeAddress(brave.address)] = "Release notes"
+        T.eq([O.matches(brave, "release", live), O.matches(brave, "release"), O.matches(brave, "brave", {})], [true, false, true],
+             "search reads the live title over the read one")
         // ---- what exists, as the indicator shows it -------------------------
 
         // A workspace with no windows left does not exist, here as in the
@@ -87,6 +93,17 @@ ShellRoot {
         T.eq(rows.map(row => row.newCard ? row.newCard.id : -1), [3, 13, 23], "each row offers its own block's next number")
         T.ok(rows.every(row => row.newCard && row.newCard.placeholder === true && row.newCard.monitor === row.monitor
                         && row.newCard.aspect === row.aspect), "shaped and placed like its row")
+        // A full block offers no card (its "+" would name a workspace that exists), and the
+        // homeless row offers a number no row has.
+        const full = []
+        for (let id = 1; id <= 10; ++id) full.push({ id: id, monitor: "DP-3", windows: [] })
+        T.eq(O.groups(full.concat([{ id: 11, monitor: "DP-1", windows: [] }]), three).map(row => row.newCard ? row.newCard.id : -1),
+             [-1, 12, 21], "a full block has no new card")
+        T.eq(O.nextFreeIn(full, 0), 0, "and its next free number is none")
+        const homeless = O.groups([{ id: 1, monitor: "DP-3", windows: [] }, { id: 5, monitor: "GONE", windows: [] }], three)
+        T.eq(homeless[3].newCard.id, 2, "the homeless row's card skips the numbers other rows have")
+        T.eq(O.groups(full.concat([{ id: 30, monitor: "GONE", windows: [] }]), three)[3].newCard, null,
+             "and offers none when the first block is full")
         // ---- the rows' headings ------------------------------------------------
 
         T.eq(O.monitorTitle({ name: "DP-8", model: "DELL U2720Q" }), "DELL U2720Q", "a monitor that names its model goes by it")
@@ -113,6 +130,10 @@ ShellRoot {
              { clients: [{ a: 1 }], active: { b: "x y" } }, "two documents, as the switcher asks for them")
         T.eq(O.parseBatch("[]\n\n\n{}\n", ["clients", "active"]), { clients: [], active: {} },
              "no window focused is an empty object")
+        // Refused for good only when the answer is JSON in another shape; an error or nothing
+        // (Hyprland busy or reloading) is refused for that load only.
+        T.eq([O.batchIsJson("[1]\n{2}"), O.batchIsJson("  {\"a\": 1}"), O.batchIsJson("Couldn't connect to the socket"),
+              O.batchIsJson(""), O.batchIsJson(null)], [true, true, false, false, false], "a JSON answer in another shape")
 
         T.finish("OverviewTest")
     }

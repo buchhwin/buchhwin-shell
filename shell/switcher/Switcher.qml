@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import Quickshell.Widgets as QsWidgets
 import QtQuick
 import QtQuick.Effects
@@ -43,7 +42,7 @@ PanelWindow {
     Timer {
         id: showTimer
         interval: Animations.switcherShowDelay
-        onTriggered: if (window.wanted) { Hyprland.refreshToplevels(); window.shown = true }
+        onTriggered: if (window.wanted) window.shown = true
     }
     Timer { id: hideTimer; interval: Animations.popupClose + 20; onTriggered: if (!window.wanted) window.shown = false }
 
@@ -74,7 +73,7 @@ PanelWindow {
         }
         Keys.onReleased: event => {
             if (event.key === Qt.Key_Alt && !event.isAutoRepeat) {
-                SwitcherService.confirm()
+                SwitcherService.releaseConfirm()
                 event.accepted = true
             }
         }
@@ -121,7 +120,7 @@ PanelWindow {
         border.width: Metrics.borderWidth
         border.color: Colors.panelBorder
         opacity: window.wanted && window.shown ? 1 : 0
-        scale: Animations.motionEnabled ? (window.wanted ? 1 : Effects.hoverScaleFrom) : 1
+        scale: Animations.motionEnabled ? (window.wanted && window.shown ? 1 : Effects.hoverScaleFrom) : 1
         Behavior on opacity { NumberAnimation { duration: window.wanted ? Animations.popupOpen : Animations.popupClose; easing.type: window.wanted ? Animations.easingEnter : Animations.easingExit } }
         Behavior on scale { NumberAnimation { duration: Animations.popupOpen; easing.type: Animations.easingEnter } }
 

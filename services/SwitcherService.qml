@@ -2,6 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.theme
 import "switcher/SwitcherLogic.js" as Logic
 import "overview/OverviewLogic.js" as Overview
 
@@ -9,7 +10,8 @@ import "overview/OverviewLogic.js" as Overview
 // when Alt is released (hypr/hyprland.lua); the overlay (shell/switcher/Switcher.qml) sends the
 // same calls for keys it receives itself. Every call is safe to repeat: a confirm without an
 // open switcher only remembers the time, because a quick Alt+Tab may deliver the release
-// before the press (separate `quickshell ipc` processes).
+// before the press (separate `quickshell ipc` processes). The overlay's own Alt release
+// (releaseConfirm) is followed by Hyprland's for the same release, which is no stray.
 Singleton {
     id: root
 
@@ -22,12 +24,12 @@ Singleton {
     property int extraSteps: 0
     property bool pendingConfirm: false
     property real strayConfirmAt: 0
+    property real releaseConfirmedAt: 0
     readonly property var selectedWindow: selected >= 0 && selected < windows.length ? windows[selected] : null
     // Focus dispatches wait until the overlay released keyboard focus;
     // otherwise Hyprland hands focus back to the previous window.
     property string pendingFocus: ""
     readonly property int strayConfirmWindow: 300
-    readonly property int focusDelay: 120
 
     function next() { step(1) }
     function previous() { step(-1) }
@@ -66,9 +68,18 @@ Singleton {
         confirm()
     }
 
+    // Alt released on the overlay: Hyprland's transparent release bind sends `confirm` for the
+    // same release a moment later, and that one must not count as a stray for the next Alt+Tab.
+    function releaseConfirm() {
+        if (!active) return
+        releaseConfirmedAt = Date.now()
+        confirm()
+    }
+
     function confirm() {
         if (!active) {
-            strayConfirmAt = Date.now()
+            if (Date.now() - releaseConfirmedAt < strayConfirmWindow) releaseConfirmedAt = 0
+            else strayConfirmAt = Date.now()
             return
         }
         if (loading) {
@@ -121,7 +132,7 @@ Singleton {
 
     Timer {
         id: focusTimer
-        interval: root.focusDelay
+        interval: Animations.overviewDispatchDelay
         onTriggered: {
             if (root.pendingFocus.length) HyprCompat.dispatch(HyprCompat.commands.focusWindow(root.pendingFocus))
             root.pendingFocus = ""
@@ -129,25 +140,30 @@ Singleton {
     }
 
     // One `hyprctl --batch` for both answers at every Alt+Tab (OverviewLogic.parseBatch). A
-    // Hyprland whose batch answer is not two JSON documents gets the shell from then on, at
-    // once for this Alt+Tab too.
+    // Hyprland whose batch answer is JSON but not two documents gets the shell from then on, at
+    // once for this Alt+Tab too; an error or empty answer (Hyprland busy or reloading) gets it
+    // for this Alt+Tab only.
     property bool batchRefused: false
+    property bool shellOnce: false
     Process {
         id: loadProc
         stderr: ErrorLog { label: "SwitcherService.loadProc" }
-        command: root.batchRefused
+        command: root.batchRefused || root.shellOnce
             ? ["sh", "-c", "printf '{\"clients\":'; hyprctl -j clients; printf ',\"active\":'; hyprctl -j activewindow; printf '}'"]
             : ["hyprctl", "-j", "--batch", "clients; activewindow"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let data = null
-                if (root.batchRefused) {
+                if (root.batchRefused || root.shellOnce) {
+                    root.shellOnce = false
                     try { data = JSON.parse(text) } catch (error) { data = null }
                 } else {
                     data = Overview.parseBatch(text, ["clients", "active"])
                     if (!data) {
-                        root.batchRefused = true
+                        if (Overview.batchIsJson(text)) root.batchRefused = true
+                        else root.shellOnce = true
                         if (root.active) retry.start()
+                        else root.shellOnce = false
                         return
                     }
                 }
