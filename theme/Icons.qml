@@ -46,7 +46,7 @@ Singleton {
     readonly property string forward: "󰅂"         // one more page of this panel
     readonly property string collapse: "󰅀"
     readonly property string raise: "\u{f0143}"        // the other way from collapse
-    readonly property string leavesPanel: "󰏌"     // opens Settings instead
+    readonly property string leavesPanel: "󰏌"     // opens another window (Settings, Merkuro) instead
 
     // Things. A generic window (no preview yet, none open).
     readonly property string window: "󰖲"

@@ -158,7 +158,8 @@ ShellPanel {
             Layout.fillWidth: true
             ShellButton {
                 focusOnTab: false
-                icon: "󰃭"
+                // The sign of a way out of the panel, as the event form's Merkuro button.
+                icon: Icons.leavesPanel
                 variant: "ghost"
                 compact: true
                 toolTip: "Open in Merkuro"
