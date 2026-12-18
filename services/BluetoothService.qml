@@ -57,10 +57,15 @@ Singleton {
         if (!agentWanted && agentProc.running) agentStopAsked = true
         watchAgentStart()
     }
+    // BlueZ refused to register the agent (its "error" line); a new run asks again.
+    property bool agentRefused: false
+    // Given up on (five crashes, BluetoothLogic.agentGaveUp) or refused: it is not starting.
+    readonly property bool agentFailed: agentRefused || Logic.agentGaveUp(agentFailures)
     // Whether a view says "Pairing service is starting …": only once the agent has been
     // wanted and not ready for a while. It is usually ready a fraction of a second after a
-    // view opens, and the caption would flicker.
-    readonly property bool agentStarting: agentAllowed && enabled && !agentReady && agentSlow
+    // view opens, and the caption would flicker. Not for an agent that has failed: it would
+    // say so for good.
+    readonly property bool agentStarting: agentAllowed && enabled && !agentReady && !agentFailed && agentSlow
     property bool agentSlow: false
     function watchAgentStart() {
         if (agentWanted && !agentReady) {
@@ -77,29 +82,25 @@ Singleton {
     property var queue: []
     property var displayCode: null        // { name, passkey, device, … } shown without an answer
 
+    // The request, the queue and the code as the agent's line leaves them
+    // (BluetoothLogic.agentLine).
     function handleAgentLine(line) {
         let message = null
         try { message = JSON.parse(line) } catch (error) { return }
-        if (message.kind === "ready") { agentReady = true; agentFailures = 0; return }
-        if (message.kind === "error") { agentReady = false; return }
-        if (message.kind === "display") {
-            displayCode = Logic.displayFor(message, pairingStates)
-            if (!request) PanelService.openOver("pairing")
-            return
-        }
-        if (message.kind === "cancel") {
-            if (message.id === undefined) {
-                // BlueZ cancelled everything; queued requests are dead too.
-                queue = []
-                finishRequest()
-            } else if (request && request.id === message.id) finishRequest()
-            else queue = queue.filter(item => item.id !== message.id)
-            displayCode = null
-            return
-        }
-        if (message.id === undefined) return
-        if (request) queue = queue.concat([message])
-        else showRequest(message)
+        if (!message) return
+        if (message.kind === "ready") { agentReady = true; agentRefused = false; agentFailures = 0; return }
+        if (message.kind === "error") { agentReady = false; agentRefused = true; return }
+        applyAgentStep(Logic.agentLine({ request: request, queue: queue, displayCode: displayCode }, message, pairingStates))
+    }
+
+    // Everything set before the dialog opens or closes: closing it declines what is still on
+    // screen (PairingDialog).
+    function applyAgentStep(step) {
+        if (request !== step.request) request = step.request
+        if (queue !== step.queue) queue = step.queue
+        if (displayCode !== step.displayCode) displayCode = step.displayCode
+        if (step.open) PanelService.openOver("pairing")
+        else if (step.close) PanelService.close("pairing")
     }
 
     function showRequest(message) {
@@ -120,14 +121,7 @@ Singleton {
     }
 
     function finishRequest() {
-        request = null
-        if (queue.length) {
-            const next = queue[0]
-            queue = queue.slice(1)
-            showRequest(next)
-        } else if (!displayCode) {
-            PanelService.close("pairing")
-        }
+        applyAgentStep(Logic.nextRequest({ queue: queue, displayCode: displayCode }))
     }
 
     // Shows the dialog with sample data; answers never reach BlueZ.
@@ -149,7 +143,7 @@ Singleton {
         stdinEnabled: true
         stdout: SplitParser { onRead: data => root.handleAgentLine(data) }
         onRunningChanged: {
-            if (running) { root.agentReady = false; return }
+            if (running) { root.agentReady = false; root.agentRefused = false; return }
             root.agentReady = false
             if (root.request && !root.request.preview) root.finishRequest()
             // Switching Bluetooth off, or the last view closing, stops the agent too: that is

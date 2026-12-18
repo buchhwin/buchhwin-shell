@@ -62,7 +62,60 @@ function agentStopped(failures, wanted, paused, asked) {
     if (paused === true) return null
     if (asked === true) return wanted === true ? { failures: count, retryIn: 0 } : null
     if (wanted !== true) return null
-    return { failures: count + 1, retryIn: count + 1 > 5 ? -1 : 5000 * Math.pow(2, count) }
+    return { failures: count + 1, retryIn: agentGaveUp(count + 1) ? -1 : 5000 * Math.pow(2, count) }
+}
+
+// Whether the agent has failed too often to be started again by itself (agentStopped): a view then
+// stops saying the pairing service is starting.
+function agentGaveUp(failures) {
+    return (Number(failures) || 0) > 5
+}
+
+// ---- the agent's questions ----------------------------------------------------
+
+// What follows a line of the agent (scripts/bluetooth-agent.py) for the request on screen, the ones
+// waiting behind it and a code shown to be typed. `state`: { request, queue, displayCode }; `states`
+// the devices' pairing states (displayFor). → { request, queue, displayCode, open, close }: `open` to
+// show the dialog, `close` once nothing is left to show. A request comes on screen or waits its turn;
+// a code is shown beside it. A Cancel without an id (BlueZ's Agent1.Cancel) ends everything, the code
+// too; one with an id (a request's timeout) ends that request alone and leaves a code that belongs to
+// another pairing.
+function agentLine(state, message, states) {
+    const s = state || {}
+    const m = message || {}
+    const step = { request: s.request || null, queue: Array.isArray(s.queue) ? s.queue : [],
+                   displayCode: s.displayCode || null, open: false, close: false }
+    if (m.kind === "display") {
+        step.displayCode = displayFor(m, states)
+        step.open = step.request === null
+        return step
+    }
+    const hasId = m.id !== undefined && m.id !== null
+    if (m.kind === "cancel") {
+        if (!hasId) return nextRequest({ queue: [], displayCode: null })
+        if (step.request && step.request.id === m.id) return nextRequest(step)
+        step.queue = step.queue.filter(item => item.id !== m.id)
+        return step
+    }
+    if (!hasId) return step
+    if (step.request) step.queue = step.queue.concat([m])
+    else {
+        step.request = m
+        step.open = true
+    }
+    return step
+}
+
+// The request on screen is done (answered, cancelled, its agent gone): the next one waiting comes on
+// screen, else the dialog closes unless a code is still shown. `state`: { queue, displayCode }.
+// → as agentLine.
+function nextRequest(state) {
+    const s = state || {}
+    const queue = Array.isArray(s.queue) ? s.queue : []
+    const displayCode = s.displayCode || null
+    if (queue.length)
+        return { request: queue[0], queue: queue.slice(1), displayCode: displayCode, open: true, close: false }
+    return { request: null, queue: [], displayCode: displayCode, open: false, close: displayCode === null }
 }
 
 // ---- after a pairing ------------------------------------------------------------

@@ -17,8 +17,24 @@ ShellPanel {
     cardWidth: Metrics.notificationCenterWidth
     scrimColor: Colors.scrim
 
-    readonly property var request: BluetoothService.request
-    readonly property var display: BluetoothService.displayCode
+    // The request or code on screen. Kept once the service lets go of both (an answer, a
+    // cancel), so the card does not go blank and relabel its buttons while it closes, as
+    // ShellPanel keeps openArgs.
+    property var request: null
+    property var display: null
+    function follow() {
+        const request = BluetoothService.request
+        const display = BluetoothService.displayCode
+        if (!request && !display) return
+        root.request = request
+        root.display = display
+    }
+    Connections {
+        target: BluetoothService
+        function onRequestChanged() { root.follow() }
+        function onDisplayCodeChanged() { root.follow() }
+    }
+    Component.onCompleted: follow()
     readonly property string kind: request ? request.kind : display ? "display" : ""
     readonly property string deviceName: request ? request.name : display ? display.name : ""
     readonly property bool needsInput: kind === "pin" || kind === "passkey"

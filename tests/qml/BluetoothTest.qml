@@ -81,6 +81,8 @@ ShellRoot {
         T.eq(B.agentStopped(2, false, false, true), null, "a stop the shell asked for, still not wanted: nothing")
         T.eq(B.agentStopped(2, true, false, true), { failures: 2, retryIn: 0 },
              "asked to stop and wanted again before it was gone (a view reopened): again at once, no failure")
+        T.eq([B.agentGaveUp(5), B.agentGaveUp(6), B.agentGaveUp(undefined)], [false, true, false],
+             "given up after the sixth failure, when agentStopped retries no more")
 
         // ---- after a pairing ------------------------------------------------
         const path = "/org/bluez/hci0/dev_00_11_22_33_44_55"
@@ -128,6 +130,46 @@ ShellRoot {
              "a device paired before the code came does not end it")
         T.eq(B.displayStep({ name: "Example device", passkey: "482913", preview: true }, [device({ paired: true })]).done,
              false, "a code without a device (the preview) waits for the user")
+
+        // ---- the agent's questions -------------------------------------------
+        // A run of agent lines against the dialog's state, as BluetoothService
+        // applies them: what is on screen after each, and whether it opened or
+        // closed.
+        const playLines = (lines, from) => {
+            let state = Object.assign({ request: null, queue: [], displayCode: null }, from || {})
+            const panel = []
+            for (const line of lines) {
+                const next = B.agentLine(state, line, [device({ pairing: true })])
+                if (next.open) panel.push("open")
+                else if (next.close) panel.push("close")
+                state = { request: next.request, queue: next.queue, displayCode: next.displayCode }
+            }
+            return { request: state.request ? state.request.id : null, queue: state.queue.map(item => item.id),
+                     code: state.displayCode ? state.displayCode.passkey : null, panel: panel }
+        }
+        const ask = id => ({ id: id, kind: "confirm", name: "Headphones", passkey: "123456" })
+        T.eq(playLines([ask(1), ask(2)]), { request: 1, queue: [2], code: null, panel: ["open"] },
+             "two requests in a row: the first on screen, the second waits")
+        T.eq(playLines([ask(1), ask(2), { kind: "cancel", id: 1 }]), { request: 2, queue: [], code: null, panel: ["open", "open"] },
+             "the first one's timeout brings on the second")
+        T.eq(playLines([ask(1), ask(2), { kind: "cancel", id: 2 }]), { request: 1, queue: [], code: null, panel: ["open"] },
+             "a waiting one's timeout takes it from the queue only")
+        T.eq(playLines([message, { kind: "cancel" }]), { request: null, queue: [], code: null, panel: ["open", "close"] },
+             "a code shown, then BlueZ's Cancel: the code goes and the dialog closes (it stayed open, empty)")
+        T.eq(playLines([message, ask(1), { kind: "cancel" }]), { request: null, queue: [], code: null, panel: ["open", "open", "close"] },
+             "a Cancel without an id ends the request and the code together")
+        T.eq(playLines([ask(1), message, { kind: "cancel", id: 1 }]), { request: null, queue: [], code: "000042", panel: ["open"] },
+             "a request's timeout leaves a code of another pairing on screen, and the dialog open")
+        T.eq(playLines([message, { kind: "cancel", id: 7 }]), { request: null, queue: [], code: "000042", panel: ["open"] },
+             "a timeout for a request long gone leaves the code alone")
+        T.eq(playLines([ask(1), { kind: "cancel", id: 1 }]), { request: null, queue: [], code: null, panel: ["open", "close"] },
+             "the only request timed out: closed")
+        T.eq(playLines([{ kind: "confirm", name: "No id" }]), { request: null, queue: [], code: null, panel: [] },
+             "a question without an id is not one")
+        T.eq(B.nextRequest({ queue: [ask(3)], displayCode: null }),
+             { request: ask(3), queue: [], displayCode: null, open: true, close: false }, "answered: the next one waiting")
+        T.eq(B.nextRequest({ queue: [], displayCode: { passkey: "1" } }).close, false, "answered with a code shown: stays open")
+        T.eq(B.nextRequest({}).close, true, "answered, nothing left: closed")
 
         T.eq([B.lowBattery(15), B.lowBattery(16), B.lowBattery(NaN), B.lowBattery(undefined)], [true, false, false, false],
              "a device is low at 15 % and below")
