@@ -61,6 +61,13 @@ ShellRoot {
              "button words; the VPN tile's is gone (round 26)")
         T.eq([H.levelLabel("error"), H.levelLabel("warn"), H.levelLabel("note")], ["Error", "Warning", "Note"], "level words")
         T.eq([H.due(0, 1000), H.due(1000, 30000), H.due(1000, 70000)], [true, false, true], "at most once a minute")
+        // A script that never printed its result line was cut short: an error, not a pass.
+        const done = H.parseLines('{"level":"warn","text":"a","section":"S"}\n{"kind":"result","status":0}', "session")
+        T.eq(H.runItems("session", done, 0).length, 1, "a finished run is its items")
+        const cut = H.runItems("session", H.parseLines('{"level":"warn","text":"a","section":"S"}', "session"), 124)
+        T.eq(cut.map(item => [item.level, item.text]), [["warn", "A"], ["error", "The session check did not finish (exit 124)"]],
+             "one cut short says so, with its exit")
+        T.eq(H.runItems("doctor", null, -1).map(item => item.text), ["The package check did not finish"], "one that never started too")
         T.finish("HealthTest")
     }
 }

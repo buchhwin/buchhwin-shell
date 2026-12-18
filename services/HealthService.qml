@@ -16,7 +16,7 @@ Singleton {
     property var sessionItems: []
     property var doctorItems: []
     property real lastRun: 0
-    readonly property bool running: sessionProc.running || doctorProc.running
+    readonly property bool running: runPending || sessionProc.running || doctorProc.running
     // The shell's own share, live while anything reads it.
     readonly property var shellItems: Logic.shellItems({
         reader: { available: FingerprintService.available, fingers: FingerprintService.fingers.length,
@@ -36,8 +36,27 @@ Singleton {
         if (running || (!force && !Logic.due(lastRun, Date.now()))) return
         FingerprintService.peek()
         DefaultAppsService.refresh()
+        sessionProc.parsed = null
+        sessionProc.code = -1
+        doctorProc.parsed = null
+        doctorProc.code = -1
+        runPending = true
         sessionProc.running = true
         doctorProc.running = true
+        // Neither could start: the run ends all the same.
+        Qt.callLater(ended)
+    }
+    // A run counts once both scripts have stopped: the session check ends in a fraction of a
+    // second and the doctor in about two, and the list or "Everything is set up" must not
+    // stand for one of them alone. From a later turn, as a script's output may come after
+    // its `running` turned false.
+    property bool runPending: false
+    function ended() {
+        if (!runPending || sessionProc.running || doctorProc.running) return
+        runPending = false
+        sessionItems = Logic.runItems("session", sessionProc.parsed, sessionProc.code)
+        doctorItems = Logic.runItems("doctor", doctorProc.parsed, doctorProc.code)
+        lastRun = Date.now()
     }
 
     function act(action) {
@@ -48,25 +67,28 @@ Singleton {
 
     // session-check finds the running shell by this path (its IPC and log).
     readonly property string shellDir: Paths.shellFile("").replace(/\/$/, "")
+    // The two scripts (HealthServiceTest runs stand-ins).
+    property var sessionCommand: ["timeout", "60", Paths.script("session-check.sh"), "--json"]
+    property var doctorCommand: ["timeout", "60", Paths.script("doctor.sh"), "--json"]
     Process {
         id: sessionProc
-        command: ["timeout", "60", Paths.script("session-check.sh"), "--json"]
+        property var parsed: null
+        property int code: -1
+        command: root.sessionCommand
         environment: ({ BUCHHWIN_SHELL_PATH: root.shellDir })
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.sessionItems = Logic.parseLines(text, "session").items
-                root.lastRun = Date.now()
-            }
-        }
+        stderr: ErrorLog { label: "HealthService.sessionProc" }
+        stdout: StdioCollector { onStreamFinished: sessionProc.parsed = Logic.parseLines(text, "session") }
+        onExited: code => sessionProc.code = code
+        onRunningChanged: if (!running) Qt.callLater(root.ended)
     }
     Process {
         id: doctorProc
-        command: ["timeout", "60", Paths.script("doctor.sh"), "--json"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.doctorItems = Logic.parseLines(text, "doctor").items
-                root.lastRun = Date.now()
-            }
-        }
+        property var parsed: null
+        property int code: -1
+        command: root.doctorCommand
+        stderr: ErrorLog { label: "HealthService.doctorProc" }
+        stdout: StdioCollector { onStreamFinished: doctorProc.parsed = Logic.parseLines(text, "doctor") }
+        onExited: code => doctorProc.code = code
+        onRunningChanged: if (!running) Qt.callLater(root.ended)
     }
 }

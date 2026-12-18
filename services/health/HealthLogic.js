@@ -71,6 +71,17 @@ function parseLines(text, source) {
     return { items: items, ok: ok, result: result }
 }
 
+// One script's share of a run: what parseLines found, and an error when the run never printed its
+// result line (cut short by the timeout, or failed before the end) - its silence is no pass. `code`
+// is the exit status, -1 for none (it could not start).
+function runItems(source, parsed, code) {
+    const items = parsed && Array.isArray(parsed.items) ? parsed.items.slice() : []
+    if (parsed && parsed.result) return items
+    const name = source === "doctor" ? "The package check" : "The session check"
+    const missed = item("error", name + " did not finish" + (code > 0 ? " (exit " + code + ")" : ""), "", "", "", source + ":unfinished")
+    return missed ? items.concat([missed]) : items
+}
+
 // What the shell knows: state = { reader: { available, fingers, pamMissing, onCommand },
 // apps: DefaultAppsService.categories }.
 function shellItems(state) {

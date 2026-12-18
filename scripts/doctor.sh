@@ -3,8 +3,8 @@ set -u
 
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 # --json: one JSON object per finding for Settings > About's Health
-# (services/HealthService.qml) - {"level": "missing"|"note", "id", "text",
-# "command"} per miss or note with a step, and {"kind": "result", "status"} last.
+# (services/HealthService.qml) - {"level": "missing"|"note"|"warn", "id", "section",
+# "text", "command"} per miss or note with a step, and {"kind": "result", "status"} last.
 json=0
 if [[ ${1:-} == --json ]]; then
   json=1
@@ -33,10 +33,17 @@ step_of() {
   elif [[ $text =~ (install/[a-z-]+\.sh --apply) ]]; then printf '%s/%s' "$project_dir" "${BASH_REMATCH[1]}"
   fi
 }
+# The heading a finding stands under: printed in the report, and its section in
+# Health (without "(optional)"), as session-check.sh's are. The commands come first.
+current_section="Packages"
+heading() {
+  current_section=${1% (optional)}
+  printf '\n%s\n' "$1"
+}
 finding() {
   (( json )) || return 0
-  printf '{"level":%s,"id":%s,"text":%s,"command":%s}\n' "$(json_string "$1")" "$(json_string "$2")" \
-    "$(json_string "$3")" "$(json_string "$4")" >&3
+  printf '{"level":%s,"id":%s,"section":%s,"text":%s,"command":%s}\n' "$(json_string "$1")" "$(json_string "$2")" \
+    "$(json_string "$current_section")" "$(json_string "$3")" "$(json_string "$4")" >&3
 }
 # shellcheck source=install/lib/distro.sh
 . "$project_dir/install/lib/distro.sh"
@@ -97,7 +104,7 @@ done
 
 # The browser and file manager the keys start by default: optional (--minimal,
 # --skip-apps or other default apps).
-printf '\nApplications (optional)\n'
+heading "Applications (optional)"
 # Brave is brave-browser from Brave's own packages, brave from Arch's AUR.
 for command_name in brave-browser dolphin; do
   if [[ $command_name == brave-browser ]] && ! command -v brave-browser >/dev/null 2>&1 \
@@ -112,7 +119,7 @@ for command_name in brave-browser dolphin; do
     missing "$command_name" "$command_name (optional; $(distro_install_hint "$distro" "$package"))"
   fi
 done
-printf '\nVersions\n'
+heading "Versions"
 Hyprland --version 2>/dev/null | sed -n '1p' || true
 quickshell --version 2>/dev/null || true
 # A note, not a miss: the shell is made on Quickshell 0.3; Fedora's 0.2.1 works
@@ -176,7 +183,7 @@ fi
 alacritty --version 2>/dev/null || true
 zsh --version 2>/dev/null || true
 
-printf '\nProtected user configuration\n'
+heading "Protected user configuration"
 for config_path in \
   "$HOME/.config/hypr" \
   "$HOME/.config/quickshell" \
@@ -189,7 +196,7 @@ for config_path in \
   fi
 done
 
-printf '\nShell backends\n'
+heading "Shell backends"
 # notify-send: the battery warnings, a timer's end, VPN failures and update notices.
 backends=(brightnessctl wpctl playerctl nmcli udevadm plocate jq swaylock curl notify-send)
 [[ -n $package_tool ]] && backends+=("$package_tool")
@@ -300,7 +307,7 @@ else
   fi
 fi
 
-printf '\nSession integration\n'
+heading "Session integration"
 portal_conf="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal/buchhwin-shell-portals.conf"
 if [[ -r "$portal_conf" ]] && grep -q 'Secret=kwallet' "$portal_conf"; then
   printf 'ok       portal routing (KWallet secrets): %s\n' "$portal_conf"
@@ -316,7 +323,7 @@ else
   missing kwallet-portal "KWallet secret portal backend ($(distro_install_hint "$distro" "$(package_for kwallet kf6-kwallet)"))"
 fi
 
-printf '\nSession terminal\n'
+heading "Session terminal"
 # Terminal extras, and xclip, which the clipboard bridge needs to read X11 copies.
 for extra in cmatrix cava xclip; do
   if command -v "$extra" >/dev/null 2>&1; then
@@ -333,7 +340,7 @@ fi
 
 # The launcher's conversions use qalc, the screenshots' text mode tesseract with
 # English or German data (Arch brings only "osd"). Optional.
-printf '\nLauncher and screenshots (optional)\n'
+heading "Launcher and screenshots (optional)"
 if command -v qalc >/dev/null 2>&1; then
   printf 'ok       qalc: %s\n' "$(command -v qalc)"
 else
@@ -356,7 +363,7 @@ if command -v plocate >/dev/null 2>&1; then
   # -c prints the count and exits 1 when it is 0.
   home_entries=$(plocate -c -- "$HOME/" 2>/dev/null) || true
   if [[ $home_entries == 0 ]]; then
-    printf '\nLauncher file search\n'
+    heading "Launcher file search"
     printf 'note     plocate has nothing under %s, so the launcher finds no files\n' "$HOME"
     updatedb_conf=/etc/updatedb.conf
     home_fs=$(findmnt -no FSTYPE --target "$HOME" 2>/dev/null) || home_fs=""
@@ -390,7 +397,7 @@ for theme_dir in "${XDG_DATA_HOME:-$HOME/.local/share}"/icons/*/; do
   done
 done
 if (( ${#icon_dirs[@]} )); then
-  printf '\nIcons\n'
+  heading "Icons"
   for theme_dir in "${icon_dirs[@]}"; do
     finding note icon-cache "$theme_dir has icons but no current icon-theme.cache, so the first lookup of each icon checks every folder of the theme" \
       "gtk-update-icon-cache -f -t $theme_dir"
@@ -403,7 +410,7 @@ fi
 # `always` the shell holds about twice its memory; `madvise` is the usual setting.
 thp=/sys/kernel/mm/transparent_hugepage/enabled
 if [[ -r $thp ]] && grep -q '\[always\]' "$thp"; then
-  printf '\nMemory\n'
+  heading "Memory"
   finding note thp 'transparent huge pages are "always"; "madvise" halves the shell'"'"'s memory' "echo madvise | sudo tee $thp"
   printf 'note     transparent huge pages are "always"; "madvise" halves the shell'"'"'s memory:\n'
   printf '         echo madvise | sudo tee %s\n' "$thp"

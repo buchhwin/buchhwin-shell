@@ -146,6 +146,10 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
           and by_id.get("plocate", {}).get("level") == "missing", "a miss with its package (%s)" % by_id.get("plocate"))
     check(by_id.get("networkmanager", {}).get("command") == "sudo systemctl enable --now NetworkManager",
           "a service with its command (%s)" % by_id.get("networkmanager"))
+    # Each under the heading the report prints it under, not all under "Packages".
+    check(by_id.get("networkmanager", {}).get("section") == "Shell backends"
+          and by_id.get("plocate", {}).get("section") == "Shell backends",
+          "a finding names its section (%s)" % {key: item.get("section") for key, item in by_id.items()})
     plain = subprocess.run(["bash", str(ROOT / "scripts" / "doctor.sh")], env=environment, capture_output=True, text=True, timeout=60)
     check("missing  plocate (some shell features stay unavailable; sudo pacman -S plocate)" in plain.stdout
           and "{" not in plain.stdout, "without --json the report as before")
