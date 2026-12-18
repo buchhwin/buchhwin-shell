@@ -73,10 +73,11 @@ function pickTemp(rows, wanted) {
 
 // The files to read: { cpu, gpu, gpuBusy, disk, fan }, "" for what this
 // machine does not have. The fan is the first that reports rpm (the
-// ThinkPad's own before ACPI's, which often reads 0 whatever the fan does).
+// ThinkPad's own before ACPI's, which often reads 0 whatever the fan does),
+// never a sleeping discrete GPU's (its fan read would wake it).
 function pick(rows) {
     const list = rows || []
-    const fans = list.filter(item => item.kind === "fan")
+    const fans = list.filter(item => item.kind === "fan" && !sleepingGpu(item))
     const fan = fans.find(item => item.name !== "acpi_fan") || fans[0]
     const busy = list.find(item => item.kind === "busy" && !sleepingGpu(item))
     return {

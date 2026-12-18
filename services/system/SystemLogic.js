@@ -5,12 +5,14 @@
 
 // First line of /proc/stat → { idle, total } jiffies (idle includes iowait),
 // and `cpus`, the count of the per-CPU lines after it (1 when there are none):
-// what a process's top figure is shared out over (processShare).
+// what a process's top figure is shared out over (processShare). The total is
+// user to steal: guest and guest_nice are counted in user and nice already
+// (as ProcessLogic.snapshot), so a busy VM would have counted twice.
 function cpuTimes(statText) {
     const lines = String(statText || "").split("\n")
     const line = lines[0].trim()
     if (!line.startsWith("cpu ")) return null
-    const fields = line.split(/\s+/).slice(1).map(Number)
+    const fields = line.split(/\s+/).slice(1, 9).map(Number)
     if (fields.length < 4 || fields.some(value => isNaN(value))) return null
     const cpus = lines.filter(item => /^cpu\d+\s/.test(item)).length
     return { idle: fields[3] + (fields[4] || 0), total: fields.reduce((sum, value) => sum + value, 0), cpus: Math.max(1, cpus) }
@@ -36,13 +38,16 @@ function memory(meminfoText) {
     return { total: values.MemTotal, used: used, usage: used / values.MemTotal }
 }
 
-// `df -B1 --output=size,used /` → { total, used, usage } in bytes.
+// `df -B1 --output=size,used,avail /` → { total, used, free, usage } in bytes. Free is what df says
+// can still be written (not size less used: ext4's reserved blocks, btrfs's estimate), and the share is
+// df's Use%, used over used and free. Without the third column (an older caller) free is size less used.
 function disk(dfText) {
     const line = String(dfText || "").split("\n").slice(1).find(item => item.trim().length)
     if (!line) return null
-    const [total, used] = line.trim().split(/\s+/).map(Number)
+    const [total, used, avail] = line.trim().split(/\s+/).map(Number)
     if (!(total > 0) || isNaN(used)) return null
-    return { total: total, used: used, usage: Math.min(1, used / total) }
+    const free = avail >= 0 ? avail : Math.max(0, total - used)
+    return { total: total, used: used, free: free, usage: used + free > 0 ? Math.min(1, used / (used + free)) : 0 }
 }
 
 // /proc/loadavg → [1 min, 5 min, 15 min].
@@ -68,6 +73,15 @@ function formatBytes(bytes) {
     let scaled = value
     while (scaled >= 1000 && unit < units.length - 1) { scaled /= 1000; unit += 1 }
     return (scaled >= 100 || unit === 0 ? Math.round(scaled) : scaled.toFixed(1)) + " " + units[unit]
+}
+
+// A part of a whole in the whole's unit, the unit said once: "7.4/16.4 GB", and 950 MB of 16.4 GB
+// "1.0/16.4 GB" or so (not "950/16.4 GB").
+function formatBytesOf(part, whole) {
+    const total = formatBytes(whole)
+    const power = Math.max(0, ["B", "KB", "MB", "GB", "TB"].indexOf(total.split(" ")[1]))
+    const scaled = Math.max(0, Number(part) || 0) / Math.pow(1000, power)
+    return (scaled >= 100 || power === 0 ? Math.round(scaled) : scaled.toFixed(1)) + "/" + total
 }
 
 function percent(ratio) {

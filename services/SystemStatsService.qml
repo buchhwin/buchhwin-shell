@@ -16,7 +16,7 @@ Singleton {
     property int processTrackers: 0
     property real cpu: 0
     property var memory: null        // { total, used, usage } KiB
-    property var disk: null          // { total, used, usage } bytes
+    property var disk: null          // { total, used, free, usage } bytes
     property var load: []
     property var processes: []       // [{ pid, name, cpu, memory }]
     property var lastCpu: null
@@ -30,17 +30,24 @@ Singleton {
         .map(id => DesktopEntries.byId(id)).find(entry => entry) || null
 
     function track() { trackers += 1; sample(true) }
-    function untrack() { trackers = Math.max(0, trackers - 1) }
+    // The next open measures afresh, not against a read from minutes ago: its first CPU
+    // figure would be the average since then.
+    function untrack() {
+        trackers = Math.max(0, trackers - 1)
+        if (!trackers) { lastCpu = null; cpuSoon.stop() }
+    }
     function trackProcesses() { processTrackers += 1; readProcesses() }
-    // The next open measures afresh, not against a read from minutes ago.
+    // The next open measures afresh, not against a read from minutes ago, and does not show
+    // the last open's busiest process meanwhile.
     function untrackProcesses() {
         processTrackers = Math.max(0, processTrackers - 1)
-        if (!processTrackers) { lastProcesses = null; processSoon.stop() }
+        if (!processTrackers) { lastProcesses = null; processes = []; processSoon.stop() }
     }
     function readProcesses() { if (!procProc.running) procProc.running = true }
 
     function usage(metric) { return metric === "ram" ? ram : metric === "disk" ? diskUsage : cpu }
     function formatBytes(bytes) { return Logic.formatBytes(bytes) }
+    function formatBytesOf(part, whole) { return Logic.formatBytesOf(part, whole) }
     function percent(ratio) { return Logic.percent(ratio) }
 
     function openMonitor() {
@@ -70,22 +77,27 @@ Singleton {
             const times = Logic.cpuTimes(text())
             const busy = Logic.cpuUsage(root.lastCpu, times)
             if (busy >= 0) root.cpu = busy
+            // The first read of an open has nothing to compare with: the second follows
+            // half a second later, as the processes' does, not at the next tick.
+            else if (times && root.trackers > 0) cpuSoon.start()
             if (times) root.lastCpu = times
         }
     }
+    Timer { id: cpuSoon; interval: 500; onTriggered: if (root.trackers > 0) statFile.reload() }
     FileView { id: memFile; path: "/proc/meminfo"; printErrors: false; onLoaded: root.memory = Logic.memory(text()) }
     FileView { id: loadFile; path: "/proc/loadavg"; printErrors: false; onLoaded: root.load = Logic.loadAverage(text()) }
 
     Process {
         id: diskProc
         stderr: ErrorLog { label: "SystemStatsService.diskProc" }
-        command: ["df", "-B1", "--output=size,used", "/"]
+        command: ["df", "-B1", "--output=size,used,avail", "/"]
         stdout: StdioCollector { onStreamFinished: root.disk = Logic.disk(text) }
     }
 
     // The busiest processes: each one's CPU time since the read before (ProcessLogic.busiest).
     // The first read of an open has nothing to compare with, so the second follows half a
-    // second later (top's own delay), then one every three seconds.
+    // second later (top's own delay), then one at every second tick (4 s).
+    property int processTick: 0
     property var lastProcesses: null
     Process {
         id: procProc
@@ -111,11 +123,16 @@ Singleton {
     Timer {
         interval: 2000
         repeat: true
-        running: (root.trackers > 0 || root.sensorTrackers > 0 || root.networkTrackers > 0) && !LockStateService.unseen
+        running: (root.trackers > 0 || root.sensorTrackers > 0 || root.networkTrackers > 0 || root.processTrackers > 0)
+            && !LockStateService.unseen
         onTriggered: {
             if (root.trackers > 0) root.sample()
             if (root.sensorTrackers > 0) root.sampleSensors()
             if (root.networkTrackers > 0) netFile.reload()
+            if (root.processTrackers > 0) {
+                root.processTick = (root.processTick + 1) % 2
+                if (root.processTick === 0) root.readProcesses()
+            }
         }
     }
 
@@ -198,10 +215,4 @@ Singleton {
         }
     }
 
-    Timer {
-        interval: 3000
-        repeat: true
-        running: root.processTrackers > 0 && !LockStateService.unseen
-        onTriggered: root.readProcesses()
-    }
 }

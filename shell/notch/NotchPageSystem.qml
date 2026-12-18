@@ -40,7 +40,6 @@ Item {
         return level === "danger" ? Colors.dangerOnDark : level === "warning" ? Colors.warningOnDark : otherwise
     }
     function temp(celsius) { return isFinite(celsius) ? SystemStatsService.formatTemp(celsius) : "" }
-    function bytes(kib) { return SystemStatsService.formatBytes(kib * 1024) }
     // How many CPUs a process's figure is a share of (top's figure is of
     // one), from the meter's own read of /proc/stat, as the popup has it.
     readonly property int cpus: SystemStatsService.lastCpu ? SystemStatsService.lastCpu.cpus || 1 : 1
@@ -54,10 +53,10 @@ Item {
             rows.push({ glyph: "\u{f08ae}", name: "GPU", share: SystemStatsService.gpuBusy, extra: temp(SystemStatsService.gpuTemp),
                         extraLevel: SystemStatsService.tempLevel(SystemStatsService.gpuTemp) })
         rows.push({ glyph: "󰍛", name: "Memory", share: SystemStatsService.ram,
-                    extra: memory ? bytes(memory.used).replace(/ .*/, "") + "/" + bytes(memory.total) : "", extraLevel: "" })
+                    extra: memory ? SystemStatsService.formatBytesOf(memory.used * 1024, memory.total * 1024) : "", extraLevel: "" })
         if (disk)
             rows.push({ glyph: "\u{f02ca}", name: "Disk", share: SystemStatsService.diskUsage,
-                        extra: SystemStatsService.formatBytes(disk.total - disk.used), extraLevel: "" })
+                        extra: SystemStatsService.formatBytes(disk.free), extraLevel: "" })
         return rows
     }
     readonly property var net: SystemStatsService.netRates
@@ -133,13 +132,15 @@ Item {
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
             spacing: Metrics.spaceXl
+            // Its place is kept until the first rate is in (a tick after the open), so
+            // the line does not move sideways then.
             RowLayout {
-                visible: root.net !== null
+                opacity: root.net !== null ? 1 : 0
                 spacing: Metrics.spaceXs
                 Accessible.name: "Network"
                 ShellIcon { glyph: "󰁅"; size: Metrics.iconSm; color: root.glyphInk }
                 ShellText {
-                    text: root.net ? SystemStatsService.formatRate(root.net.rx) : ""
+                    text: SystemStatsService.formatRate(root.net ? root.net.rx : 0)
                     role: "small"
                     color: Colors.notchText
                     font.features: { "tnum": 1 }
@@ -151,7 +152,7 @@ Item {
                     color: root.glyphInk
                 }
                 ShellText {
-                    text: root.net ? SystemStatsService.formatRate(root.net.tx) : ""
+                    text: SystemStatsService.formatRate(root.net ? root.net.tx : 0)
                     role: "small"
                     color: Colors.notchText
                     font.features: { "tnum": 1 }

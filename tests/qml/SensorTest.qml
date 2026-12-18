@@ -57,6 +57,9 @@ ShellRoot {
         T.eq(S.pick([]), { cpu: "", gpu: "", gpuBusy: "", disk: "", fan: "" }, "no sensors: nothing to read")
         T.eq(S.pick(S.parseDiscovery("temp\tamdgpu\tedge\t0\t/sys/d\nbusy\tgpu\t\t0\t/sys/e")), { cpu: "", gpu: "", gpuBusy: "", disk: "", fan: "" },
              "a discrete GPU alone is still never read")
+        T.eq(S.pick(S.parseDiscovery("fan\tamdgpu\t\t0\t/sys/g\nfan\tacpi_fan\t\t\t/sys/f")).fan, "/sys/f",
+             "nor its fan: reading it would wake it, so ACPI's is read")
+        T.eq(S.pick(S.parseDiscovery("fan\tamdgpu\t\t0\t/sys/g")).fan, "", "and with no other fan, none")
 
         // ---- reads ------------------------------------------------------------
         T.eq([S.celsius("41875\n"), S.celsius("-273000"), S.celsius(""), S.celsius("x")].map(v => isNaN(v) ? "none" : v),

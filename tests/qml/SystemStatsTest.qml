@@ -17,6 +17,12 @@ ShellRoot {
         const twelve = ["cpu  200 0 100 900 50 0 0 0 0 0"].concat(Array.from({ length: 12 }, (unused, index) => "cpu" + index + " 1 2 3 4"))
             .concat(["intr 1 2 3", "cpufreq 9"]).join("\n")
         T.eq(S.cpuTimes(twelve).cpus, 12, "the per-CPU lines counted, nothing else that starts with cpu")
+        // A busy VM: its guest time is counted in user already, so guest and guest_nice
+        // (the last two fields) are not added again.
+        const guestA = S.cpuTimes("cpu  1000 0 0 7000 0 0 0 0 1000 0")
+        const guestB = S.cpuTimes("cpu  1100 0 0 7700 0 0 0 0 1100 0")
+        T.eq(guestA, { idle: 7000, total: 8000, cpus: 1 }, "the total is user to steal")
+        T.near(S.cpuUsage(guestA, guestB), 0.125, "one of eight CPUs running a guest is an eighth busy", 1e-9)
         // The popup's process figures are the whole machine's, like its meter.
         T.near(S.processShare(54.8, 12), 4.5667, "a process's top figure shared out over the CPUs", 1e-3)
         T.eq([S.processShare(400, 4), S.processShare(12.5, 0), S.processShare("x", 4), S.processShare(-3, 2)], [100, 12.5, 0, 0],
@@ -31,6 +37,15 @@ ShellRoot {
         const root = S.disk("    1B-Size     1B-Used\n500000000000 125000000000\n")
         T.eq([root.total, root.used, root.usage], [500000000000, 125000000000, 0.25], "df bytes")
         T.eq([S.disk("header only\n"), S.disk("h\n0 0")], [null, null], "unusable df output")
+        // With df's available column: free is what can still be written (ext4's reserved
+        // blocks, btrfs's estimate), and the share is df's Use%.
+        const reserved = S.disk(" 1B-Size 1B-Used 1B-Avail\n1000000000000 400000000000 550000000000\n")
+        T.eq([reserved.free, Math.round(reserved.usage * 10000) / 10000], [550000000000, 0.4211], "df's avail and its Use%")
+        T.eq(root.free, 375000000000, "without it: size less used")
+        // A part of a whole, the unit said once and the whole's.
+        T.eq([S.formatBytesOf(7400000000, 16400000000), S.formatBytesOf(950000000, 16400000000),
+              S.formatBytesOf(512000000, 800000000), S.formatBytesOf(0, 0)],
+             ["7.4/16.4 GB", "0.9/16.4 GB", "512/800 MB", "0/0 B"], "used of total in the total's unit")
         T.eq(S.loadAverage("0.60 0.97 0.90 1/619 1234"), [0.6, 0.97, 0.9], "load average")
         T.eq(S.loadAverage(""), [], "no load average")
 

@@ -42,6 +42,6 @@ WidgetBase {
             ? SystemStatsService.formatBytes(SystemStatsService.memory.used * 1024) + " of "
               + SystemStatsService.formatBytes(SystemStatsService.memory.total * 1024)
         : metric === "disk" && SystemStatsService.disk
-            ? SystemStatsService.formatBytes(SystemStatsService.disk.total - SystemStatsService.disk.used) + " free"
+            ? SystemStatsService.formatBytes(SystemStatsService.disk.free) + " free"
         : ""
 }
