@@ -63,8 +63,8 @@ ColumnLayout {
         Flow {
             Layout.fillWidth: true
             spacing: Metrics.spaceSm
-            ShellButton { icon: Icons.previous; text: "Previous"; compact: true; onClicked: WallpaperService.next(-1) }
-            ShellButton { icon: Icons.next; text: "Next"; compact: true; onClicked: WallpaperService.next(1) }
+            ShellButton { icon: Icons.previous; text: "Previous"; compact: true; onClicked: WallpaperService.next(-1, root.target) }
+            ShellButton { icon: Icons.next; text: "Next"; compact: true; onClicked: WallpaperService.next(1, root.target) }
             ShellButton {
                 visible: root.target.length > 0 && WallpaperService.hasOwn(root.target)
                 icon: Icons.reset; text: "Same as all"; compact: true

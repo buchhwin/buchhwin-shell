@@ -155,12 +155,16 @@ Singleton {
         SettingsService.set("wallpaper.folder", "")
     }
 
-    function next(step) {
+    // screen: from that monitor's wallpaper, for that monitor alone; "" or none for all.
+    function next(step, screen) {
         const list = images
         if (!list.length) return
-        const base = current.length ? list.indexOf(current) : -1
+        const one = !!screen && screen.length > 0
+        const from = one ? currentFor(screen) : current
+        const base = from.length ? list.indexOf(from) : -1
         const index = (base + (step || 1) + list.length) % list.length
-        if (slideshow) slideshowPath = list[index]
+        if (one) setWallpaper(list[index], screen)
+        else if (slideshow) slideshowPath = list[index]
         else setWallpaper(list[index], "")
     }
 

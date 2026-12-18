@@ -9,6 +9,7 @@ import "../../shell/settings/pages"
 // The grid is one tab stop, taller than the view: the keyboard's tile is
 // scrolled into view on arriving and on every arrow, not the grid's end. The
 // tiles share their rounding mask, so each carries one layer (its picture).
+// Next with one display chosen changes that display's wallpaper alone.
 ShellRoot {
     id: root
     property int waits: 0
@@ -109,6 +110,23 @@ ShellRoot {
             grid.step(-grid.columns * 6)
             const up = tiles.filter(tile => tile.focused)
             T.ok(up.length === 1 && root.inView(up[0]), "and back up again")
+
+            // With one display chosen, Next steps from that display's wallpaper and sets
+            // it for that display alone.
+            const page = loader.item
+            const before = WallpaperService.current
+            const all = SettingsService.value("wallpaper.path")
+            page.target = "DP-9"
+            const nextButton = root.walk(page, item => item.text === "Next" && typeof item.clicked === "function", [])[0]
+            T.ok(nextButton !== undefined, "the Next button")
+            if (nextButton) nextButton.clicked()
+            const list = WallpaperService.images
+            const expected = list[(list.indexOf(before) + 1) % list.length]
+            T.eq([WallpaperService.hasOwn("DP-9"), WallpaperService.currentFor("DP-9")], [true, expected],
+                 "Next with a display chosen gives that display the next picture")
+            T.eq([SettingsService.value("wallpaper.path"), WallpaperService.current], [all, before], "and leaves the others' as it was")
+            if (nextButton) nextButton.clicked()
+            T.eq(WallpaperService.currentFor("DP-9"), list[(list.indexOf(before) + 2) % list.length], "the next press goes on from there")
 
             T.finish("WallpaperPageTest")
         }
