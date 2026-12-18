@@ -35,7 +35,8 @@ esac
 exit "$code"'
 stub paru '[ -n "$STUB_AUR" ] || exit 1; printf "%s\n" "$STUB_AUR"'
 stub pacman 'case "$*" in -Sl*) printf "core linux 6.17.1.arch1-1\nextra firefox 144.0-1\n" ;; esac'
-stub flatpak
+# flatpak: the system installation has a remote, the user's none (STUB_USER_REMOTE gives it one).
+stub flatpak 'case "$*" in "remotes --system"*) printf "flathub\n" ;; "remotes --user"*) [ -z "$STUB_USER_REMOTE" ] || printf "%s\n" "$STUB_USER_REMOTE" ;; esac'
 stub dnf5 'case "$*" in check-upgrade*) printf "{\"upgrades\": []}\n" ;; esac'
 export CALLS="$calls"
 if [[ $(PATH="$bin" command -v checkupdates) != "$bin/checkupdates" || $(PATH="$bin" command -v flatpak) != "$bin/flatpak" ]]; then
@@ -127,6 +128,17 @@ check 'grep -q "^checkupdates" "$calls" && ! grep -q "^dnf5 " "$calls"' "a deriv
 run "$sandbox/os-fedora"
 check 'grep -q "^dnf5 check-upgrade --json" "$calls" && ! grep -q "^checkupdates" "$calls"' "Fedora asks dnf5"
 check 'has "@dnf 0"' "and reports its section as before"
+
+# ---- Flatpak installations without a remote ----------------------------------
+# remote-ls exits 0 at once for one without remotes, offline too: it is not asked,
+# so an offline check does not count as answered.
+run "$sandbox/os-fedora"
+check 'has "@flatpak-system 0" && ! grep -q "^@flatpak-user" <<<"$out"' \
+  "an installation without remotes has no section ($(grep "^@flatpak" <<<"$out" | tr "\n" " "))"
+check '! grep -q "^flatpak remote-ls --user" "$calls"' "and is never asked for updates"
+STUB_USER_REMOTE=example run "$sandbox/os-fedora"
+check 'has "@flatpak-user 0"' "one with a remote is asked"
+unset STUB_USER_REMOTE
 
 check '[[ ! -s $sandbox/stderr.log ]]' "nothing on stderr ($(head -c 200 "$sandbox/stderr.log"))"
 

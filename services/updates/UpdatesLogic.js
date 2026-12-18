@@ -139,6 +139,9 @@ function parseReport(text) {
         const name = "flatpak-" + installation
         const live = sections[name]
         if (!live) continue
+        // No flatpak at all: no Flatpaks to update, nothing to warn about (it is optional), and
+        // no answer from the network either.
+        if (live.code === 127) { flatpakKnown = true; continue }
         let source = live
         if (live.code !== 0) {
             const error = errorText("flatpak", live, stderr(name))
@@ -181,6 +184,12 @@ function notifyTitle(result) {
     return plural(total(result), "update", "updates") + " available"
 }
 
+// Whether a notification is one notifyTitle wrote: shell-update.sh's "updated" and "failed"
+// notices go out under the same app name and are not taken down with them.
+function isNotice(summary) {
+    return /^\d+ updates? available$/.test(String(summary || ""))
+}
+
 function notifyBody(result) {
     const parts = []
     if (result.packages.length) parts.push(plural(result.packages.length, "system package", "system packages"))
@@ -210,16 +219,54 @@ function checkedText(time, now, twelve) {
 
 // ---- schedule and notifications ---------------------------------------------
 
+// A stored time, or 0 for one later than now: a clock that was once ahead (RTC, NTP) must not
+// hold the checks back until it is caught up.
+function past(time, now) {
+    const value = Number(time) || 0
+    return value > now ? 0 : value
+}
+
 // Automatic check: interval passed since the last successful check and no
 // failed attempt within the retry delay.
 function checkDue(now, state) {
-    if (now - (state.lastCheck || 0) < CHECK_HOURS * HOUR) return false
-    return now - (state.lastAttempt || 0) >= RETRY_MS
+    if (now - past(state.lastCheck, now) < CHECK_HOURS * HOUR) return false
+    return now - past(state.lastAttempt, now) >= RETRY_MS
 }
 
 // dnf --refresh at most once per interval.
 function refreshDue(now, state) {
-    return now - (state.lastRefresh || 0) >= CHECK_HOURS * HOUR
+    return now - past(state.lastRefresh, now) >= CHECK_HOURS * HOUR
+}
+
+// What a finished check makes of the state, the list and the page's line (UpdatesService.finish).
+// `previous`: the list shown so far; `report`: parseReport's; `run`: { started, refresh, automatic,
+// realSession, notify (the setting) }. -> { state, result, message, messageError, notify }.
+// A check counts (lastCheck) only when a source answered from the network; a source that failed
+// without a cache keeps the last known list; a notice goes out for updates not notified before, from
+// the automatic check in the real session only, and a set seen on the page counts as notified too.
+function finishCheck(state, previous, report, run) {
+    const next = Object.assign({}, report)
+    const before = previous || emptyResult()
+    const errors = [next.packageError, next.flatpakError].filter((item, index, list) => item.length && list.indexOf(item) === index)
+    const nextState = Object.assign({}, state, { lastAttempt: run.started })
+    if (next.checked) nextState.lastCheck = run.started
+    if (run.refresh && next.packagesKnown && !next.packagesCached) nextState.lastRefresh = run.started
+    if (!next.packagesKnown && before.packagesKnown) next.packages = before.packages
+    if (!next.flatpaksKnown && before.flatpaksKnown) next.flatpaks = before.flatpaks
+    next.packagesKnown = next.packagesKnown || before.packagesKnown
+    next.flatpaksKnown = next.flatpaksKnown || before.flatpaksKnown
+    nextState.result = next
+    let notify = false
+    if (run.realSession && next.checked) {
+        const keys = itemKeys(next)
+        notify = run.automatic === true && run.notify === true && newKeys(keys, state.notified).length > 0
+        nextState.notified = keys
+    }
+    return {
+        state: nextState, result: next, notify: notify,
+        message: errors.length ? errors.join(" · ") + (next.packagesCached || next.flatpaksCached ? " · showing cached data" : "") : "",
+        messageError: errors.length > 0
+    }
 }
 
 function itemKeys(result) {
@@ -328,9 +375,11 @@ function shellCheckCommand(script, offline) {
 }
 
 // Through a transient unit: the update ends in a shell restart, which would
-// kill a child of the shell halfway through.
+// kill a child of the shell halfway through. --wait keeps the client until the
+// update has finished, so the page knows it runs (a restart ends the client,
+// never the unit), and its exit is the update's.
 function shellUpdateCommand(script) {
-    return ["systemd-run", "--user", "--quiet", "--collect", "--unit=buchhwin-shell-update",
+    return ["systemd-run", "--user", "--quiet", "--wait", "--collect", "--unit=buchhwin-shell-update",
             "--description=buchhwin-shell update", script, "apply"]
 }
 

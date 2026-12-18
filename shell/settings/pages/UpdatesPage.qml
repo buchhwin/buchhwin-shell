@@ -111,6 +111,14 @@ ColumnLayout {
         }
         ShellText {
             Layout.fillWidth: true
+            visible: UpdatesService.shellMessage.length > 0
+            text: UpdatesService.shellMessage
+            role: "caption"
+            color: UpdatesService.shellMessageError ? Colors.warning : Colors.mutedText
+            wrapMode: Text.Wrap
+        }
+        ShellText {
+            Layout.fillWidth: true
             visible: UpdatesService.shell.repo === "ok" && (UpdatesService.shell.dirty || UpdatesService.shell.ahead > 0)
             text: "Refused while the checkout has local changes or commits the remote does not have."
             role: "small"

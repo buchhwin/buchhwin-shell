@@ -24,6 +24,9 @@ Singleton {
     property bool checking: false
     property string message: ""
     property bool messageError: false
+    // The shell's own line, under "The shell": a package check never takes it away.
+    property string shellMessage: ""
+    property bool shellMessageError: false
     property real now: Date.now()
 
     readonly property var packages: result.packages
@@ -50,7 +53,8 @@ Singleton {
 
     function finishShell(text) {
         shell = Logic.parseShellReport(text)
-        saveState(Object.assign({}, state, { shell: shell }))
+        // Written only when it says something new: most starts find what the last one did.
+        if (JSON.stringify(shell) !== JSON.stringify(state.shell)) saveState(Object.assign({}, state, { shell: shell }))
     }
 
     // The upgrade in its terminal holds the shell's own update back until it has finished:
@@ -59,17 +63,21 @@ Singleton {
 
     function updateShell() {
         if (!actionsAllowed) {
-            say("Updating only runs in the buchhwin-shell session", true)
+            sayShell("Updating only runs in the buchhwin-shell session", true)
             return
         }
         if (terminalBusy) {
-            say("The shell updates once the update in the terminal window has finished", true)
+            sayShell("The shell updates once the update in the terminal window has finished", true)
             return
         }
         if (shellUpdateProc.running || !shellUpdatable) return
         shellUpdateProc.command = Logic.shellUpdateCommand(Paths.script("shell-update.sh"))
         shellUpdateProc.running = true
-        say("Updating the shell - it restarts in a moment …", false)
+        sayShell("Updating the shell - it restarts in a moment …", false)
+    }
+    function sayShell(text, isError) {
+        shellMessage = text
+        shellMessageError = isError
     }
 
     Process {
@@ -77,12 +85,20 @@ Singleton {
         stderr: ErrorLog { label: "UpdatesService.shellProc" }
         stdout: StdioCollector { onStreamFinished: root.finishShell(text) }
     }
-    // Only the hand-over to systemd can fail here; the update itself reports through a
-    // notification once the shell is back.
+    // Runs as long as the update (systemd-run --wait). One that restarts the shell ends this
+    // with the shell; one that does not (docs, scripts read anew on each use) is looked at
+    // again here. A failure also comes as a notification naming the journal.
     Process {
         id: shellUpdateProc
         stderr: ErrorLog { label: "UpdatesService.shellUpdateProc" }
-        onExited: (code, status) => { if (code !== 0) root.say("The shell update could not be started (exit " + code + ")", true) }
+        onExited: (code, status) => {
+            if (code !== 0) {
+                root.sayShell("The shell update failed (exit " + code + ")", true)
+                return
+            }
+            root.sayShell("", false)
+            root.checkShell(true)
+        }
     }
 
     function say(text, isError) {
@@ -93,6 +109,7 @@ Singleton {
     // automatic: from the timer (notifies about new updates).
     function check(automatic) {
         if (checkProc.running) return
+        checkProc.finished = false
         const started = Date.now()
         const cacheOnly = !realSession
         const refresh = !cacheOnly && Logic.refreshDue(started, state)
@@ -106,32 +123,27 @@ Singleton {
         checkShell(false)
     }
 
+    // The rules live in Logic.finishCheck (tested); here they are applied.
     function finish(text) {
+        checkProc.finished = true
         checking = false
         now = Date.now()
-        const next = Logic.parseReport(text)
-        const errors = [next.packageError, next.flatpakError].filter((item, index, list) => item.length && list.indexOf(item) === index)
-        const nextState = Object.assign({}, state, { lastAttempt: checkProc.started })
-        if (next.checked) nextState.lastCheck = checkProc.started
-        if (checkProc.refresh && next.packagesKnown && !next.packagesCached) nextState.lastRefresh = checkProc.started
-        // Keep the last known list when a source failed without a cache.
-        if (!next.packagesKnown && result.packagesKnown) next.packages = result.packages
-        if (!next.flatpaksKnown && result.flatpaksKnown) next.flatpaks = result.flatpaks
-        next.packagesKnown = next.packagesKnown || result.packagesKnown
-        next.flatpaksKnown = next.flatpaksKnown || result.flatpaksKnown
-        result = next
-        nextState.result = next
-
-        if (errors.length) say(errors.join(" · ") + (next.packagesCached || next.flatpaksCached ? " · showing cached data" : ""), true)
-        else say("", false)
-
-        if (realSession && next.checked) {
-            const keys = Logic.itemKeys(next)
-            if (checkProc.automatic && notifyEnabled && Logic.newKeys(keys, state.notified).length) notify(next)
-            // A set seen on the page counts as notified too.
-            nextState.notified = keys
-        }
-        saveState(nextState)
+        const done = Logic.finishCheck(state, result, Logic.parseReport(text), {
+            started: checkProc.started, refresh: checkProc.refresh, automatic: checkProc.automatic,
+            realSession: realSession, notify: notifyEnabled
+        })
+        result = done.result
+        say(done.message, done.messageError)
+        if (done.notify) notify(done.result)
+        saveState(done.state)
+    }
+    // The script could not be started: no output, no exit. The attempt counts (no new try
+    // before the retry delay), and the page says so instead of "Checking …".
+    function checkEnded() {
+        if (checkProc.finished || checkProc.running) return
+        checkProc.finished = true
+        say("Updates could not be checked", true)
+        saveState(Object.assign({}, state, { lastAttempt: checkProc.started }))
     }
 
     function saveState(nextState) {
@@ -193,7 +205,7 @@ Singleton {
         const list = NotificationService.history
         for (let j = list.length - 1; j >= 0; --j) {
             const item = list[j]
-            if (item && item.appName === "Updates") item.dismiss()
+            if (item && item.appName === "Updates" && Logic.isNotice(item.summary)) item.dismiss()
         }
     }
 
@@ -215,10 +227,12 @@ Singleton {
         property bool automatic: false
         property bool refresh: false
         property real started: 0
+        // finish() has run for this check (or checkEnded has).
+        property bool finished: true
         stdout: StdioCollector { onStreamFinished: root.finish(text) }
         // A script that cannot start ends with neither output nor `exited` (TerminalJob):
         // "Checking …" must not outlive the process.
-        onRunningChanged: if (!running) root.checking = false
+        onRunningChanged: if (!running) { root.checking = false; Qt.callLater(root.checkEnded) }
     }
 
     FileView {

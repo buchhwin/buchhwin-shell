@@ -73,7 +73,9 @@ ShellRoot {
         const allOffline = U.parseReport("@dnf 1\n\n@dnf-stderr 1\nCurl error (7): Could not connect to server\n@flatpak-system 1\n\n@flatpak-user 1\n\n@end 0")
         T.eq([allOffline.checked, allOffline.packagesKnown, allOffline.flatpaksKnown], [false, false, false], "nothing known offline without a cache")
         const missing = U.parseReport("@dnf 127\n@flatpak-system 127\n@flatpak-user 127\n@end 0")
-        T.eq([missing.packageError, missing.flatpakError], ["dnf5 is not installed", "Flatpak is not installed"], "missing tools")
+        T.eq([missing.packageError, missing.flatpakError], ["dnf5 is not installed", ""], "dnf5 missing is said; Flatpak is optional")
+        T.eq([missing.flatpaksKnown, missing.flatpaks, missing.checked], [true, [], false],
+             "no flatpak is no Flatpaks to update, and no answer from the network")
         // Arch: the check names what is missing itself.
         const noCheckupdates = U.parseReport("@dnf 127\n\n@dnf-stderr 127\ncheckupdates is not installed (package pacman-contrib)\n\n@end 0")
         T.eq(noCheckupdates.packageError, "checkupdates is not installed (package pacman-contrib)", "Arch: missing checkupdates named")
@@ -114,6 +116,7 @@ ShellRoot {
         T.eq(U.shellCheckCommand("/s", true), ["/s", "check", "--offline"], "offline check command")
         T.eq(U.shellUpdateCommand("/s").slice(-2), ["/s", "apply"], "the update runs the script's apply")
         T.eq(U.shellUpdateCommand("/s")[0], "systemd-run", "through a transient unit")
+        T.ok(U.shellUpdateCommand("/s").indexOf("--wait") > 0, "waited for, so the page knows while it runs")
         const stateWithShell = U.parseState(U.serializeState(Object.assign(U.parseState(""), { shell: shellOk })))
         T.eq([stateWithShell.shell.behind, stateWithShell.shell.commits.length], [2, 2], "the shell state survives the state file")
         T.eq(U.parseState("").shell, null, "and is null before the first check")
@@ -147,6 +150,39 @@ ShellRoot {
         T.ok(U.checkDue(now, { lastCheck: now - 25 * H, lastAttempt: now - 2 * H }), "retry after an hour")
         T.ok(U.refreshDue(now, { lastRefresh: now - 25 * H }), "refresh after a day")
         T.ok(!U.refreshDue(now, { lastRefresh: now - 12 * H }), "no refresh within the day")
+        // A clock once ahead stamped the future: due now, not once it is caught up.
+        T.ok(U.checkDue(now, { lastCheck: now + 30 * 24 * H, lastAttempt: 0 }), "a check stamped in the future is due")
+        T.ok(U.checkDue(now, { lastCheck: 0, lastAttempt: now + 5 * H }), "an attempt stamped in the future holds nothing back")
+        T.ok(U.refreshDue(now, { lastRefresh: now + 30 * 24 * H }), "nor does a refresh")
+
+        // Only the package notice is taken down by the next one.
+        T.eq(["1 update available", "12 updates available", "buchhwin-shell updated", "buchhwin-shell update failed", ""].map(U.isNotice),
+             [true, true, false, false, false], "the notices notifyTitle writes, not shell-update's")
+        T.ok(U.isNotice(U.notifyTitle(result)), "notifyTitle's own")
+
+        // A finished check (UpdatesService.finish).
+        const run = { started: now, refresh: true, automatic: true, realSession: true, notify: true }
+        const first = U.finishCheck(U.parseState(""), U.emptyResult(), result, run)
+        T.eq([first.state.lastCheck, first.state.lastAttempt, first.state.lastRefresh], [now, now, now], "an answered check counts")
+        T.ok(first.notify && first.state.notified.length === 11, "new updates from the automatic check are notified")
+        T.eq([first.message, first.messageError], ["", false], "and say nothing on the page")
+        const again = U.finishCheck(first.state, first.result, result, Object.assign({}, run, { started: now + H }))
+        T.ok(!again.notify, "the same set is not notified twice")
+        T.ok(!U.finishCheck(U.parseState(""), U.emptyResult(), result, Object.assign({}, run, { automatic: false })).notify,
+             "Check now does not notify")
+        T.ok(!U.finishCheck(U.parseState(""), U.emptyResult(), result, Object.assign({}, run, { notify: false })).notify,
+             "nor with the setting off")
+        const nested = U.finishCheck(U.parseState(""), U.emptyResult(), result, Object.assign({}, run, { realSession: false }))
+        T.ok(!nested.notify && nested.state.notified.length === 0, "a test session neither notifies nor marks")
+        const down = U.finishCheck(first.state, first.result, allOffline, Object.assign({}, run, { started: now + 2 * H }))
+        T.eq([down.state.lastCheck, down.state.lastAttempt], [now, now + 2 * H], "all offline: an attempt, not a check")
+        T.eq([down.result.packages.length, down.result.flatpaks.length], [7, 4], "the last list stays")
+        T.ok(down.messageError && down.message.indexOf("Offline") === 0 && !down.notify, "and the page says why")
+        const half = U.finishCheck(first.state, first.result, offline, Object.assign({}, run, { started: now + 3 * H, refresh: true }))
+        T.eq([half.state.lastCheck, half.state.lastRefresh], [now + 3 * H, now], "one source answered: a check, but no refresh from a cache")
+        T.ok(/ · showing cached data$/.test(half.message), "cached data is named")
+        const noFlatpak = U.finishCheck(U.parseState(""), U.emptyResult(), missing, run)
+        T.eq([noFlatpak.state.lastCheck, noFlatpak.message], [0, "dnf5 is not installed"], "nothing answered: no check, no Flatpak warning")
 
         // Notification sets
         const keys = U.itemKeys(result)

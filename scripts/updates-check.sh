@@ -146,6 +146,12 @@ fi
 
 flatpak_columns=--columns=application,name,version,branch,origin,ref
 for installation in system user; do
+  # An installation without remotes has nothing to ask: remote-ls exits 0 at
+  # once without the network, and an offline check would count as answered.
+  if command -v flatpak >/dev/null 2>&1 \
+    && [[ -z $(flatpak remotes "--$installation" --columns=name 2>/dev/null </dev/null) ]]; then
+    continue
+  fi
   flatpak_args=(remote-ls "--$installation" --updates "$flatpak_columns")
   section "flatpak-$installation" 120 flatpak "${flatpak_args[@]}"
   code=$?
