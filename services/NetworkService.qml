@@ -34,6 +34,8 @@ Singleton {
     readonly property bool connected: current !== null || wiredConnected
     property bool wiredConnected: false
     property var connections: []       // [{ name, uuid, type, active, activating, device }]
+    // Whether nmcli's list has been read once: before, an empty list is not "no VPN".
+    property bool connectionsRead: false
     readonly property var vpns: connections.filter(item => item.type === "vpn" || item.type === "wireguard")
     readonly property var activeVpns: vpns.filter(item => item.active)
     property string address: ""
@@ -525,6 +527,7 @@ Singleton {
                 if (JSON.stringify(parsed.connections) !== JSON.stringify(root.connections))
                     root.connections = parsed.connections
                 root.wiredConnected = parsed.wired
+                root.connectionsRead = true
                 // The address only for a view that shows it; the device is kept for the next
                 // one (setScanning).
                 if (root.viewOpen) root.readAddress(parsed.device)

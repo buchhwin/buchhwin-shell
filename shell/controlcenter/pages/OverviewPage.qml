@@ -298,20 +298,6 @@ ColumnLayout {
             clickOpens: true
             watched: root.live
             onClicked: PanelService.openOver("mediaPopup", {}, {})
-            // The player's position is read again only while someone counts as watching it
-            // (MprisService.trackers, a tick a second): while this overview is on screen,
-            // not behind a detail page, as the dashboard's media card.
-            readonly property bool watching: root.live
-            property bool tracked: false
-            onWatchingChanged: syncTracking()
-            Component.onCompleted: syncTracking()
-            Component.onDestruction: if (tracked) MprisService.trackers = Math.max(0, MprisService.trackers - 1)
-            function syncTracking() {
-                if (watching === tracked) return
-                tracked = watching
-                if (tracked) MprisService.trackers += 1
-                else MprisService.trackers = Math.max(0, MprisService.trackers - 1)
-            }
         }
     }
 
