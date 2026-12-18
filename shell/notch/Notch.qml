@@ -312,9 +312,11 @@ Variants {
                 // (nothing without a place, at most one request per ten minutes).
                 if (!side) WeatherService.refreshIfStale()
                 collapseTimer.stop()
-                // Every open starts on Start, the clock's page.
+                // Every open starts on Start, the clock's page, unless it was
+                // opened for a page of its own (the strip's timer chip).
+                const asked = NotchService.takeOpenPage(screenName)
                 pageDirection = -1
-                page = "start"
+                page = asked && !side ? asked : "start"
                 expanded = true
                 // Under a panel that goes back into it: all there at once.
                 if (returning) { contentTimer.stop(); contentShown = true }
@@ -931,7 +933,7 @@ Variants {
                 visible: !window.side && (opacity > 0 || window.clockFlight !== 0)
                 // Not while ALT moves the notch: the press is the move's, and
                 // let go in place it was a click on the timer's chip (which
-                // stops it) or a workspace dot. Disabled mid-press, a part
+                // opens the notch) or a workspace dot. Disabled mid-press, a part
                 // hears no click.
                 enabled: !NotchService.dragArmed
                 Behavior on opacity { enabled: !window.unseen; NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
@@ -942,6 +944,11 @@ Variants {
                     // Its widgets' screen stays this window's, expanded or not.
                     widgetScreen: window.screenName
                     clockHidden: window.clockFlight !== 0 || NotchService.heldClocks[window.screenName] === true
+                    // Grown into the band, it opens what a click on the notch opens.
+                    onTimerClicked: {
+                        if (window.barred) window.openPanel(WidgetRegistry.actionOf("clock"))
+                        else NotchService.expand(window.screenName, "timer")
+                    }
                 }
             }
 

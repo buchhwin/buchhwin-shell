@@ -205,6 +205,18 @@ ShellRoot {
         T.eq(NotchService.forcedScreens, ["B"], "collapse(C), not open: nothing changes")
         NotchService.collapse()
         T.eq(NotchService.forcedScreens, [], "collapse(): every screen")
+        // The timer chip opens its screen's notch on the Timer page, once:
+        // the next open of that screen starts on Start again.
+        NotchService.expand("A", "timer")
+        T.eq(NotchService.forcedScreens, ["A"], "expand(A, timer) opens A")
+        T.eq(NotchService.takeOpenPage("A"), "timer", "and asks for the Timer page")
+        T.eq(NotchService.takeOpenPage("A"), "", "taken once")
+        NotchService.collapse()
+        NotchService.expand("A", "timer")
+        NotchService.collapse()
+        NotchService.expand("A")
+        T.eq(NotchService.takeOpenPage("A"), "", "a plain open after it asks for no page")
+        NotchService.collapse()
         const names = Quickshell.screens.map(screen => screen.name)
         T.ok(names.every(name => NotchService.onScreen(name)) && !NotchService.onScreen("NO-SUCH-OUTPUT"),
              "onScreen knows them, and nothing else")

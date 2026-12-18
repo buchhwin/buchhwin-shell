@@ -64,6 +64,10 @@ Item {
     }
     // The screen the strip's widgets belong to, always the window's own.
     property string widgetScreen: ""
+    // A click on the timer's chip: the notch opens on its Timer page, where
+    // stopping is a deliberate press (Notch.qml). The chip reaches a little past
+    // itself, so a click meant for the notch beside it must not end a countdown.
+    signal timerClicked()
     // The stored list. While a timer runs its chip leads the strip, unless
     // the list carries one itself.
     readonly property var items: Logic.stripItems(NotchService.collapsedItems, TimerService.running)
@@ -156,7 +160,7 @@ Item {
         }
     }
 
-    // A countdown: a ring that empties and the time left; a click stops it.
+    // A countdown: a ring that empties and the time left; a click opens its page.
     Component {
         id: timerPart
         Item {
@@ -176,7 +180,7 @@ Item {
                     value: TimerService.fraction
                     // The accent made for black, as every arc and level on the notch:
                     // the raw accent can be near-black.
-                    color: timerStop.containsMouse ? Colors.notchMutedText : Colors.notchAccent
+                    color: Colors.notchAccent
                 }
                 DigitText {
                     anchors.verticalCenter: parent.verticalCenter
@@ -189,12 +193,10 @@ Item {
                 }
             }
             MouseArea {
-                id: timerStop
                 anchors.fill: parent
                 anchors.margins: -Metrics.spaceXs
-                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: TimerService.stop()
+                onClicked: root.timerClicked()
             }
         }
     }

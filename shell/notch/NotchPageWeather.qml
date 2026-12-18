@@ -61,22 +61,6 @@ Item {
                 pixelSize: Typography.headlineSize * 2.4
                 weight: Typography.bold
             }
-            RowLayout {
-                visible: root.current !== null && root.current.max !== null
-                spacing: Metrics.spaceSm
-                ShellIcon { glyph: "󰁝"; size: Metrics.iconSm; color: Colors.notchMutedText }
-                ShellText {
-                    text: root.current ? WeatherService.formatTemperature(root.current.max) : ""
-                    color: Colors.notchText
-                    font.features: { "tnum": 1 }
-                }
-                ShellIcon { glyph: "󰁅"; size: Metrics.iconSm; color: Colors.notchMutedText }
-                ShellText {
-                    text: root.current ? WeatherService.formatTemperature(root.current.min) : ""
-                    color: Colors.notchMutedText
-                    font.features: { "tnum": 1 }
-                }
-            }
         }
 
         // ---- four days ---------------------------------------------------

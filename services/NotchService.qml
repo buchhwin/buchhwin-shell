@@ -298,8 +298,18 @@ Singleton {
     // screen name -> what its notch reports of itself (Notch.qml `reportState`).
     property var states: ({})
 
-    function expand(screenName) {
+    // `page`: the page this open starts on rather than Start (the strip's timer
+    // chip opens the Timer page); taken once by the notch as it opens.
+    property var openPages: ({})
+    function expand(screenName, page) {
+        if (page) openPages[screenName] = String(page)
+        else delete openPages[screenName]
         if (forcedScreens.indexOf(screenName) < 0) forcedScreens = forcedScreens.concat([screenName])
+    }
+    function takeOpenPage(screenName) {
+        const page = openPages[screenName] || ""
+        delete openPages[screenName]
+        return page
     }
     // The open notch's shape per screen (screen coordinates), while expanded and a moment
     // after: a panel out of the notch grows out of that shape (ShellPanel.heldOrigin).
