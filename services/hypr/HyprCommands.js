@@ -280,10 +280,6 @@ function dpms(on, monitorName) {
     return { legacy: "dpms " + action + " " + name, lua: "hl.dsp.dpms({ action = \"" + action + "\", monitor = " + luaString(name) + " })" }
 }
 
-function exit() {
-    return { legacy: "exit", lua: "hl.dsp.exit()" }
-}
-
 // Join several { legacy, lua } config commands (keyword/eval kinds).
 function combine(list) {
     return {

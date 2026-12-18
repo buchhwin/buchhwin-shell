@@ -1,6 +1,7 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import QtQuick
 import "hypr/HyprCommands.js" as Commands
 
@@ -26,7 +27,7 @@ Singleton {
     readonly property int maxProbes: 10
 
     readonly property var commands: ({
-        options: Commands.options, monitor: Commands.monitor, env: Commands.env, combine: Commands.combine,
+        options: Commands.options, monitor: Commands.monitor, combine: Commands.combine,
         workspace: Commands.workspace, focusMonitor: Commands.focusMonitor, focusWindow: Commands.focusWindow, moveWindowSilent: Commands.moveWindowSilent,
         moveActiveSilent: Commands.moveActiveSilent, workspaceRule: Commands.workspaceRule,
         withDispatches: Commands.withDispatches,
@@ -34,7 +35,7 @@ Singleton {
         moveActive: Commands.moveActive, toggleFloating: Commands.toggleFloating,
         resizeExact: Commands.resizeExact, moveExact: Commands.moveExact,
         submap: Commands.submap,
-        closeWindow: Commands.closeWindow, dpms: Commands.dpms, exit: Commands.exit
+        closeWindow: Commands.closeWindow, dpms: Commands.dpms
     })
 
     function run(kind, command) {
@@ -69,13 +70,27 @@ Singleton {
     function configure(command) { run("config", command) }
     function setOptions(map) { configure(Commands.options(map)) }
 
+    // The legacy dialect was a guess (the compositor never answered): the first event from it
+    // asks again, and a Lua answer switches over. Services hear it as a config reload
+    // (HyprlandService), since what they sent in the wrong dialect went nowhere.
+    property bool guessed: false
     function settle(answer) {
-        if (root.detected) return
+        if (root.detected) {
+            if (root.guessed && answer !== "unreachable") {
+                root.guessed = false
+                if (answer === "ok") {
+                    console.warn("HyprCompat: Hyprland answered after all; using the Lua dialect")
+                    root.lua = true
+                }
+            }
+            return
+        }
         // "unreachable" is the probe saying it could not ask, not Hyprland saying no.
         if (answer === "unreachable") {
             if (root.probes < root.maxProbes) { retry.restart(); return }
             console.warn("HyprCompat: Hyprland never answered after " + root.probes
                          + " probes; falling back to the legacy dialect")
+            root.guessed = true
         }
         root.lua = answer === "ok"
         root.detected = true
@@ -85,6 +100,11 @@ Singleton {
             if (item.kind === "batch") root.dispatchInOrder(item.command)
             else root.run(item.kind, item.command)
         }
+    }
+
+    Connections {
+        target: root.guessed ? Hyprland : null
+        function onRawEvent(event) { if (!probe.running) probe.running = true }
     }
 
     Timer {

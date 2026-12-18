@@ -27,12 +27,29 @@ Singleton {
     // The submap of binds in use, "" for the normal ones (socket2
     // "submap>>NAME"): the keyboard passthrough's, below.
     property string submap: ""
+    // An event since the start: it is newer than the start's question (submapProbe).
+    property bool submapHeard: false
 
     Connections {
         target: Hyprland
         function onRawEvent(event) {
             if (event.name === "configreloaded") root.configReloaded()
-            else if (event.name === "submap") root.submap = String(event.data || "")
+            else if (event.name === "submap") { root.submapHeard = true; root.submap = String(event.data || "") }
+        }
+    }
+    // Asked once at the start: a shell restarted (a deploy) while the keys were with a window
+    // would otherwise believe they are not, show no chip and never give them back. Hyprland
+    // says "default" for the normal binds.
+    Process {
+        id: submapProbe
+        running: root.realSession
+        command: ["hyprctl", "submap"]
+        stderr: ErrorLog { label: "HyprlandService.submapProbe" }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const name = text.trim()
+                if (!root.submapHeard && /^[\w.-]+$/.test(name)) root.submap = name === "default" ? "" : name
+            }
         }
     }
 
@@ -163,7 +180,16 @@ Singleton {
     // answers, and nothing else would ask again.
     Connections {
         target: HyprCompat
-        function onDetectedChanged() { if (HyprCompat.detected) ruleTimer.restart() }
+        function onDetectedChanged() {
+            if (!HyprCompat.detected) return
+            ruleTimer.restart()
+            // The passthrough waits for the dialect too: a Citrix session in front at the start
+            // is handed the keys now.
+            root.passCheck()
+        }
+        // A guessed dialect put right (HyprCompat.guessed): what was sent in the wrong one
+        // went nowhere, so everything is applied again as after a reload.
+        function onLuaChanged() { if (HyprCompat.detected) root.configReloaded() }
     }
     // Monitors arrive one at a time; one batch after they stop moving. Not while a saved
     // layout is on its way (a config reload resets the monitors until then, and blocks would
@@ -332,13 +358,15 @@ Singleton {
     // monitor. `spanFinished` says what became of it (the OSD).
     signal spanFinished(string message, bool ok)
     property string spannedAddress: ""
-    property bool spannedWasFloating: false
+    // Where the window floated before the span (Tools.placeBefore), null when it was tiled.
+    property var spannedBefore: null
     function spanCitrix() {
         if (clientsForSpan.running) return
         clientsForSpan.mode = "span"
         clientsForSpan.running = true
     }
-    // Back into the layout, when the shell floated it for the span.
+    // Back into the layout, when the shell floated it for the span; back to its own size and
+    // place when it floated before.
     function unspanCitrix() {
         if (clientsForSpan.running) return
         clientsForSpan.mode = "unspan"
@@ -352,10 +380,16 @@ Singleton {
         const client = Tools.citrixWindow(clients)
         if (mode === "unspan") {
             const spanned = spannedAddress.length ? Tools.clientAt(clients, spannedAddress) : null
-            if (!spanned) { spannedAddress = ""; spanFinished("No spread Citrix session", false); return }
-            if (!spannedWasFloating && spanned.floating === true)
-                HyprCompat.dispatch(HyprCompat.commands.toggleFloating(spanned.address))
+            if (!spanned) { spannedAddress = ""; spannedBefore = null; spanFinished("No spread Citrix session", false); return }
+            const back = Tools.unspanPlan(spanned, spannedBefore)
+            const where = String(spanned.address)
             spannedAddress = ""
+            spannedBefore = null
+            if (!back.steps.length) { spanFinished("No spread Citrix session", false); return }
+            HyprCompat.dispatchInOrder(back.steps.map(step => step.kind === "float"
+                ? HyprCompat.commands.toggleFloating(where)
+                : step.kind === "size" ? HyprCompat.commands.resizeExact(where, step.width, step.height)
+                : HyprCompat.commands.moveExact(where, step.x, step.y)))
             spanFinished("Citrix back in the layout", true)
             return
         }
@@ -367,7 +401,7 @@ Singleton {
             ? HyprCompat.commands.toggleFloating(address)
             : step.kind === "size" ? HyprCompat.commands.resizeExact(address, step.width, step.height)
             : HyprCompat.commands.moveExact(address, step.x, step.y)))
-        if (spannedAddress !== address) spannedWasFloating = client.floating === true
+        if (spannedAddress !== address) spannedBefore = Tools.placeBefore(client)
         spannedAddress = address
         spanFinished(Tools.spanText(target), true)
     }

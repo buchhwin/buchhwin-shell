@@ -111,6 +111,25 @@ function spanPlan(client, target) {
     return { steps: steps, reason: "" }
 }
 
+// Where a floating window was before the span ({ x, y, width, height }), from its client; null for
+// one that was tiled (the span floats it, and unspanning tiles it again) or without a place.
+function placeBefore(client) {
+    if (!client || client.floating !== true || !Array.isArray(client.at) || !Array.isArray(client.size)) return null
+    const place = { x: Math.round(Number(client.at[0])), y: Math.round(Number(client.at[1])),
+                    width: Math.round(Number(client.size[0])), height: Math.round(Number(client.size[1])) }
+    return [place.x, place.y, place.width, place.height].every(isFinite) && place.width > 0 && place.height > 0 ? place : null
+}
+
+// Undoing a span: a window the span floated goes back into the layout; one that floated before
+// goes back to its size and place (`before`, placeBefore). No steps: nothing to give back.
+function unspanPlan(client, before) {
+    if (!client) return { steps: [] }
+    if (!before) return { steps: client.floating === true ? [{ kind: "float" }] : [] }
+    if (client.floating !== true) return { steps: [] }
+    return { steps: [{ kind: "size", width: before.width, height: before.height },
+                     { kind: "place", x: before.x, y: before.y }] }
+}
+
 // The words for a span that worked: "Citrix on 2 screens" - the count, not connector names, which
 // mean nothing elsewhere and overflow the OSD.
 function spanText(target) {
