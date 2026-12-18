@@ -363,15 +363,13 @@ ColumnLayout {
                 onTextChanged: root.update({ title: text })
                 onAccepted: root.submit()
             }
-        }
-
-        ShellText {
-            Layout.fillWidth: true
-            visible: root.locked
-            text: "Lasts a day or longer: change its times in Merkuro."
-            role: "small"
-            muted: true
-            wrapMode: Text.Wrap
+            // Its times are Merkuro's: a padlock, the reason in its bubble.
+            InfoTip {
+                Layout.alignment: Qt.AlignVCenter
+                glyph: Icons.lock
+                size: Metrics.iconSm
+                text: root.locked ? "Lasts a day or longer: change its times in Merkuro" : ""
+            }
         }
 
         Hairline { visible: !root.locked }
@@ -514,13 +512,19 @@ ColumnLayout {
             muted: true
             wrapMode: Text.Wrap
         }
-        ShellText {
+        // A rule only Merkuro can change: the row, with a padlock for its select.
+        RowLayout {
             Layout.fillWidth: true
             visible: root.editing && root.wholeSeries && !root.rule.known
-            text: "Repeats in a way only Merkuro can change."
-            role: "small"
-            muted: true
-            wrapMode: Text.Wrap
+            spacing: Metrics.spaceSm
+            FieldLabel { text: "Repeat" }
+            Item { Layout.fillWidth: true }
+            InfoTip {
+                Layout.alignment: Qt.AlignVCenter
+                glyph: Icons.lock
+                size: Metrics.iconSm
+                text: "Repeats in a way only Merkuro can change"
+            }
         }
 
         RowLayout {
@@ -602,6 +606,16 @@ ColumnLayout {
             spacing: Metrics.spaceSm
             FieldLabel { text: "Calendar"; Layout.alignment: Qt.AlignTop; Layout.topMargin: Metrics.spaceSm }
             Item { Layout.fillWidth: true }
+            // A local calendar never reaches the phone; said before the event
+            // is created, by a warning sign beside the choice.
+            InfoTip {
+                Layout.alignment: Qt.AlignVCenter
+                glyph: Icons.warning
+                ink: Colors.warning
+                size: Metrics.iconSm
+                text: Draft.calendarIsLocal(CalendarService.newEventCalendars, root.draft.calendarId)
+                    ? "Only on this computer: pick an account calendar to see it on your phone" : ""
+            }
             ShellSelect {
                 Layout.fillWidth: false
                 options: CalendarService.newEventCalendars
@@ -609,16 +623,6 @@ ColumnLayout {
                 listHeight: Metrics.popupListHeight / 2
                 onSelected: value => root.update({ calendarId: value })
             }
-        }
-        ShellText {
-            Layout.fillWidth: true
-            // A local calendar never reaches the phone; said before the event is created.
-            visible: !root.editing && CalendarService.newEventCalendars.length > 0
-                && Draft.calendarIsLocal(CalendarService.newEventCalendars, root.draft.calendarId)
-            text: "Only on this computer: pick an account calendar to see it on your phone."
-            role: "small"
-            color: Colors.warning
-            wrapMode: Text.Wrap
         }
         ShellText {
             Layout.fillWidth: true

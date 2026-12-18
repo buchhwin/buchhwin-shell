@@ -91,9 +91,7 @@ ColumnLayout {
                 : root.status === "noLocation" ? ""
                 : root.status === "error" ? "Weather is unavailable"
                 : "Loading weather …"
-            description: root.status === "disabled" ? "Settings > Calendar & weather"
-                : root.status === "error" ? "Retrying the next time you open this"
-                : root.status !== "noLocation" ? ""
+            description: root.status !== "noLocation" ? ""
                 : LocationService.detecting ? "Asking ipinfo.io …"
                 : root.locating && LocationService.detectError.length ? LocationService.detectError
                 : ""

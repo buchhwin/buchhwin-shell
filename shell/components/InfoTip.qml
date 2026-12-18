@@ -7,6 +7,10 @@ Item {
     id: root
     property string text: ""
     property int size: Metrics.iconXs
+    // Another sign for a note of another kind: a padlock for what is changed
+    // elsewhere, a warning in its own ink.
+    property string glyph: Icons.info
+    property color ink: Colors.subtleText
 
     implicitWidth: size
     implicitHeight: size
@@ -28,11 +32,11 @@ Item {
     ShellIcon {
         id: glyph
         anchors.centerIn: parent
-        glyph: Icons.info
+        glyph: root.glyph
         size: root.size
         // Quiet at rest, brighter under the pointer so the wait reads as something happening. subtleText
         // keeps 3:1 on a card in both themes; faded mutedText did not.
-        color: hover.hovered ? Colors.text : Colors.subtleText
+        color: hover.hovered ? Colors.text : root.ink
         Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
     }
 
