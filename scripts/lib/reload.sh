@@ -127,14 +127,15 @@ pam_changed() {
   return 1
 }
 # package_names DIR COMMIT DISTRO - the names a version of the distribution's
-# list installs on every bootstrap.sh run: bootstrap, core, package and font
-# lists. Read in a subshell.
+# list installs on a bootstrap.sh run: bootstrap, core, package and font lists,
+# and the extras it installs unless --minimal (not_installed leaves out what a
+# machine has, so a --minimal one sees a new extra once). Read in a subshell.
 package_names() {
   (
-    bootstrap_packages=() core=() packages=() font_packages=()
+    bootstrap_packages=() core=() packages=() font_packages=() extras=()
     # shellcheck disable=SC1090
     source <(git -C "$1" show "$2:install/packages/$3.sh" 2>/dev/null) >/dev/null 2>&1 || exit 0
-    printf '%s\n' "${bootstrap_packages[@]}" "${core[@]}" "${packages[@]}" "${font_packages[@]}"
+    printf '%s\n' "${bootstrap_packages[@]}" "${core[@]}" "${packages[@]}" "${font_packages[@]}" "${extras[@]}"
   )
 }
 # Of the names given, those this system has nothing installed for.

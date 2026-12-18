@@ -164,8 +164,9 @@ ShellCard {
                     Layout.fillWidth: true
                     ShellText {
                         Layout.fillWidth: true
-                        text: [root.appName, root.age]
-                            .filter(part => part && part.length).join(" · ")
+                        // In the centre the group above names the app: the age alone,
+                        // the name only where there is no age. A popup names its app.
+                        text: root.popup || !root.age.length ? root.appName : root.age
                         role: "caption"
                         elide: Text.ElideRight
                     }

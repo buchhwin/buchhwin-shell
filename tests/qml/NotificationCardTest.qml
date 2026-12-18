@@ -18,6 +18,7 @@ ShellRoot {
     property Item box: Item {
         width: 400; height: 400
         NotificationCard { id: card; width: 400; notification: root.note("file:///nonexistent/buchhwin-test/gone.png") }
+        NotificationCard { id: aged; y: 200; width: 400; notification: root.note(""); receivedAt: Date.now() - 300000; now: Date.now() }
     }
 
     function picture(item) {
@@ -37,6 +38,8 @@ ShellRoot {
     Component.onCompleted: {
         T.eq(card.appName, "System", "a sender without a name is System on its card")
         T.ok(captions(card, []).indexOf("System") >= 0, "and its caption says so")
+        T.ok(captions(aged, []).indexOf("5 min") >= 0 && captions(aged, []).indexOf("System") < 0,
+             "in the centre a card with an age says the age alone, under its app's group")
         const image = picture(card)
         T.ok(image !== null, "the card has its picture")
         T.waitUntil(root, () => image.status === Image.Ready, 4000, ready => {

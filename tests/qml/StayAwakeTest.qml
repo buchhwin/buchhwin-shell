@@ -46,20 +46,18 @@ ShellRoot {
         T.eq([S.ended({ mode: "manual" }, battery), S.ended({ mode: "off" }, battery), S.ended(undefined, battery)],
              [false, false, false], "the others only end by hand")
 
-        // The timer looks at each whole minute left and at the end.
-        T.eq(S.nextCheck(3600000, 0), 60000, "a full hour: a minute")
-        T.eq(S.nextCheck(3600000, 30000), 30000, "half a minute in: to the next whole minute left")
-        T.eq(S.nextCheck(10000, 0), 10000, "the last seconds: to the end")
+        // The timer looks once, at the end.
+        T.eq(S.nextCheck(3600000, 0), 3600000, "a full hour: at its end, no tick each minute")
+        T.eq(S.nextCheck(3600000, 30000), 3570000, "half a minute in: the rest")
         T.eq([S.nextCheck(1000, 1000), S.nextCheck(1000, 2000)], [0, 0], "nothing to wait for once it is over")
         T.eq(S.nextCheck(1000, 999.5), 1, "never less than a millisecond while it runs")
         T.eq(S.nextCheck(NaN, 0), 60000, "no deadline: a minute")
 
         // What the switches, the tile and the rows say.
-        T.eq(S.minutesLeft(3600000, 0), 60, "a whole hour")
-        T.eq([S.minutesLeft(30000, 0), S.minutesLeft(60001, 0), S.minutesLeft(0, 5), S.minutesLeft(NaN, 0)], [1, 2, 0, 0],
-             "rounded up, never below 0")
-        T.eq(S.subtitle("1h", 3600000, 0), "1 h left", "the hour just started")
-        T.eq(S.subtitle("1h", 3600000, 60000 * 8 + 1), "52 min left", "minutes left")
+        const end = new Date(2026, 0, 5, 14, 30).getTime()
+        T.eq([S.subtitle("1h", end, false), S.subtitle("1h", end, true)], ["Until 14:30", "Until 2:30 PM"],
+             "an hour says when it ends, in the clock's format, as Do Not Disturb's")
+        T.eq(S.subtitle("1h", 0), "For 1 hour", "an end it cannot read: the choice's name")
         T.eq([S.subtitle("unplug"), S.subtitle("manual"), S.subtitle("off"), S.subtitle(undefined)],
              ["Until unplugged", "Until turned off", "Off", "Off"], "the others")
         T.eq(S.MODES.map(S.title), ["Off", "For 1 hour", "Until unplugged", "Until turned off"],

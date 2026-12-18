@@ -69,6 +69,17 @@ ShellPanel {
             icon: Icons.search
             placeholder: "Search shortcuts …"
             onTextChanged: root.query = text
+            // The keys stay in the field, so the arrows and the page keys scroll the sheet
+            // from here: a row, or a page less a row, held at both ends.
+            onKeyPressed: event => {
+                const page = Math.max(Metrics.rowHeight, sheet.height - Metrics.rowHeight)
+                const step = event.key === Qt.Key_Up ? -Metrics.rowHeight : event.key === Qt.Key_Down ? Metrics.rowHeight
+                    : event.key === Qt.Key_PageUp ? -page : event.key === Qt.Key_PageDown ? page : 0
+                if (!step || !sheet.visible) return
+                sheetFeel.stopAll()
+                sheet.contentY = Math.max(0, Math.min(Math.max(0, sheet.contentHeight - sheet.height), sheet.contentY + step))
+                event.accepted = true
+            }
         }
 
         // Takes the sheet's height while the sheet is hidden: with no item left to fill it,

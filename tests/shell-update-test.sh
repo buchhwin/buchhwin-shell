@@ -173,6 +173,8 @@ exit \$status
 EOF
 chmod +x "$work/bin/pacman"
 sed -i 's/^packages=($/packages=(\n  testpkg-new testpkg-installed/' "$other/install/packages/arch.sh"
+# an extra too: bootstrap.sh installs those unless --minimal
+sed -i 's/^extras=($/extras=(\n  testpkg-extra/' "$other/install/packages/arch.sh"
 echo "# test" >> "$other/session/buchhwin-shell-session-wrapper"
 echo "# test" >> "$other/session/pam/buchhwin-lock.arch"
 echo "# test" >> "$other/systemd/citrix-stop.conf"
@@ -182,12 +184,12 @@ gitc -C "$other" push --quiet origin HEAD:main
 : > "$work/calls.log"
 out=$(BUCHHWIN_DISTRO=arch update apply 2>&1)
 check '[[ $(git -C "$src" rev-parse HEAD) == $(git -C "$other" rev-parse HEAD) ]]' "the update itself goes through ($out)"
-check 'grep -q "^pacman -T testpkg-new testpkg-installed$" "$work/calls.log"' "only the names the update added are asked about ($(grep ^pacman "$work/calls.log"))"
-check 'grep -qx "1 new package (testpkg-new): install/bootstrap.sh --apply" "$work/calls.log"' \
-  "the notification names the missing one and the command ($(grep -A3 "^notify-send" "$work/calls.log" | tr '\n' '|'))"
+check 'grep -q "^pacman -T testpkg-new testpkg-installed testpkg-extra$" "$work/calls.log"' "only the names the update added are asked about, an extra among them ($(grep ^pacman "$work/calls.log"))"
+check 'grep -qx "2 new packages (testpkg-new, testpkg-extra): install/bootstrap.sh --apply" "$work/calls.log"' \
+  "the notification names the missing ones and the command ($(grep -A3 "^notify-send" "$work/calls.log" | tr '\n' '|'))"
 check 'grep -qx "The session entry changed: sudo install/system-install.sh" "$work/calls.log"' "and the changed session entry"
 check 'grep -q "^The lock screen.s PAM files changed" "$work/calls.log"' "and the changed PAM files (Arch's own)"
-check 'grep -qx "1 new package (testpkg-new): install/bootstrap.sh --apply" <<<"$out"' "and the run says it too"
+check 'grep -qx "2 new packages (testpkg-new, testpkg-extra): install/bootstrap.sh --apply" <<<"$out"' "and the run says it too"
 check 'grep -qx "The portal routing changed: .*" "$work/calls.log"' "and the changed portal routing"
 check '[[ $(readlink -f "$HOME/.local/bin/buchhwin") == "$src/scripts/buchhwin" ]] && grep -q "^Re-applied the session links" <<<"$out"' \
   "a changed unit re-runs install.sh (the links exist)"

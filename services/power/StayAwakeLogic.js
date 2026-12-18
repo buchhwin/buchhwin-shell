@@ -1,4 +1,5 @@
 .pragma library
+.import "../appearance/TimeFormat.js" as TimeFormat
 
 // Stay awake (IdleService): screen off, lock and sleep paused, for an hour, until the charger is
 // unplugged or until it is turned off. A hold that ends by itself is what a quick switch starts unless
@@ -52,29 +53,23 @@ function ended(state, ctx) {
     return false
 }
 
-// How long the timer waits before it looks again: to the next whole minute
-// of what is left, so "12 min left" turns to 11 when it is true, and never
-// past the deadline. A timer can fire a little early (Date.now() is not its
-// clock); it then finds the hold still running and waits for the rest.
+// How long the timer waits before it looks again: to the deadline, and never past it. A timer
+// can fire a little early (Date.now() is not its clock); it then finds the hold still running and
+// waits for the rest. A deadline it cannot read: a minute.
 function nextCheck(until, now) {
     const left = Number(until) - Number(now)
     if (!isFinite(left)) return MINUTE
     if (left <= 0) return 0
-    const toMinute = left % MINUTE
-    return Math.max(1, Math.min(left, toMinute > 0 ? toMinute : MINUTE))
+    return Math.max(1, left)
 }
 
-// Whole minutes left, rounded up: a hold with 30 s to go says "1 min".
-function minutesLeft(until, now) {
-    const left = Number(until) - Number(now)
-    return isFinite(left) && left > 0 ? Math.ceil(left / MINUTE) : 0
-}
-
-// The second line under a switch, a tile or a row.
-function subtitle(mode, until, now) {
+// The second line under a switch, a tile or a row. An hour says when it ends, as Do Not
+// Disturb's hour does ("Until 14:30", in the clock's 12 or 24 hours): nothing to count
+// down, so nothing wakes each minute.
+function subtitle(mode, until, twelve) {
     if (mode === "1h") {
-        const minutes = minutesLeft(until, now)
-        return minutes >= 60 ? "1 h left" : minutes + " min left"
+        const end = Number(until)
+        return end > 0 ? "Until " + TimeFormat.time(new Date(end), twelve === true, ":") : "For 1 hour"
     }
     if (mode === "unplug") return "Until unplugged"
     if (mode === "manual") return "Until turned off"

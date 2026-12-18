@@ -36,15 +36,14 @@ Singleton {
     // clock's hints and the notch's status show it while it runs.
     property bool stayAwake: false
     // "off", "1h", "unplug" or "manual"; `stayAwakeUntil` is the hour's end (ms since the
-    // epoch), `stayAwakeNow` the last time the timer looked.
+    // epoch).
     property string stayAwakeMode: "off"
     property double stayAwakeUntil: 0
-    property double stayAwakeNow: 0
     readonly property string stayAwakeIcon: Icons.stayAwake
     // What a quick switch starts: the way the last hold chosen from a list ended
     // (power.stayAwakeLimit), an hour until there is one.
     readonly property string stayAwakeLimit: StayAwakeLogic.normalLimit(SettingsService.value("power.stayAwakeLimit"))
-    readonly property string stayAwakeSubtitle: StayAwakeLogic.subtitle(stayAwakeMode, stayAwakeUntil, stayAwakeNow)
+    readonly property string stayAwakeSubtitle: StayAwakeLogic.subtitle(stayAwakeMode, stayAwakeUntil, SettingsService.twelveHourClock)
 
     function stayAwakeContext(now) {
         return { now: now, hasBattery: PowerService.hasBattery, onBattery: PowerService.onBattery }
@@ -62,7 +61,6 @@ Singleton {
         if (!hold) return false
         stayAwakeMode = hold.mode
         stayAwakeUntil = hold.until
-        stayAwakeNow = now
         stayAwake = hold.mode !== "off"
         armStayAwake()
         return true
@@ -92,15 +90,14 @@ Singleton {
         armStayAwake()
     }
 
-    // One timer, only while an hour runs: it wakes at each whole minute left and at the end.
-    // The end is the wall clock's, and a resume asks again at once (WallClock.jumped).
+    // One timer, only while an hour runs: it wakes at the end. The end is the wall clock's,
+    // and a resume asks again at once (WallClock.jumped).
     function armStayAwake() {
         if (stayAwakeMode !== "1h") {
             stayAwakeTimer.stop()
             return
         }
         const now = Date.now()
-        stayAwakeNow = now
         if (StayAwakeLogic.ended({ mode: stayAwakeMode, until: stayAwakeUntil }, stayAwakeContext(now))) {
             holdAwake("off")
             return
