@@ -50,8 +50,15 @@ for page in pages:
 control_center = (ROOT / "shell" / "controlcenter" / "ControlCenter.qml").read_text()
 cc_pages = loop_names("page")
 check(cc_pages, "the smoke test walks the control center's pages")
+# And `controlCenter openPage` takes it: shell.qml answers false for an id not in
+# IpcLogic's list (the keys of QuickLogic.PAGES) and opens nothing.
+quick_logic = (ROOT / "services" / "quick" / "QuickLogic.js").read_text()
+ipc_list = re.search(r"var PAGES = \{(.*?)\n\}", quick_logic, re.S)
+ipc_pages = re.findall(r'^\s*"?(\w+)"?\s*:', ipc_list.group(1), re.M) if ipc_list else []
+check(ipc_pages, "QuickLogic.js has its PAGES table")
 for page in cc_pages:
     check(f'page === "{page}"' in control_center, f"the control center has a page {page}")
+    check(page in ipc_pages, f"`controlCenter openPage {page}` is one the IPC takes")
 
 shell = (ROOT / "shell.qml").read_text()
 popup_list = re.search(r"function isPopup\(name: string\): bool \{\s*return \[(.*?)\]", shell, re.S)

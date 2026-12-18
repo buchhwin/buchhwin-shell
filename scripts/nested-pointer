@@ -11,7 +11,7 @@ set -euo pipefail
 #   scripts/nested-pointer click [left|right|middle] X Y | down [BUTTON] | up [BUTTON]
 #   scripts/nested-pointer scroll NOTCHES X Y | drag X1 Y1 X2 Y2 [STEPS]
 #   scripts/nested-pointer scroll-finger PIXELS X Y [STEPS]   (touchpad-like)
-#   scripts/nested-pointer --build          only build the helper (exit 3: cannot build)
+#   scripts/nested-pointer --build          only build the helper (exit 3: a tool or headers missing, 4: the build failed)
 # Several commands can follow each other in one call.
 # BUCHHWIN_POINTER_OUTPUT picks another nested output (default BUCHTEST).
 
@@ -43,8 +43,8 @@ build() {
     rm -rf -- "$work"
   else
     rm -rf -- "$work"
-    printf 'nested-pointer: build failed; cannot build\n' >&2
-    return 3
+    printf 'nested-pointer: build failed\n' >&2
+    return 4
   fi
 }
 
