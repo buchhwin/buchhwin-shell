@@ -7,11 +7,10 @@ import qs.services
 import qs.shell.components
 import "../../services/dock/PreviewLogic.js" as Preview
 
-// An app's windows over the dock (Settings > Dock > Window previews): the pointer resting
-// on a running app shows a capture of each of its windows (live under the pointer) with its
-// title. A click brings the window to the front, a middle click closes it. DockService says
-// which app and where its icon is (`previewScreen`, `previewKey`, `previewIcon`); this only
-// draws.
+// An app's windows over the dock: the pointer resting on a running app shows a capture of
+// each of its windows (live under the pointer) with its title. A click brings the window to
+// the front, a middle click closes it. DockService says which app and where its icon is
+// (`previewScreen`, `previewKey`, `previewIcon`); this only draws.
 // Its own surface, made by Dock.qml's LazyLoader while a strip is up and let go after its
 // fade, so the captures exist only then. One size for as long as it is up (PreviewLogic.js:
 // the widest strip, since a resized layer surface shows stale frames; the strip moves
@@ -27,7 +26,7 @@ PanelWindow {
     readonly property var app: DockService.previewItem
     readonly property var windows: app ? app.windows : []
     readonly property string edge: DockService.position
-    // A card as the switcher draws one: the capture, its title under it.
+    // A card as the switcher draws one: the capture in its window's shape, its title under it.
     readonly property real cardHeight: Metrics.spaceSm * 3 + Metrics.switcherPreviewHeight + titleMetrics.implicitHeight
     readonly property var card: ({ width: Metrics.switcherCardWidth, height: cardHeight })
     readonly property var size: Preview.surfaceSize(edge, card, Metrics.spaceSm, Metrics.spaceSm, Metrics.dockMenuWindows,
@@ -62,7 +61,7 @@ PanelWindow {
     HoverHandler { onHoveredChanged: DockService.previewPointer(hovered) }
 
     // The titles' height, for the cards'.
-    ShellText { id: titleMetrics; visible: false; text: "Ag"; role: "small" }
+    ShellText { id: titleMetrics; visible: false; text: "Ag" }
 
     // The tooltips' look, as the name it stands in for: a solid surface and
     // the panels' border.
@@ -100,6 +99,13 @@ PanelWindow {
                 // titles it reads are this binding's too).
                 readonly property var capture: HyprlandService.captureFor(modelData.address)
                 readonly property string title: DockService.titleOf(modelData.address)
+                // The largest box with the window's shape inside the preview area, as the
+                // switcher's (the shape is known once the first frame came; the whole box
+                // until then).
+                readonly property real boxWidth: Metrics.switcherCardWidth - Metrics.spaceSm * 2
+                readonly property var shape: captureLoader.item && captureLoader.item.hasContent ? captureLoader.item.sourceSize : null
+                readonly property real aspect: shape && shape.width > 0 && shape.height > 0 ? shape.width / shape.height
+                    : boxWidth / Metrics.switcherPreviewHeight
                 width: Metrics.switcherCardWidth
                 height: window.cardHeight
                 level: 2
@@ -111,10 +117,10 @@ PanelWindow {
 
                 Rectangle {
                     id: shot
-                    x: Metrics.spaceSm
-                    y: Metrics.spaceSm
-                    width: parent.width - Metrics.spaceSm * 2
-                    height: Metrics.switcherPreviewHeight
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: Metrics.spaceSm + (Metrics.switcherPreviewHeight - height) / 2
+                    width: Math.min(cardItem.boxWidth, Metrics.switcherPreviewHeight * cardItem.aspect)
+                    height: Math.min(Metrics.switcherPreviewHeight, cardItem.boxWidth / cardItem.aspect)
                     radius: Metrics.radiusInner
                     color: Colors.surface1
                     border.width: Metrics.borderWidth
@@ -145,7 +151,9 @@ PanelWindow {
                             sourceComponent: ScreencopyView {
                                 id: capture
                                 captureSource: cardItem.capture
-                                constraintSize: Qt.size(width, height)
+                                // The whole box, not the view's own size: that follows the
+                                // shape the capture reports.
+                                constraintSize: Qt.size(cardItem.boxWidth, Metrics.switcherPreviewHeight)
                                 live: window.showing && hover.hovered
                                 Connections {
                                     target: window
@@ -172,7 +180,6 @@ PanelWindow {
                     anchors.margins: Metrics.spaceSm
                     horizontalAlignment: Text.AlignHCenter
                     text: cardItem.title.length ? cardItem.title : window.app ? window.app.name : "Window"
-                    role: "small"
                     elide: Text.ElideRight
                     color: cardItem.hovered ? Colors.text : Colors.mutedText
                 }

@@ -13,8 +13,8 @@ import "../../services/dock/PreviewLogic.js" as Preview
 // The pill sets the properties every widget has; the icon size is the dock's own setting -
 // smaller only when the dock's edge has no room for all of them (Dock.qml measures the room
 // the other pills leave, DockLogic.fit).
-// With Settings > Dock's previews on, the pointer resting on a running app shows its
-// windows (shell/dock/DockPreview.qml) where its name would show.
+// The pointer resting on a running app shows its windows (shell/dock/DockPreview.qml) where
+// its name would show.
 Item {
     id: root
 
@@ -87,7 +87,7 @@ Item {
             dragging: DockService.dragKey === modelData.key && root.dragging
             removing: dragging && root.dragAway
             z: dragging ? 1 : 0
-            onActivated: { DockService.hidePreview(); DockService.activate(modelData.key, root.screenName) }
+            onActivated: { DockService.hidePreview(); DockService.activate(modelData.key) }
             onNewWindow: { DockService.hidePreview(); DockService.newWindow(modelData.key) }
             onMenuWanted: { DockService.hidePreview(); root.openMenu(index) }
             onDragStarted: {
@@ -138,19 +138,19 @@ Item {
     Timer { id: noticeTimer; interval: Metrics.osdTimeout; onTriggered: root.notice = "" }
 
     // ---- the windows instead of the name ---------------------------------------
-    // Where the name would show, an app with windows shows them (with the
-    // dock's previews on, PreviewLogic.wanted): asked when the name would come
+    // Where the name would show, an app with windows shows them
+    // (PreviewLogic.wanted): asked when the name would come
     // up, let go when it would go - the strip keeps itself while the pointer
     // is on it - and taken down at once for an app that has no windows to show.
     readonly property var labelApp: labelIndex >= 0 && labelIndex < apps.length ? apps[labelIndex] : null
-    readonly property bool previewing: DockService.previewsOn && Preview.wanted(true, labelApp)
+    readonly property bool previewing: DockService.enabled && Preview.wanted(true, labelApp)
     // The app is read from the index here, not through `labelApp`: run from
     // onLabelIndexChanged, the handler comes before that binding has followed the index,
     // and a quick pass over the dock showed the previous icon's windows over the next one.
     function syncPreview() {
-        if (!DockService.previewsOn || !screenName.length) return
+        if (!DockService.enabled || !screenName.length) return
         const app = labelIndex >= 0 && labelIndex < apps.length ? apps[labelIndex] : null
-        const wanted = DockService.previewsOn && Preview.wanted(true, app)
+        const wanted = DockService.enabled && Preview.wanted(true, app)
         if (labelShown && wanted && !dragging) DockService.showPreview(screenName, app.key, screenRect(labelIndex))
         else if (!labelShown) DockService.releasePreview(screenName)
         else DockService.hidePreview()
@@ -277,7 +277,7 @@ Item {
             DockService.unpinByDrag(app.key)
         } else if (outcome === "drop" && DockService.drop(app.key, dropSlot) === "full") {
             labelIndex = index
-            notice = "At most " + LayoutService.dockPinLimit + " pinned apps"
+            notice = Logic.pinLimitText(LayoutService.dockPinLimit)
             noticeTimer.restart()
         }
         resetDrag()

@@ -467,9 +467,8 @@ ShellRoot {
         }
         // By index, as `rects` lists them.
         function activate(index: int): bool {
-            const name = DockLogic.revealTarget(DockService.focusedName(), DockService.screenNames)
             const app = DockService.items[index]
-            return app ? DockService.activate(app.key, name) : false
+            return app ? DockService.activate(app.key) : false
         }
         function menu(index: int): bool {
             const name = DockLogic.revealTarget(DockService.focusedName(), DockService.screenNames)

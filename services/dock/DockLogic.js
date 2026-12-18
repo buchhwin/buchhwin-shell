@@ -235,7 +235,8 @@ function newWindowAction(actions, command) {
 }
 
 // The rows of an app's menu, top to bottom: window (up to `maxWindows`, then "more"), new, action,
-// pin/unpin, close. A pin row that is off says why (`reason`: "full" or "hidden").
+// pin/unpin, close - closing last, as in any menu, with nothing harmless right under it. A pin row
+// that is off says why (`reason`: "full" or "hidden").
 function menuRows(item, actions, pinnedFull, maxWindows, command) {
     if (!item) return []
     const rows = []
@@ -264,6 +265,11 @@ function menuRows(item, actions, pinnedFull, maxWindows, command) {
     }
     if (windows.length) rows.push({ kind: "close", count: windows.length })
     return rows
+}
+
+// The pin limit, where the menu's pin row or a drop onto full pins meets it.
+function pinLimitText(limit) {
+    return "At most " + limit + " pinned"
 }
 
 // Where a window is, for its menu row: "Workspace 3" as its pip shows (WorkspaceLogic.title), a named

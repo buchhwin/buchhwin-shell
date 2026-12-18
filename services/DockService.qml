@@ -21,21 +21,22 @@ Singleton {
 
     readonly property bool enabled: SettingsService.value("dock.enabled") === true
     readonly property string visibility: SettingsService.value("dock.visibility")
-    // A floating dock at the bottom of every screen.
+    // A floating dock at the bottom of every screen. The left and right branches that read
+    // this (Dock, DockItem, DockLabel, AppsWidget, DockLogic, PreviewLogic) are kept for a
+    // side dock that may come back and are never reached while it is the constant "bottom".
     readonly property string position: "bottom"
     readonly property int iconSize: Metrics.dockIconSize
     readonly property int margin: Metrics.dockMargin
-    readonly property bool previewsOn: enabled
     readonly property bool reserves: visibility === "always"
     readonly property bool intellihide: enabled && visibility === "intellihide"
     readonly property var screens: Quickshell.screens
     readonly property var screenNames: screens.map(screen => screen.name)
 
     // ---- windows ------------------------------------------------------------------
-    // When each window was first seen, for an order that does not jump: assigned when the
-    // list changes, never inside the binding that reads it.
-    property var seen: ({})
-    property int nextSeq: 1
+    // When each window was first seen (`of`, by address) and the number the next new one gets
+    // (`next`), for an order that does not jump: assigned in one go when the list changes,
+    // never inside the binding that reads it.
+    property var seen: ({ next: 1, of: {} })
     // Addresses, the window used last first (activewindowv2).
     property var mru: []
 
@@ -52,17 +53,16 @@ Singleton {
     function syncSeen() {
         if (!enabled) return
         const next = {}
-        let seq = nextSeq
+        let seq = seen.next
         let changed = false
         for (const toplevel of Hyprland.toplevels.values) {
             const address = addressOf(toplevel)
             if (!address.length) continue
-            if (seen[address] !== undefined) next[address] = seen[address]
+            if (seen.of[address] !== undefined) next[address] = seen.of[address]
             else { next[address] = seq++; changed = true }
         }
-        if (changed || Object.keys(next).length !== Object.keys(seen).length) {
-            nextSeq = seq
-            seen = next
+        if (changed || Object.keys(next).length !== Object.keys(seen.of).length) {
+            seen = { next: seq, of: next }
             mru = mru.filter(address => next[address] !== undefined)
         }
     }
@@ -75,19 +75,26 @@ Singleton {
     // The windows as the apps need them: no geometry, focus or title, so a move, a focus
     // change or a new title rebuilds nothing - except a Citrix session's title, which names
     // its desktop (`entryHint`). The shell's own windows (Settings) are not dock apps.
-    readonly property var windows: enabled ? Hyprland.toplevels.values.map(toplevel => {
-        const cls = classOf(toplevel)
-        return {
-            address: addressOf(toplevel),
-            appClass: cls,
-            workspace: toplevel.workspace ? toplevel.workspace.id : -1,
-            workspaceName: toplevel.workspace ? toplevel.workspace.name : "",
-            monitor: toplevel.monitor ? toplevel.monitor.name : "",
-            urgent: toplevel.urgent === true,
-            seq: seen[addressOf(toplevel)] || 0,
-            entryHint: Logic.isCitrixSession(cls) ? Logic.citrixEntryFor(toplevel.title, citrixEntries) : ""
-        }
-    }).filter(window => window.address.length && window.appClass !== "org.quickshell") : []
+    // A window syncSeen has not numbered yet gets the number it will give it, so the run after
+    // syncSeen builds the same objects and the dock hears of one change, not two.
+    readonly property var windows: enabled ? windowsFrom(Hyprland.toplevels.values, seen) : []
+    function windowsFrom(toplevels, order) {
+        let fresh = order.next
+        return toplevels.map(toplevel => {
+            const cls = classOf(toplevel)
+            const address = addressOf(toplevel)
+            return {
+                address: address,
+                appClass: cls,
+                workspace: toplevel.workspace ? toplevel.workspace.id : -1,
+                workspaceName: toplevel.workspace ? toplevel.workspace.name : "",
+                monitor: toplevel.monitor ? toplevel.monitor.name : "",
+                urgent: toplevel.urgent === true,
+                seq: !address.length ? 0 : order.of[address] !== undefined ? order.of[address] : fresh++,
+                entryHint: Logic.isCitrixSession(cls) ? Logic.citrixEntryFor(toplevel.title, citrixEntries) : ""
+            }
+        }).filter(window => window.address.length && window.appClass !== "org.quickshell")
+    }
     // The focused window from Hyprland's own record (the toplevels' `activated` stays false),
     // and only while it is in front: on an empty workspace Quickshell keeps the last one.
     readonly property string activeAddress: {
@@ -204,7 +211,7 @@ Singleton {
     }
 
     // An app by its key, as every dock shows it.
-    function itemFor(key, name) {
+    function itemFor(key) {
         return items.find(item => item.key === key) || null
     }
     // A window's title, for the menu: read where it is asked, so the apps
@@ -270,6 +277,7 @@ Singleton {
     onEnabledChanged: {
         if (!enabled) {
             conceal()
+            dropPreview()
             return
         }
         syncSeen()
@@ -443,8 +451,7 @@ Singleton {
     // The menu key on the dock: the apps widget on that screen opens the menu
     // of the app the keys are on.
     signal menuWanted()
-    readonly property var keyItems: items
-    function keyLast() { return Math.max(0, keyItems.length - 1) }
+    function keyLast() { return Math.max(0, items.length - 1) }
     function moveKey(delta) { keyIndex = Math.max(0, Math.min(keyLast(), keyIndex + delta)) }
     function keyHome() { keyIndex = 0 }
     function keyEnd() { keyIndex = keyLast() }
@@ -453,13 +460,13 @@ Singleton {
     function clampKey() {
         if (keyboardScreen.length && keyIndex > keyLast()) keyIndex = keyLast()
     }
-    onKeyItemsChanged: clampKey()
     // A drag whose app went from its dock meanwhile never hears its end
     // (DockLogic.dragLost).
     function checkDrag() {
         if (dragKey.length && Logic.dragLost(dragKey, items)) endDrag()
     }
     onItemsChanged: {
+        clampKey()
         checkDrag()
         if (Object.keys(launching).length) Qt.callLater(settleLaunches)
     }
@@ -541,13 +548,13 @@ Singleton {
     property var previewIcon: null
     property bool previewShown: false
     property bool previewHovered: false
-    readonly property var previewItem: previewScreen.length ? itemFor(previewKey, previewScreen) : null
+    readonly property var previewItem: previewScreen.length ? itemFor(previewKey) : null
     function showPreview(name, key, rect) {
-        if (!previewsOn || !name || !key || !rect || dragKey.length > 0 || PanelService.active.length > 0
+        if (!enabled || !name || !key || !rect || dragKey.length > 0 || PanelService.active.length > 0
             || keyboardScreen.length > 0) return false
         // An app without a window to show takes the previous app's strip away, or that
         // strip would stand under the wrong icon.
-        if (!Preview.wanted(true, itemFor(key, name))) {
+        if (!Preview.wanted(true, itemFor(key))) {
             if (previewShown && (previewKey !== key || previewScreen !== name)) hidePreview()
             return false
         }
@@ -597,7 +604,6 @@ Singleton {
     }
     // Its app's last window closed, or the app went: nothing to show.
     onPreviewItemChanged: if (previewShown && !Preview.wanted(true, previewItem)) hidePreview()
-    onPreviewsOnChanged: if (!previewsOn) dropPreview()
     onDragKeyChanged: if (dragKey.length) hidePreview()
     Connections {
         target: PanelService
@@ -646,10 +652,9 @@ Singleton {
     function closeWindow(address) {
         if (address) HyprCompat.dispatch(HyprCompat.commands.closeWindow(address))
     }
-    // A click: start it, its window to the front, or the next of its windows -
-    // of those on `name` when the docks show their own screen's.
-    function activate(key, name) {
-        const item = itemFor(key, name)
+    // A click: start it, its window to the front, or the next of its windows.
+    function activate(key) {
+        const item = itemFor(key)
         if (!item) return false
         const target = Logic.clickTarget(item, activeAddress, mru)
         if (target.action === "launch") return launch(item)
@@ -690,8 +695,7 @@ Singleton {
     // the apps or the front window change and at the next deadline - no poll.
     property var launching: ({})
     function markLaunching(item) {
-        // Its windows on every screen, as they are counted when it settles:
-        // a dock of one screen's apps may know fewer.
+        // Its windows as they are counted when it settles.
         const all = itemFor(item.key) || item
         const next = Object.assign({}, launching)
         next[item.key] = { since: Date.now(), before: all.count || 0, active: activeOf(all) }
@@ -745,9 +749,9 @@ Singleton {
         LauncherService.launchAction(entry, action)
         return true
     }
-    // Its windows - those on `name` when the docks show their own screen's.
-    function closeWindows(key, name) {
-        const item = itemFor(key, name)
+    // Its windows, on every screen.
+    function closeWindows(key) {
+        const item = itemFor(key)
         if (!item) return false
         for (const window of item.windows) closeWindow(window.address)
         return item.windows.length > 0
@@ -781,7 +785,7 @@ Singleton {
     // An app's menu, a panel of its own (shell/dock/DockMenu.qml), placed
     // beside the icon on the dock's screen.
     function openMenu(key, name, rect) {
-        const item = itemFor(key, name)
+        const item = itemFor(key)
         if (!item || !rect) return false
         const args = Object.assign({ key: key, onScreen: name, originX: rect.x, originY: rect.y,
                                      originWidth: rect.width, originHeight: rect.height },
@@ -799,7 +803,7 @@ Singleton {
             covered: screens.filter(screen => covered(screen.name)).length, polling: polling,
             hotkey: hotkeyScreen.length > 0, keyboard: keyboardScreen.length > 0,
             menuOpen: PanelService.active === "dockMenu", dragging: dragKey.length > 0,
-            previews: previewsOn, previewOpen: previewShown
+            previews: enabled, previewOpen: previewShown
         })
     }
     // The apps' places on the screens, for tests: by index, screen-local,

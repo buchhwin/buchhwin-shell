@@ -401,7 +401,7 @@ Scope {
             function key(event) {
                 const back = vertical ? Qt.Key_Up : Qt.Key_Left
                 const on = vertical ? Qt.Key_Down : Qt.Key_Right
-                const app = DockService.keyItems[DockService.keyIndex] || null
+                const app = DockService.items[DockService.keyIndex] || null
                 const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                 event.accepted = true
                 if (event.key === back) DockService.moveKey(-1)
@@ -409,7 +409,7 @@ Scope {
                 else if (event.key === Qt.Key_Home) DockService.keyHome()
                 else if (event.key === Qt.Key_End) DockService.keyEnd()
                 else if (enter && app)
-                    (event.modifiers & Qt.ShiftModifier) ? DockService.newWindow(app.key) : DockService.activate(app.key, screenName)
+                    (event.modifiers & Qt.ShiftModifier) ? DockService.newWindow(app.key) : DockService.activate(app.key)
                 else if ((event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) && app)
                     DockService.menuWanted()
                 else if (event.key === Qt.Key_Escape) DockService.endKeyboard(screenName)

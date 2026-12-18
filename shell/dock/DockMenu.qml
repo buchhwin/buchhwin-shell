@@ -35,19 +35,11 @@ ShellPanel {
                 id: column
                 spacing: Metrics.spaceXs
                 readonly property string key: String(root.openArgs.key || "")
-                // As the dock it came out of shows it: its own screen's
-                // windows when the docks show their screen's apps.
-                readonly property var app: DockService.itemFor(key, root.dockScreen)
+                // Its windows on every screen.
+                readonly property var app: DockService.itemFor(key)
                 readonly property var entry: DockService.entryOf(app)
                 readonly property var rows: Logic.menuRows(app, entry ? entry.actions : [], LayoutService.dockPinsFull,
                                                            Metrics.dockMenuWindows, entry ? entry.command : [])
-                // The rows in their order: the windows and the app's own,
-                // then pinning and closing - closing last, as in any menu,
-                // with nothing harmless right under it.
-                readonly property var shownRows: {
-                    const tail = rows.filter(row => row.kind === "pin" || row.kind === "unpin" || row.kind === "close")
-                    return rows.filter(row => tail.indexOf(row) < 0).concat(tail)
-                }
                 // The app went (its last window closed, it was unpinned).
                 onAppChanged: if (root.wanted && app === null) PanelService.close("dockMenu")
 
@@ -75,7 +67,7 @@ ShellPanel {
                         width: parent.width
                         spacing: column.spacing
                         Repeater {
-                            model: column.shownRows
+                            model: column.rows
                             ListRow {
                                 id: row
                                 required property int index
@@ -102,7 +94,7 @@ ShellPanel {
                                 subtitle: modelData.kind === "window" ? Logic.workspaceLabel(modelData.workspace, modelData.workspaceName,
                                                                                              modelData.monitor, HyprlandService.blockOrder)
                                     : modelData.kind === "pin" && modelData.reason === "hidden" ? "Not shown in the app list"
-                                    : modelData.kind === "pin" && modelData.enabled === false ? "At most " + LayoutService.dockPinLimit + " apps on the dock" : ""
+                                    : modelData.kind === "pin" && modelData.enabled === false ? Logic.pinLimitText(LayoutService.dockPinLimit) : ""
                                 // The glide stands on the row under the pointer or
                                 // the keys; no row draws a fill of its own, so a
                                 // row the pointer rests on while the keys walk
@@ -121,9 +113,6 @@ ShellPanel {
         }
     }
 
-    // The screen of the dock the menu came out of.
-    readonly property string dockScreen: String(openArgs.onScreen || "")
-
     function run(row, entry) {
         const key = String(openArgs.key || "")
         switch (row.kind) {
@@ -131,7 +120,7 @@ ShellPanel {
         case "new": DockService.newWindow(key); break
         case "action": DockService.runAction(key, row.id); break
         case "pin": case "unpin": DockService.togglePin(key); break
-        case "close": DockService.closeWindows(key, dockScreen); break
+        case "close": DockService.closeWindows(key); break
         }
         if (row.kind !== "window") PanelService.close("dockMenu")
     }

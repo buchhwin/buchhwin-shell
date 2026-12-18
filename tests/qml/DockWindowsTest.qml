@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import qs.services
 import "Harness.js" as T
 import "../../services/dock/DockLogic.js" as D
 import "../../services/dock/PreviewLogic.js" as P
@@ -77,6 +78,18 @@ ShellRoot {
         T.eq([at.x, at.x + at.stripX + strip.width + 8], [604, 1868], "beside a right dock, the strip against it")
         at = P.place("left", { x: 6, y: 1150, width: 40, height: 40 }, { x: 0, y: 200, width: 52, height: 1000 }, side, strip, screen, 8)
         T.eq(at.y + side.height, 1200, "kept on the screen at the bottom")
+
+        // ---- the order windows are seen in ----------------------------------------------------
+        // A window syncSeen has not numbered yet gets the number it will give it, so the run of
+        // the windows binding after syncSeen builds the same objects (one rebuild per change,
+        // and a new app does not stand first among the running ones for a moment).
+        const top = (address, appId) => ({ address: address, wayland: { appId: appId }, workspace: { id: 1, name: "1" },
+                                           monitor: { name: "DP-1" }, urgent: false, title: "" })
+        const order = { next: 3, of: { "0x1": 1, "0x2": 2 } }
+        const seen = DockService.windowsFrom([top("0x1", "a"), top("0x9", "b"), top("0x2", "c"), top("0x8", "d")], order)
+        T.eq(seen.map(window => [window.address, window.seq]), [["0x1", 1], ["0x9", 3], ["0x2", 2], ["0x8", 4]],
+             "a new window takes the next number, as syncSeen will give it")
+        T.eq(DockService.windowsFrom([top("", "a"), top("0x1", "org.quickshell")], order), [], "no address and the shell's own are no dock windows")
 
         T.finish("DockWindowsTest")
     }
