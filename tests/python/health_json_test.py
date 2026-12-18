@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
 
     for name in ("Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl playerctl nmcli "
                  "udevadm jq swaylock curl checkupdates flatpak hyprland-dialog gtk-launch cmatrix cava "
-                 "xclip brave dolphin qalc g++ pkg-config").split():
+                 "xclip brave dolphin qalc g++ pkg-config notify-send").split():
         stub(name)
     # The text from the screen needs a language besides Arch's own "osd".
     stub("tesseract", 'printf "List of available languages in \\"/usr/share/tessdata/\\" (2):\\neng\\nosd\\n"')
