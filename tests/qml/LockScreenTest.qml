@@ -66,6 +66,61 @@ ShellRoot {
         screenName: ""
     }
 
+    // A face over a stand-in state, for its power row and the notch's click: the
+    // stand-in only records, so no click here reaches session-action.sh.
+    QtObject {
+        id: standIn
+        property real fade: 1
+        property bool busy: false
+        property bool statusIsError: false
+        property var lockItems: LayoutLogic.lockItems(LayoutLogic.defaultLock())
+        property bool keyStage: false
+        property bool keyOffered: false
+        property bool keyHeld: false
+        property string dir: ""
+        property bool unlocking: false
+        property var screenNames: []
+        property string password: ""
+        property int lockoutLeft: -1
+        property bool keyTouch: false
+        property string keyNotice: ""
+        property string inputScreen: ""
+        property bool fingerprintStage: false
+        property string fingerprint: ""
+        property bool capsLock: false
+        property int fingerprintMisses: 0
+        signal shaking(int dots)
+        property var powered: []
+        property int retries: 0
+        function noteInput(screenName, gained) {}
+        function submit() {}
+        function useKey() {}
+        function leaveKey() {}
+        function type(text) {}
+        function erase(word) {}
+        function pressEscape() {}
+        function keyActivity() {}
+        function retryFingerprint() { retries += 1 }
+        function power(action) { powered = powered.concat([action]) }
+    }
+    LockFace {
+        id: standInFace
+        width: 1920
+        height: 1200
+        lockState: standIn
+        screenName: ""
+    }
+    function mouseAreas(item) {
+        const found = []
+        const walk = node => {
+            if (!node) return
+            if (node.pressAndHoldInterval !== undefined && node.cursorShape !== undefined) found.push(node)
+            for (const kid of node.children || []) walk(kid)
+        }
+        walk(item)
+        return found
+    }
+
     function find(item, test) {
         if (!item) return null
         if (test(item)) return item
@@ -140,6 +195,32 @@ ShellRoot {
             faceState.keyActivity(Qt.Key_Return)
             T.eq(faceState.capsReads, 1, "the first key reads Caps Lock, the others do not")
             faceState.keyActivity(Qt.Key_CapsLock)
+
+            // The power row: a click arms, a second within half a second (a double
+            // click) does nothing, one after it does the action.
+            const reboot = root.find(standInFace, item => item.confirming !== undefined && item.modelData && item.modelData.id === "reboot")
+            const rebootArea = reboot ? root.mouseAreas(reboot)[0] : null
+            T.ok(rebootArea !== null && rebootArea !== undefined, "the face has its Restart button")
+            if (rebootArea) {
+                rebootArea.clicked(null)
+                rebootArea.clicked(null)
+                T.eq([standIn.powered, standInFace.confirmAction], [[], "reboot"], "a double click on Restart only arms it")
+                standInFace.armedAt -= 500
+                rebootArea.clicked(null)
+                T.eq([standIn.powered, standInFace.confirmAction], [["reboot"], ""], "a second click half a second later restarts")
+            }
+            // The notch: a click on it after the reader's timeout starts the reader
+            // again, and only then.
+            const notch = root.find(standInFace, item => item.entrance !== undefined && item.showsInput !== undefined)
+            T.ok(notch !== null, "the face has its notch")
+            const clickNotch = () => { for (const area of root.mouseAreas(notch)) if (area.enabled) area.clicked(null) }
+            standIn.fingerprint = ""
+            clickNotch()
+            T.eq(standIn.retries, 0, "a click on the notch with the reader not ended starts nothing")
+            standIn.fingerprint = "ended"
+            notch.wanted = false
+            clickNotch()
+            T.eq(standIn.retries, 1, "after the reader's timeout a click starts it again")
         }
     }
 

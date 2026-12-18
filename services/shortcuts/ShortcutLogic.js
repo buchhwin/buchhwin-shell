@@ -2,8 +2,9 @@
 .import "ShellShortcuts.js" as Shell
 
 // Settings > Shortcuts and the Super+F1 sheet: readable rows from `hyprctl -j binds`. Legacy configs
-// report dispatcher and argument, turned into titles here; the Lua config reports `__lua` instead, so
-// hypr/hyprland.lua gives every bind a `description` with the same titles. Unit tested
+// report dispatcher and argument, turned into titles here; the Lua config reports no action to read
+// (`HL.Dispatcher(exec_cmd)`, `function: 0x…`, `__lua` before 0.57), so hypr/hyprland.lua gives every
+// bind a `description` with the same titles. Unit tested
 // (tests/qml/ShortcutTest.qml).
 
 var groups = [
@@ -227,7 +228,10 @@ function describe(bind) {
         return actionTitles[action] ? titleOf(actionTitles[action]) : titleOf(("global " + arg).trim(), "other", { raw: true })
     }
     case "__lua": return titleOf("Lua action", "other", { raw: true })
-    default: return titleOf((bind.dispatcher + " " + arg).trim(), "other", { raw: true })
+    default:
+        // Hyprland 0.57's Lua binds: a dispatcher object or a function, never a line to show.
+        if (/^HL\.Dispatcher\(|^function: /.test(String(bind.dispatcher))) return titleOf("Lua action", "other", { raw: true })
+        return titleOf((bind.dispatcher + " " + arg).trim(), "other", { raw: true })
     }
 }
 

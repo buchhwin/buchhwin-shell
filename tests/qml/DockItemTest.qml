@@ -103,9 +103,20 @@ ShellRoot {
         icon.enabled = true
     }
 
+    // The steps are 60 ms ticks, numbered from the dock's own delays: a name shows
+    // three ticks after its delay, and goes three ticks after the grace.
     property int step: 0
+    readonly property int tick: 60
+    readonly property int showTicks: Math.ceil(Animations.dockLabelDelay / tick) + 3
+    readonly property int hideTicks: Math.ceil(Animations.dockHideDelay / tick) + 3
+    readonly property int rested: 2 + showTicks
+    readonly property int leftIcons: rested + 2
+    readonly property int nameGone: leftIcons + hideTicks
+    readonly property int restAgain: nameGone + 10
+    readonly property int restedAgain: restAgain + showTicks
+    readonly property int movedGone: restedAgain + hideTicks
     Timer {
-        interval: 60
+        interval: root.tick
         repeat: true
         running: true
         onTriggered: {
@@ -115,7 +126,7 @@ ShellRoot {
             case 2:
                 root.move(24, 24)
                 break
-            case 11:
+            case root.rested:
                 T.ok(root.labelShown && root.labelIndex === 0, "resting on an icon shows its name")
                 // On to the next one through the gap between them.
                 root.move(40, 24)
@@ -124,14 +135,14 @@ ShellRoot {
                 root.move(root.size + root.gap + 24, 24)
                 T.ok(root.labelShown && root.labelIndex === 1, "the next icon's name shows at once, across the gap")
                 break
-            case 13:
+            case root.leftIcons:
                 T.ok(root.labelShown && root.labelIndex === 1, "and stays")
                 root.move(24, 120)
                 break
-            case 14:
+            case root.leftIcons + 1:
                 T.ok(root.labelShown, "off the icons: the name stays for the grace")
                 break
-            case 24:
+            case root.nameGone:
                 T.ok(!root.labelShown, "then goes")
                 // Pulled up past the unpin distance and off the surface: the
                 // system takes the drag away.
@@ -142,7 +153,7 @@ ShellRoot {
                 T.eq(root.dragKey, "", "and the drag is over")
                 events.mouseRelease(row, 24, -(root.room + 4), Qt.LeftButton, Qt.NoModifier, -1)
                 break
-            case 26:
+            case root.nameGone + 2:
                 // A short pull, then along the dock, then taken away.
                 root.pull(1, -6)
                 root.move(root.size + root.gap + 30, -6, Qt.LeftButton)
@@ -150,38 +161,38 @@ ShellRoot {
                 T.eq(root.outcome, "none", "taken away near the dock, not going away: nothing")
                 events.mouseRelease(row, root.size + root.gap + 30, -6, Qt.LeftButton, Qt.NoModifier, -1)
                 break
-            case 28:
+            case root.nameGone + 4:
                 // A quick pull still going away when the system took it.
                 root.pull(1, -(root.room / 2 + 2))
                 root.cancel(1)
                 T.eq(root.outcome, "unpin", "a quick pull going away past half the distance: unpinned")
                 events.mouseRelease(row, 78, -(root.room / 2 + 2), Qt.LeftButton, Qt.NoModifier, -1)
                 break
-            case 30:
+            case root.nameGone + 6:
                 // A running app dragged to be pinned, whose last window
                 // closes meanwhile: its icon - and the end of the drag - goes.
                 root.pull(2, 10)
                 T.eq(root.dragKey, "app:c", "a running app's drag")
                 root.apps = root.apps.slice(0, 2)
                 break
-            case 32:
+            case root.nameGone + 8:
                 T.eq(icons.count, 2, "its icon is gone")
                 T.eq(root.dragKey, "", "and the drag with it, rather than for good")
                 events.mouseRelease(row, 132, 10, Qt.LeftButton, Qt.NoModifier, -1)
                 break
-            case 34:
+            case root.restAgain:
                 root.move(root.size + root.gap + 24, 24)
                 break
-            case 43:
+            case root.restedAgain:
                 T.ok(root.labelShown && root.labelIndex === 1, "resting on the second icon shows its name")
                 // The app before it goes: it moves along the row, out from
                 // under the pointer.
                 root.apps = root.apps.slice(1)
                 break
-            case 44:
+            case root.restedAgain + 1:
                 T.eq(root.labelIndex, 0, "the name went with it to its new place")
                 break
-            case 54:
+            case root.movedGone:
                 T.ok(!root.labelShown, "and goes after the grace, rather than staying up with nothing under the pointer")
                 T.finish("DockItemTest")
                 break

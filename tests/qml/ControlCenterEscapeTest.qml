@@ -9,9 +9,9 @@ import "../../services/quick/QuickLogic.js" as Quick
 // and the panel stays, after the page's own steps (an open menu); on the
 // overview it closes the panel. `onEscapePressed` would run before the close,
 // never instead of it. ShellPanel needs a PanelWindow backend, so its Escape
-// sequence (escapeKey, requestClose) is a stand-in with a copy of
-// ControlCenter's handler against the real PanelService, and the panel's
-// file is read for the handler itself.
+// sequence (escapeKey, requestClose) is a stand-in against the real
+// PanelService; the decision is ControlCenter's own (QuickLogic.escapeStep),
+// and the panel's file is read for the handler calling it.
 ShellRoot {
     id: root
 
@@ -46,9 +46,7 @@ ShellRoot {
         property int beforeClose: 0
         // ControlCenter.escapeHandler, with `shownPage` for its detail Loader.
         property var escapeHandler: () => {
-            const shownPage = panel.shownPage
-            if (shownPage && typeof shownPage.stepBack === "function" && shownPage.stepBack() === true) return true
-            const next = Quick.pageAfterEscape(panel.page)
+            const next = Quick.escapeStep(panel.page, panel.shownPage)
             if (next === null) return false
             panel.page = next
             return true
@@ -105,8 +103,14 @@ ShellRoot {
                 const source = panelFile.text()
                 T.ok(/^\s*escapeHandler\s*:/m.test(source), "ControlCenter.qml takes Escape through escapeHandler")
                 T.ok(!/^\s*onEscapePressed\s*:/m.test(source), "and not through onEscapePressed")
-                T.ok(source.indexOf("stepBack()") >= 0 && source.indexOf("Quick.pageAfterEscape(root.page)") >= 0,
-                     "with the page's own steps first, then the way back to the overview")
+                T.ok(/const next = Quick\.escapeStep\(root\.page, detailLoader\.item\)\s*\n\s*if \(next === null\) return false\s*\n\s*root\.page = next/.test(source),
+                     "with QuickLogic.escapeStep deciding, over the page shown in its detail Loader")
+                // The order inside escapeStep: the page's own step first, then the overview.
+                const opened = { stepBack: () => true }
+                const done = { stepBack: () => false }
+                T.eq([Quick.escapeStep("tray", opened), Quick.escapeStep("tray", done), Quick.escapeStep("tray", null),
+                      Quick.escapeStep("", done), Quick.escapeStep("", opened)], ["tray", "", "", null, ""],
+                     "a page's own step keeps it, then the overview, then the close")
                 stop()
                 T.finish("ControlCenterEscapeTest")
                 break

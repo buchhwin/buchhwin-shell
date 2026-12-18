@@ -215,8 +215,9 @@ hl.animation({ leaf = "border", enabled = true, speed = 2.0, spring = "buchhwinE
 hl.animation({ leaf = "borderangle", enabled = false, speed = 1, bezier = "buchhwinFast" })
 
 -- Keybindings ---------------------------------------------------------------
--- Lua binds show up as `__lua` in `hyprctl binds`; the descriptions are the
--- titles Settings > Shortcuts shows (services/shortcuts/ShortcutLogic.js).
+-- Lua binds show no readable action in `hyprctl binds` (`HL.Dispatcher(...)` or
+-- `function: 0x...`); the descriptions are the titles Settings > Shortcuts shows
+-- (services/shortcuts/ShortcutLogic.js).
 local function exec(command) return hl.dsp.exec_cmd(command) end
 -- A shell action on a key: a Hyprland global shortcut `buchhwin:<target>.<function>[.<arg>]`
 -- the shell registered (ShellShortcuts.js); faster than starting the IPC client

@@ -130,8 +130,9 @@ ShellRoot {
         T.eq(S.describe({ dispatcher: "global", arg: "other:thing" }), { title: "global other:thing", group: "other", raw: true },
              "another program's global shortcut stays a raw line")
 
-        // Lua config: `__lua` binds carry descriptions
-        const luaRows = S.rows(S.parseBinds(lua.text()))
+        // Lua config (Hyprland 0.57: `HL.Dispatcher(...)` or a function): binds carry descriptions
+        const luaBinds = S.parseBinds(lua.text())
+        const luaRows = S.rows(luaBinds)
         T.eq(row(luaRows, "Super+D").title, "Launcher", "Lua description")
         T.eq(row(luaRows, "Super+D").group, "panels", "Lua description group")
         T.eq(row(luaRows, "Super+Shift+3").group, "workspaces", "Lua workspace group")
@@ -143,6 +144,11 @@ ShellRoot {
                        description: "Drop the notch", dispatcher: "__lua", arg: "" }]), [],
              "a release bind that only listens is no row")
         T.eq(row(luaRows, "Super+T").title, "Lua action", "Lua bind without description")
+        T.eq([S.describe({ dispatcher: "HL.Dispatcher(global)", arg: "19" }).title, S.describe({ dispatcher: "__lua", arg: "" }).title],
+             ["Lua action", "Lua action"], "a dispatcher object without a description, as before 0.57's `__lua`")
+        // The passthrough submap's own binds are no rows of the main map.
+        T.ok(luaBinds.some(bind => bind.submap === "passthrough"), "the fixture has a bind in the passthrough submap")
+        T.eq(S.rows(luaBinds).length, S.rows(luaBinds.filter(bind => !bind.submap)).length, "and it makes no row")
         const luaGroups = S.grouped(luaRows, "")
         T.eq(titles(luaGroups, "workspaces"), titles(legacyGroups, "workspaces"), "Lua and legacy workspaces match")
         T.eq(titles(luaGroups, "panels"), titles(legacyGroups, "panels"), "Lua and legacy panels match")

@@ -184,6 +184,22 @@ ShellRoot {
         // own first, then the panel goes off (DisplayService.setLidClosed).
         T.eq(P.steps(mirrored, shut.target).map(part => part.map(m => m.name)), [["HDMI-A-1"], ["eDP-1", "HDMI-A-1"]],
              "in two steps")
+        // What the steps are for: each part through Hyprland's one pass in turn, no
+        // moment without a screen and no mirror of a source that is not on.
+        const walk = (from, to) => {
+            let list = from
+            const trouble = []
+            P.steps(from, to).forEach((part, index) => {
+                const pass = hypr(list, part)
+                if (pass.gap) trouble.push("part " + index + " leaves no screen on")
+                if (pass.lost) trouble.push("part " + index + " mirrors a source that is not on")
+                list = pass.list.map(monitor => { const kept = Object.assign({}, monitor); delete kept.lost; return kept })
+            })
+            return trouble
+        }
+        T.eq([walk(beamerOff, panelOff), walk(panelOff, mirrored), walk(mirrored, panelOff), walk(mirrored, shut.target),
+              walk(live, mirrored), walk(panelOff, live), walk(live, panelOff)], [[], [], [], [], [], [], []],
+             "the steps of each switch go through Hyprland's pass without a gap or a lost mirror")
 
         // ---- Which monitors are connected -----------------------------------
         T.eq(P.setKey(live), P.setKey(D.update(live, "eDP-1", { disabled: true })), "on or off is the same set")

@@ -92,9 +92,7 @@ ShellPanel {
     // (`stepBack`); on the overview it closes the panel. A handler, not `onEscapePressed`:
     // that runs before the close, never instead of it.
     escapeHandler: () => {
-        const shownPage = detailLoader.item
-        if (shownPage && typeof shownPage.stepBack === "function" && shownPage.stepBack() === true) return true
-        const next = Quick.pageAfterEscape(root.page)
+        const next = Quick.escapeStep(root.page, detailLoader.item)
         if (next === null) return false
         root.page = next
         return true

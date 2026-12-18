@@ -76,3 +76,11 @@ function settingsPage(name) {
 function pageAfterEscape(page) {
     return String(page || "").length ? "" : null
 }
+
+// Escape in the control center, as its escapeHandler takes it: the shown page's own
+// step first (an app's menu open on the background apps page, `stepBack`), which
+// keeps the page; else pageAfterEscape. The page to show, or null for the close.
+function escapeStep(page, shownPage) {
+    if (shownPage && typeof shownPage.stepBack === "function" && shownPage.stepBack() === true) return String(page || "")
+    return pageAfterEscape(page)
+}
