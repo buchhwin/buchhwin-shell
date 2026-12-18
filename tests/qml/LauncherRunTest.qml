@@ -19,48 +19,46 @@ ShellRoot {
         T.eq([LauncherService.modeFor("$100 to eur").id, LauncherService.modeFor("$ 100 to eur").id,
               LauncherService.modeFor("$7z x a.zip").id], ["apps", "run", "run"],
              "a dollar amount to convert is no command; a space or anything else after the $ is")
-        const run = LauncherService.results("$ htop", "All")
+        const run = LauncherService.results("$ htop")
         T.eq(run.map(entry => [entry.kind, entry.key, entry.title]), [["run", "run", "Run htop"]], "one row for the command")
         T.ok(typeof run[0].alternate === "function", "with a terminal as the alternate")
-        T.eq(LauncherService.results("$", "All"), [], "nothing typed after it: no row")
+        T.eq(LauncherService.results("$"), [], "nothing typed after it: no row")
         T.eq(JSON.parse(LauncherService.describe("$ make")), [{ kind: "run", key: "run", title: "Run make",
              subtitle: "Enter runs it · Ctrl+Enter in a terminal" }], "the IPC view of it")
         // Every source of the plain search, with nothing to find.
-        T.ok(Array.isArray(LauncherService.results("zzqx", "All")), "a plain query asks every source")
-        T.ok(Array.isArray(LauncherService.results("zzqx", "Internet")), "a category leaves the other sources out")
-        T.eq(LauncherService.results("= 12 * (3 + 4)", "All").map(entry => entry.title), ["84"], "the calculator as before")
-        T.eq(LauncherService.results("= 10 km to mi", "All"), [], "a conversion is not there at once")
+        T.ok(Array.isArray(LauncherService.results("zzqx")), "a plain query asks every source")
+        T.eq(LauncherService.results("= 12 * (3 + 4)").map(entry => entry.title), ["84"], "the calculator as before")
+        T.eq(LauncherService.results("= 10 km to mi"), [], "a conversion is not there at once")
         LauncherService.checkQalc()
-        wait.start()
+        // qalc's first start in an empty cache, the typing debounce and the parse take
+        // their time under the suite's parallel load: polled, not one fixed wait.
+        T.waitUntil(root, () => LauncherService.qalcMissing || LauncherService.results("= 10 km to mi").length === 1,
+                    8000, () => root.checkConversion())
     }
 
-    Timer {
-        id: wait
-        interval: 2500
-        onTriggered: {
-            if (LauncherService.qalcMissing) {
-                console.warn("LauncherRunTest: qalc is not installed here, the conversion is not checked")
-            } else {
-                const rows = LauncherService.results("= 10 km to mi", "All")
-                T.eq(rows.map(entry => [entry.kind, entry.key, entry.title]), [["calculator", "convert", "6.21371 mi"]],
-                     "qalc's answer, once the typing has settled, rounded to read")
-                T.ok(rows.length === 1 && rows[0].subtitle.indexOf("10 kilometers") === 0, "read as it was meant")
-                T.ok(rows.length === 1 && rows[0].subtitle.indexOf("6.213711922 mi") > 0, "the full answer in the second line")
-                T.eq(LauncherService.results("10 km to mi", "All")[0].key, "convert", "and first in the plain search")
-            }
-            LauncherService.launcherClosed()
-            T.eq(LauncherService.convertAnswers, {}, "closing the launcher forgets the answers")
-            T.eq(LauncherService.recentPath, "", "and lets the recent files go")
-            if (LauncherService.qalcMissing) {
-                T.finish("LauncherRunTest")
-                return
-            }
-            // A run the close overtakes: its answer comes for no one.
-            LauncherService.queueConversion(C.parse("20 C in F"))
-            LauncherService.startConversion()
-            LauncherService.launcherClosed()
-            overtaken.start()
+    function checkConversion() {
+        if (LauncherService.qalcMissing) {
+            console.warn("LauncherRunTest: qalc is not installed here, the conversion is not checked")
+        } else {
+            const rows = LauncherService.results("= 10 km to mi")
+            T.eq(rows.map(entry => [entry.kind, entry.key, entry.title]), [["calculator", "convert", "6.21371 mi"]],
+                 "qalc's answer, once the typing has settled, rounded to read")
+            T.ok(rows.length === 1 && rows[0].subtitle.indexOf("10 kilometers") === 0, "read as it was meant")
+            T.ok(rows.length === 1 && rows[0].subtitle.indexOf("6.213711922 mi") > 0, "the full answer in the second line")
+            T.eq(LauncherService.results("10 km to mi")[0].key, "convert", "and first in the plain search")
         }
+        LauncherService.launcherClosed()
+        T.eq(LauncherService.convertAnswers, {}, "closing the launcher forgets the answers")
+        T.eq(LauncherService.recentPath, "", "and lets the recent files go")
+        if (LauncherService.qalcMissing) {
+            T.finish("LauncherRunTest")
+            return
+        }
+        // A run the close overtakes: its answer comes for no one.
+        LauncherService.queueConversion(C.parse("20 C in F"))
+        LauncherService.startConversion()
+        LauncherService.launcherClosed()
+        overtaken.start()
     }
 
     Timer {

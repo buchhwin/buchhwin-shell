@@ -55,10 +55,15 @@ ShellRoot {
         }
     }
 
+    // Once the fixture is there: the sweep looks into the directory only once, and a
+    // sweep before mkdir and touch finished would find nothing to delete.
     Timer {
         id: first
-        interval: 100
+        interval: 20
+        repeat: true
         onTriggered: {
+            if (shell.running) return
+            stop()
             const list = ClipboardService.parse(root.listing)
             T.eq(list.filter(entry => entry.image).map(entry => entry.thumb), ["1-10x10-1KiB.png", "3-20x20-2KiB.png"],
                  "the list names its previews")

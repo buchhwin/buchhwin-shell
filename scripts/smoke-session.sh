@@ -338,6 +338,39 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
     notch_state() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.expanded'; }
     # What it shows, not only that it opened: an empty notch must fail.
     notch_rows() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.rows | length'; }
+    notch_get() { quickshell ipc --path "$config_path" call notch get | jq -r "$1"; }
+    # poll_for WANT CMD...: CMD's output until it is WANT, at most about 3 s (under
+    # load transitions take longer); prints the last reading.
+    poll_for() {
+      local want=$1 got=""
+      shift
+      for _ in {1..30}; do
+        got=$("$@" 2>/dev/null) || got=""
+        [[ $got == "$want" ]] && break
+        sleep 0.1
+      done
+      printf '%s' "$got"
+    }
+    # focus_buchtest: SUPER+R and `notch expand` act on the focused monitor
+    # (PanelService.focusedScreen), and focus can leave BUCHTEST for the nested
+    # window's other output when the host's pointer or keyboard enters it
+    # (testing.md pitfalls 229, 246). Focus it, put the pointer back on it, and wait
+    # until Hyprland says so; DIAG lines if it never does.
+    buchtest_focused() { hyprctl -j monitors 2>/dev/null | jq -e '.[] | select(.name == "BUCHTEST") | .focused' >/dev/null; }
+    focus_diag() {
+      printf 'DIAG focus: %s  cursor: %s  bars: %s\n' "$(hyprctl -j monitors | jq -c '[.[] | {name, focused}]')" \
+        "$(hyprctl cursorpos)" "$(notch_get '.bars | keys | join(",")')"
+    }
+    focus_buchtest() {
+      for _ in 1 2 3; do
+        hyprctl dispatch 'hl.dsp.focus({ monitor = "BUCHTEST" })' >/dev/null 2>&1 || true
+        pointer_at "$centre" "$bottom" || true
+        for _ in {1..10}; do buchtest_focused && return 0; sleep 0.1; done
+      done
+      printf 'note     BUCHTEST did not take the focus (%s)\n' "$1"
+      focus_diag
+      return 1
+    }
     pointer_at "$centre" 12 || true
     hover_readings=$pointer_readings
     sleep 0.6
@@ -374,24 +407,25 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
     # (built as shown, so warnings reach the log) and refuses unknown names; reopened
     # it is on Start.
     notch_page() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.page'; }
+    focus_buchtest "notch pages" || true
     quickshell ipc --path "$config_path" call notch expand >/dev/null
-    sleep 1
-    first_page=$(notch_page)
+    poll_for true notch_state >/dev/null
+    first_page=$(poll_for start notch_page)
     notch_pages=$(quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.pages | join(" ")')
     missed=""
     for name in $notch_pages; do
       quickshell ipc --path "$config_path" call notch page "$name" >/dev/null
-      sleep 0.6
-      [[ $(notch_page) == "$name" ]] || missed+=" $name"
+      [[ $(poll_for "$name" notch_page) == "$name" ]] || missed+=" $name"
     done
     unknown=$(quickshell ipc --path "$config_path" call notch page nowhere)
     quickshell ipc --path "$config_path" call notch collapse >/dev/null
-    sleep 0.8
+    poll_for false notch_state >/dev/null
+    focus_buchtest "notch reopened" || true
     quickshell ipc --path "$config_path" call notch expand >/dev/null
-    sleep 1
-    reopened=$(notch_page)
+    poll_for true notch_state >/dev/null
+    reopened=$(poll_for start notch_page)
     quickshell ipc --path "$config_path" call notch collapse >/dev/null
-    sleep 0.8
+    poll_for false notch_state >/dev/null
     if [[ $first_page == start && $notch_pages == start* && -z $missed && $unknown == false && $reopened == start ]]; then
       printf 'ok       the open notch shows its pages (%s) and opens on Start again\n' "$notch_pages"
     else
@@ -417,11 +451,16 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
         sleep 0.3
         "$project_dir/scripts/nested-pointer" "${steps[@]}" sleep 200 >/dev/null 2>&1 || true
         printf 'end %s\n' "$RANDOM" > "$drag_signal"
-        sleep 1
       }
+      # Each landing polled until both the place and the windows' band say so (the
+      # band follows the remap a moment later).
+      moved_off() { [[ $(notch_place) != '"home"' && $(top_reserved) -gt 0 ]] 2>/dev/null && echo yes; }
+      moved_home() { [[ $(notch_place) == '"home"' && $(top_reserved) -gt 0 ]] 2>/dev/null && echo yes; }
       drag_notch "$centre" "$(( centre / 3 ))"
+      poll_for yes moved_off >/dev/null
       moved=$(notch_place); moved_reserve=$(top_reserved)
       drag_notch "$(( centre / 3 ))" "$(( centre + 10 ))"
+      poll_for yes moved_home >/dev/null
       homed=$(notch_place); homed_reserve=$(top_reserved)
       pointer_at "$centre" "$bottom" || true
       if [[ $moved != home && $moved != null && ${moved_reserve:-0} -gt 0 && $homed == '"home"' && ${homed_reserve:-0} -gt 0 ]]; then
@@ -434,7 +473,13 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       # On a side: the top is free, a resting pointer on the tab does not open it, a
       # click does, a click elsewhere closes it.
       quickshell ipc --path "$config_path" call notch place BUCHTEST left 0.5 >/dev/null 2>&1 || true
-      sleep 1
+      # Shown on the left edge and the top free; a pointer arriving before the
+      # remapped surface hovers nothing, so a moment more as at the first click.
+      side_ready() {
+        [[ $(top_reserved) == 0 && $(notch_get '"\(.screens.BUCHTEST.edge) \(.screens.BUCHTEST.shown)"') == "left true" ]] && echo yes
+      }
+      poll_for yes side_ready >/dev/null
+      sleep 0.3
       side_reserve=$(top_reserved)
       side_y=$(( $(jq '.height / .scale | floor' <<<"$monitor") / 2 ))
       pointer_at 6 "$side_y" || true
@@ -459,53 +504,70 @@ if [[ ${1:-} == --nested && ${BUCHHWIN_SMOKE_POINTER:-1} == 1 ]]; then
       # band across the top, SUPER+R again gives it back its place.
       bar_layer() { hyprctl -j layers | jq -r '[.BUCHTEST.levels[][] | select(.namespace == "buchhwin-notch-bar")] | length'; }
       home_band=$(top_reserved)
+      # Read from the layers, not `notch get`: where the notch is drawn, not stored.
+      notch_x() { hyprctl -j layers | jq -r '[.BUCHTEST.levels[][] | select(.namespace == "buchhwin-notch")][0].x'; }
+      notch_home() { notch_get '.screens.BUCHTEST.home'; }
+      bar_stored() { notch_get '.bars | has("BUCHTEST")'; }
+      # The side step ended with the notch sent home: where home is drawn.
+      poll_for true notch_home >/dev/null
+      home_x=$(notch_x)
       quickshell ipc --path "$config_path" call notch place BUCHTEST top 0.25 >/dev/null 2>&1 || true
-      sleep 1
-      pointer_at "$centre" "$bottom" || true
-      hyprctl dispatch 'hl.dsp.focus({ monitor = "BUCHTEST" })' >/dev/null 2>&1 || true
+      poll_for false notch_home >/dev/null
+      focus_buchtest "first SUPER+R" || true
       "$project_dir/scripts/nested-keys" combo SUPER+R >/dev/null 2>&1 || true
-      bar_on=""
-      for _ in {1..20}; do sleep 0.1; bar_on=$(bar_layer); [[ $bar_on == 1 ]] && break; done
-      sleep 0.8
-      bar_band=$(top_reserved)
-      bar_stored=$(quickshell ipc --path "$config_path" call notch get | jq -r '.bars | has("BUCHTEST")')
-      bar_notch_x=$(hyprctl -j layers | jq -r '[.BUCHTEST.levels[][] | select(.namespace == "buchhwin-notch")][0].x')
+      bar_on=$(poll_for 1 bar_layer)
+      bar_band=$(poll_for "$home_band" top_reserved)
+      bar_stored=$(bar_stored)
+      bar_notch_x=$(poll_for "$home_x" notch_x)
+      focus_buchtest "second SUPER+R" || true
       "$project_dir/scripts/nested-keys" combo SUPER+R >/dev/null 2>&1 || true
-      bar_off=""
-      for _ in {1..30}; do sleep 0.1; bar_off=$(bar_layer); [[ $bar_off == 0 ]] && break; done
-      sleep 1
-      bar_back=$(notch_place)
+      bar_off=$(poll_for 0 bar_layer)
+      # Back off home: the notch reports itself away from home and is drawn elsewhere
+      # (the stored place, which the band never writes, would pass either way).
+      bar_back=$(poll_for false notch_home)
+      drawn_away() { local x; x=$(notch_x); [[ $x =~ ^-?[0-9]+$ && $x != "$home_x" ]] && echo yes; }
+      back_x=""
+      if [[ $(poll_for yes drawn_away) == yes ]]; then back_x=$(notch_x); fi
       quickshell ipc --path "$config_path" call notch home BUCHTEST >/dev/null 2>&1 || true
-      sleep 1
-      home_x=$(hyprctl -j layers | jq -r '[.BUCHTEST.levels[][] | select(.namespace == "buchhwin-notch")][0].x')
-      if [[ $bar_on == 1 && $bar_stored == true && $bar_band == "$home_band" && $bar_notch_x == "$home_x" && $bar_off == 0 && $bar_back == 0.25 ]]; then
+      poll_for true notch_home >/dev/null
+      if [[ $bar_on == 1 && $bar_stored == true && $bar_band == "$home_band" && $bar_notch_x == "$home_x" && $bar_off == 0 \
+            && $bar_back == false && -n $back_x ]]; then
         printf 'ok       SUPER+R grows the notch into a bar at home and gives it back its place\n'
       else
-        printf 'failed   notch bar (band: %s, stored: %s, windows band %s vs %s, notch at %s vs home %s, closed: %s, back to: %s)\n' \
-          "$bar_on" "$bar_stored" "$bar_band" "$home_band" "$bar_notch_x" "$home_x" "$bar_off" "$bar_back"
+        printf 'failed   notch bar (band: %s, stored: %s, windows band %s vs %s, notch at %s vs home %s, closed: %s, at home after: %s, drawn at %s)\n' \
+          "$bar_on" "$bar_stored" "$bar_band" "$home_band" "$bar_notch_x" "$home_x" "$bar_off" "$bar_back" "${back_x:-home}"
+        focus_diag
         status=1
       fi
       # At home the notch opens under the band (the band goes in while it is busy), and
       # a band closed there keeps its empty surface for the next SUPER+R.
       notch_busy() { quickshell ipc --path "$config_path" call notch get | jq -r '.screens.BUCHTEST.busy'; }
+      # From no band anywhere, whatever the step before left: a band at home keeps its
+      # surface when closed, so only `.bars` tells on from off.
+      for name in $(notch_get '.bars | keys[]'); do
+        quickshell ipc --path "$config_path" call notch setBar "$name" false >/dev/null 2>&1 || true
+      done
+      poll_for false bar_stored >/dev/null
+      focus_buchtest "SUPER+R under the band" || true
       "$project_dir/scripts/nested-keys" combo SUPER+R >/dev/null 2>&1 || true
-      sleep 1
+      busy_band=$(poll_for true bar_stored)
+      focus_buchtest "expand under the band" || true
       quickshell ipc --path "$config_path" call notch expand >/dev/null 2>&1 || true
-      busy_open=""
-      for _ in {1..20}; do sleep 0.1; busy_open=$(notch_busy); [[ $busy_open == true ]] && break; done
+      busy_open=$(poll_for true notch_busy)
       quickshell ipc --path "$config_path" call notch collapse >/dev/null 2>&1 || true
-      busy_shut=""
-      for _ in {1..20}; do sleep 0.1; busy_shut=$(notch_busy); [[ $busy_shut == false ]] && break; done
-      sleep 0.5
+      busy_shut=$(poll_for false notch_busy)
+      focus_buchtest "SUPER+R closing the band" || true
       "$project_dir/scripts/nested-keys" combo SUPER+R >/dev/null 2>&1 || true
-      sleep 1.5
+      kept_stored=$(poll_for false bar_stored)
+      # Kept is a surface that does not go: read once it had time to.
+      sleep 0.5
       kept=$(bar_layer)
-      kept_stored=$(quickshell ipc --path "$config_path" call notch get | jq -r '.bars | has("BUCHTEST")')
-      if [[ $busy_open == true && $busy_shut == false && $kept == 1 && $kept_stored == false ]]; then
+      if [[ $busy_band == true && $busy_open == true && $busy_shut == false && $kept == 1 && $kept_stored == false ]]; then
         printf 'ok       under the band the notch still opens, and a band closed at home keeps its surface\n'
       else
-        printf 'failed   notch busy under the band (opened: %s, closed: %s, surface kept: %s, still stored: %s)\n' \
-          "$busy_open" "$busy_shut" "$kept" "$kept_stored"
+        printf 'failed   notch busy under the band (band: %s, opened: %s, closed: %s, surface kept: %s, still stored: %s)\n' \
+          "$busy_band" "$busy_open" "$busy_shut" "$kept" "$kept_stored"
+        focus_diag
         status=1
       fi
     fi
