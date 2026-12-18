@@ -15,12 +15,13 @@ function toneSample(tone) {
 }
 
 // A skin tone is written straight after the emoji, and only where Unicode says
-// one belongs: everything else is returned untouched.
+// one belongs: everything else is returned untouched. It takes the place of an
+// emoji form's U+FE0F (victory hand), as Unicode spells the toned one.
 function withTone(entry, tone) {
     if (!entry) return ""
     const index = Math.max(0, Math.min(TONES.length - 1, Math.floor(Number(tone) || 0)))
     if (!index || entry.m !== 1) return entry.e
-    return entry.e + TONES[index]
+    return entry.e.replace(/\uFE0F$/, "") + TONES[index]
 }
 
 // The base emoji of something that may already carry a tone, so a remembered
@@ -89,14 +90,21 @@ function remember(recent, text) {
 }
 
 // The remembered emoji as list entries, so the grid can show them like the
-// rest. One that is no longer in the list (an older build) is dropped.
+// rest. One picked in a skin tone keeps it and takes no second one; one
+// without is the list's own (the chosen tone applies, as everywhere). Matched
+// without U+FE0F, which an older list left out; one that is no longer in the
+// list (an older build) is dropped.
 function recentEntries(recent, list) {
+    const key = text => String(text).replace(/\uFE0F/g, "")
     const byText = {}
-    for (const entry of list || []) byText[entry.e] = entry
+    for (const entry of list || []) byText[key(entry.e)] = entry
     const rows = []
     for (const value of recent || []) {
-        const base = byText[withoutTone(value)]
-        if (base) rows.push({ e: value, n: base.n, k: base.k, g: "recent", m: base.m })
+        const plain = withoutTone(value)
+        const base = byText[key(plain)]
+        if (!base) continue
+        const toned = plain !== value
+        rows.push({ e: toned ? value : base.e, n: base.n, k: base.k, g: "recent", m: toned ? 0 : base.m })
     }
     return rows
 }

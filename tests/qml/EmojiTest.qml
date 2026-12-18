@@ -83,6 +83,25 @@ ShellRoot {
         T.eq(entries[0].n, tonable.n, "and it is named after the one it came from")
         T.ok(entries.every(entry => entry.g === "recent"), "they are all in the recent group")
         T.eq(entries.length, 2, "one that is no longer in the list is dropped")
+        T.eq([E.withTone(entries[0], 3), E.withTone(entries[0], 1)], [tonable.e + "\u{1F3FD}", tonable.e + "\u{1F3FD}"],
+             "and takes no second tone, whichever is chosen now")
+        const untoned = E.recentEntries([tonable.e], list)[0]
+        T.eq(E.withTone(untoned, 1), tonable.e + "\u{1F3FB}", "one picked without a tone takes the chosen one")
+        T.eq(E.recentEntries(["\u2764"], list).map(entry => entry.e), ["\u2764\uFE0F"],
+             "one remembered without its emoji form is the list's")
+
+        // ---- text by default ---------------------------------------------------
+        // Red heart, sun, airplane, warning, white flag: emoji that are text unless
+        // asked, in the list in their emoji form (scripts/build-emoji-data.py).
+        const spelled = list.map(entry => entry.e)
+        T.ok(["\u2764\uFE0F", "\u2600\uFE0F", "\u2708\uFE0F", "\u26A0\uFE0F", "\u{1F3F3}\uFE0F", "\u{1F3F4}\u200D\u2620\uFE0F"]
+             .every(text => spelled.indexOf(text) >= 0), "the red heart, sun, airplane, warning and the flags are there")
+        T.ok(data.groups.filter(group => ["travel", "symbols", "flags"].indexOf(group.key) >= 0)
+                 .every(group => list.some(entry => entry.e === group.icon && entry.g === group.key)),
+             "the airplane, heart and flag of the tabs are in their own groups")
+        T.eq(spelled.filter(text => /^[0-9#*]/.test(text)), [], "a digit, # or * is typed, not picked")
+        const victory = list.find(entry => entry.e === "\u270C\uFE0F")
+        T.eq([victory.m, E.withTone(victory, 3)], [1, "\u270C\u{1F3FD}"], "a tone takes the place of the emoji form")
 
         T.finish("EmojiTest")
     }

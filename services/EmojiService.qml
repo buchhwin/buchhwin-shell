@@ -41,13 +41,14 @@ Singleton {
 
     function setTone(value) { SettingsService.set("emoji.tone", value) }
 
-    // Picking one: it goes to the clipboard. The shell never types into another window: the
-    // panel holds the keyboard until it closes, and a keystroke sent afterwards would land
-    // wherever the focus went.
+    // Picking one: it goes to the clipboard through wl-copy, as the clipboard panel's copies
+    // do: one the shell owns (Quickshell.clipboardText) is gone when the shell restarts. The
+    // shell never types into another window: the panel holds the keyboard until it closes,
+    // and a keystroke sent afterwards would land wherever the focus went.
     function pick(entry) {
         const value = text(entry)
         if (!value.length) return ""
-        Quickshell.clipboardText = value
+        Quickshell.execDetached(["wl-copy", "--", value])
         recent = Logic.remember(recent, value)
         recentFile.setText(Logic.serializeRecent(recent))
         return value
@@ -78,7 +79,7 @@ Singleton {
         atomicWrites: true
         printErrors: false
         watchChanges: false
-        Component.onCompleted: reload()
+        // Read once by its preload (the default), when the service is first built.
         onLoaded: root.recent = Logic.parseRecent(text())
     }
 }

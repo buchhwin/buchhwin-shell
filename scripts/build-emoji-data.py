@@ -10,10 +10,12 @@ The result is checked in, so the shell needs neither this script nor the
 cldr-emoji-annotation package at runtime.
 
 What counts as an emoji is Unicode's own answer
-(/usr/share/unicode/ucd/emoji/emoji-data.txt, Emoji_Presentation): CLDR also
-annotates braces, digits and mathematical signs, and those are characters, not
-emoji. The names and the search words then come from CLDR
-(/usr/share/unicode/cldr/common/annotations/en.xml).
+(/usr/share/unicode/ucd/emoji/emoji-data.txt, Emoji, less the ASCII digits, #
+and *): CLDR also annotates braces, digits and mathematical signs, and those
+are characters, not emoji. One that is text by default (red heart, sun,
+airplane: Emoji without Emoji_Presentation) is written with U+FE0F, its emoji
+form, alone and inside a joined sequence. The names and the search words then
+come from CLDR (/usr/share/unicode/cldr/common/annotations/en.xml).
 
 The groups are ours: CLDR has none, and the file that carries them
 (emoji-test.txt) is not packaged on Fedora, so they are the code point ranges
@@ -69,6 +71,7 @@ RANGES = [
     (0x1F30D, 0x1F320, "travel"),
     (0x1F3E0, 0x1F3F0, "travel"),
     (0x1F6D0, 0x1F6FF, "travel"),
+    (0x2708, 0x2708, "travel"),
     (0x1F4A1, 0x1F4FF, "objects"),
     (0x1F5A5, 0x1F5FF, "objects"),
     (0x1F9EA, 0x1F9FF, "objects"),
@@ -121,15 +124,20 @@ def property_set(path, name):
     return found
 
 
-def is_emoji(text, presentation):
+# Emoji by Unicode's data, but keycap bases first of all: a digit, # and * are
+# typed, not picked.
+NOT_EMOJI = set(range(0x30, 0x3A)) | {0x23, 0x2A}
+
+
+def is_emoji(text, emoji):
     """CLDR annotates braces, digits and mathematical signs too."""
     if not text:
         return False
-    if ord(text[0]) in presentation:
+    if ord(text[0]) in emoji:
         return True
     # A sequence is an emoji when it is built from ones: a flag is two regional
     # indicators, a family is people joined with a zero-width joiner.
-    return len(text) > 1 and any(ord(ch) in presentation for ch in text)
+    return len(text) > 1 and any(ord(ch) in emoji for ch in text)
 
 
 def read_annotations(path):
@@ -144,20 +152,24 @@ def read_annotations(path):
 
 
 def qualified(text, presentation):
-    """A sequence joined with U+200D whose first character is text by default
-    (heart on fire, mending heart, broken chain) asks for its emoji form after
-    that character, the way Unicode spells the fully qualified sequence.
-    Without it the heart was drawn from the text font beside a coloured
-    flame."""
-    if "\u200d" not in text or ord(text[0]) in presentation or text[1:2] == "\ufe0f":
-        return text
-    return text[0] + "\ufe0f" + text[1:]
+    """An emoji that is text by default (red heart, airplane) asks for its
+    emoji form, U+FE0F, after it, alone and as each part of a sequence joined
+    with U+200D (heart on fire, pirate flag), the way Unicode spells the fully
+    qualified emoji. Without it the heart was drawn from the text font beside a
+    coloured flame. A flag or keycap is left as it is."""
+    def part(piece):
+        if len(piece) != 1 or ord(piece) in presentation:
+            return piece
+        return piece + "\ufe0f"
+    if "\u200d" not in text:
+        return part(text)
+    return "\u200d".join(part(piece) for piece in text.split("\u200d"))
 
 
-def build(rows, presentation, tonable):
+def build(rows, emoji_set, presentation, tonable):
     emoji = []
     for text, fields in rows.items():
-        if not is_emoji(text, presentation):
+        if not is_emoji(text, emoji_set):
             continue
         if any(ord(ch) in SKIN_TONES for ch in text):
             continue
@@ -194,7 +206,8 @@ def main():
     if DERIVED.exists():
         for text, fields in read_annotations(DERIVED).items():
             rows.setdefault(text, fields)
-    data = build(rows, property_set(EMOJI_DATA, "Emoji_Presentation"),
+    data = build(rows, property_set(EMOJI_DATA, "Emoji") - NOT_EMOJI,
+                 property_set(EMOJI_DATA, "Emoji_Presentation"),
                  property_set(EMOJI_DATA, "Emoji_Modifier_Base"))
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
     counts = {}
