@@ -197,7 +197,7 @@ install_lid() {
   local template="$custom_dir/system-auth"
   local matches
   matches=$(grep -cE '^auth[[:space:]]+sufficient[[:space:]]+pam_fprintd\.so' "$template" || true)
-  if [[ $matches != 1 ]] || ! grep -E '^auth[[:space:]]+sufficient[[:space:]]+pam_fprintd\.so' "$template" | grep -qF -- "$condition"; then
+  if [[ $matches != 1 ]] || ! grep -E '^auth[[:space:]]+sufficient[[:space:]]+pam_fprintd\.so' "$template" | grep -F -- "$condition" >/dev/null; then
     abort_install "Unexpected pam_fprintd line(s) in the $profile profile. Nothing changed."
   fi
   local line_with_condition="$pam_line $condition"

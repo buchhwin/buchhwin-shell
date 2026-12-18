@@ -31,6 +31,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     container: fedora:44
+    # A hung test ends the job here, not after GitHub's six hours.
+    timeout-minutes: 30
     steps:
       - name: Install what the checks need
         run: |
@@ -45,6 +47,10 @@ jobs:
             hyprland quickshell \
             git jq zsh python3 python3-pillow python3-dbus tar findutils diffutils which gzip procps-ng \
             qt6-qtdeclarative-devel dbus-daemon
+          # The X11 pointer plugin builds against the Copr's headers, as on a user's
+          # Fedora, and the nested smoke's input tools build too. A name gone from the
+          # repositories fails the package-list step below; here the build is skipped.
+          dnf -y install --skip-unavailable gcc-c++ pkgconf-pkg-config hyprland-devel wayland-devel
 
       - uses: actions/checkout@v5
         with:
@@ -71,8 +77,8 @@ jobs:
 
       - name: Every service loads
         # Fedora's Quickshell is a 0.2.1 snapshot, older than the 0.3 the shell is made
-        # on: reported without failing the run; on Arch it fails.
-        continue-on-error: true
+        # on, and the one a Fedora machine runs: every service loads there too, so a
+        # failure here is real.
         shell: bash
         run: |
           set -eux
@@ -160,6 +166,7 @@ jobs:
   test-arch:
     runs-on: ubuntu-latest
     container: archlinux:latest
+    timeout-minutes: 30
     env:
       # The image generates no locale; C.UTF-8 is glibc's own.
       LANG: C.UTF-8
@@ -223,7 +230,8 @@ jobs:
 
       - name: What doctor.sh finds on the installed list
         # The whole Arch list is installed, so every miss is the list's. Strict, with
-        # Brave (AUR) the one allowed miss. Not blocking until its findings are triaged.
+        # what neither list installs allowed: Brave (AUR), and the optional qalc,
+        # tesseract and flatpak. Not blocking until its findings are triaged.
         continue-on-error: true
         shell: bash
         run: |
@@ -233,7 +241,7 @@ jobs:
             cd "'"$GITHUB_WORKSPACE"'"
             export XDG_RUNTIME_DIR=/tmp/xdg-ci LANG=C.UTF-8
             install/install.sh --apply
-            BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser qalc tesseract" scripts/doctor.sh
+            BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser qalc tesseract flatpak" scripts/doctor.sh
           '
 
       - name: shellcheck (not blocking until the first triage)
@@ -241,7 +249,12 @@ jobs:
         shell: bash
         run: |
           pacman -S --noconfirm --needed shellcheck
-          shellcheck -S warning install/*.sh install/lib/*.sh install/packages/*.sh scripts/*.sh scripts/lib/*.sh
+          # The scripts without .sh too: the login launcher and its wrapper, the PAM lid
+          # helper, xdg-open, the CLI, the nested input tools, and the tests.
+          shellcheck -S warning install/*.sh install/lib/*.sh install/packages/*.sh scripts/*.sh scripts/lib/*.sh \
+            scripts/buchhwin scripts/nested-keys scripts/nested-pointer \
+            session/buchhwin-shell-session session/buchhwin-shell-session-wrapper session/bin/xdg-open \
+            session/pam/buchhwin-lid-closed tests/*.sh
 
       - name: Versions
         # Into the run's summary: which Quickshell and Hyprland. Never fails.

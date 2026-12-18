@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Packages for Fedora, sourced by install/bootstrap.sh after the distribution
 # was detected (install/lib/distro.sh). install/packages/arch.sh defines the
 # same names for Arch Linux.

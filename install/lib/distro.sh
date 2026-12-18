@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Which distribution the installers are running on, and the package-manager
 # commands that differ. Sourced, not run:
 #
