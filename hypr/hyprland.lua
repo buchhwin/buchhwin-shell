@@ -479,7 +479,7 @@ hl.layer_rule({ name = "buchhwin-notch-drag-noblur", match = { namespace = "^(bu
 -- dock): the compositor's layer animation on top doubled the fade and slid the
 -- dock on remaps. Notification popups keep the compositor's fade-out. One regex
 -- without a comma: checks.py's parser splits a rule at its first comma.
-hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|emoji|eventEditor|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|colorPicker|trayMenu|notch-bar))$" }, no_anim = true })
+hl.layer_rule({ name = "buchhwin-self-animated", match = { namespace = "^(buchhwin-(batteryPopup|bluetoothPopup|clipboard|controlCenter|dashboard|emoji|eventsPopup|launcher|mediaPopup|networkPopup|notifications|overview|pairing|powerMenu|privacyPopup|settings|shortcutSheet|systemPopup|volumePopup|vpnPopup|wallpaperPicker|weatherPopup|wifiPassword|switcher|osd|dockMenu|dock|dock-preview|colorPicker|trayMenu|notch-bar))$" }, no_anim = true })
 -- Citrix's own dialogs (class Wfica, title "wfica") open on a workspace of their
 -- choosing: floating, centred and pinned they show where the session is.
 hl.window_rule({

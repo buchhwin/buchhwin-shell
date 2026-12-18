@@ -5,23 +5,19 @@ import qs.theme
 import qs.services
 import qs.shell.components
 
-// Events of one day with a coloured bar, time range, title and location.
-// A click opens the event details (editing happens in Merkuro).
+// Events of one day with a coloured bar, time range and title, all of them (the caller
+// scrolls). A click opens the event in the dashboard's day pane, or says `chosen` to a list
+// that is in that pane already.
 ColumnLayout {
     id: root
     property date day: new Date()
     property bool isToday: false
     // Only today's events that have not ended (events popup); `day` is ignored.
     property bool remainingOnly: false
-    // Arguments that reopen the calling panel when the event dialog closes.
-    property var returnArgs: undefined
+    // The day pane opens the event itself.
+    property bool choosesHere: false
+    signal chosen(var event)
     readonly property var all: remainingOnly ? CalendarService.remainingToday(WallClock.minute) : CalendarService.eventsFor(day)
-    // How many rows the caller has room for. Zero is no limit, which is what
-    // a popup that scrolls wants; a card in a grid cell passes what fits, so
-    // a short cell shows fewer events rather than the top half of all of them.
-    property int maxRows: 0
-    readonly property var events: root.maxRows > 0 ? root.all.slice(0, root.maxRows) : root.all
-    readonly property int hidden: root.all.length - root.events.length
     readonly property string status: CalendarService.status
     spacing: Metrics.spaceSm
 
@@ -55,7 +51,7 @@ ColumnLayout {
     }
 
     Repeater {
-        model: root.events
+        model: root.all
         // Not a `ListRow`: the colour bar down its side has no equivalent there, and
         // time-above-title reads as caption-over-body. The hover and press tokens are
         // ListRow's own.
@@ -81,7 +77,10 @@ ColumnLayout {
             // name for the screen reader.
             property bool focusOnTab: false
             activeFocusOnTab: focusOnTab
-            function activate() { CalendarService.openEvent(eventRow.modelData, root.returnArgs) }
+            function activate() {
+                if (root.choosesHere) root.chosen(eventRow.modelData)
+                else CalendarService.openEvent(eventRow.modelData)
+            }
             Keys.onReturnPressed: eventRow.activate()
             Keys.onEnterPressed: eventRow.activate()
             Keys.onSpacePressed: eventRow.activate()
@@ -151,16 +150,5 @@ ColumnLayout {
                 }
             }
         }
-    }
-
-
-    ShellText {
-        Layout.fillWidth: true
-        visible: root.hidden > 0
-        role: "small"
-        muted: true
-        // Last, not first: the events are what the list is for, and the count
-        // is only there so a shortened list does not look like the whole day.
-        text: root.hidden === 1 ? "1 more event" : root.hidden + " more events"
     }
 }

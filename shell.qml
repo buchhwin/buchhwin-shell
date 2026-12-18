@@ -225,9 +225,15 @@ ShellRoot {
         id: dashboardIpc
         target: "dashboard"
         function toggle(): void { PanelService.toggle("dashboard") }
-        // Which cards it has.
-        function get(): string { return JSON.stringify({ cards: LayoutService.dashboardTypes }) }
+        // Which cards it has, and its day pane: closed, "list" or "form", with the day.
+        function get(): string {
+            const pane = dashboard.paneOpen && dashboard.pane ? dashboard.pane.mode : "closed"
+            return JSON.stringify({ cards: LayoutService.dashboardTypes, pane: pane,
+                                    day: pane === "closed" ? "" : dashboard.pane.dayKey() })
+        }
         function open(): void { PanelService.open("dashboard") }
+        // Opens it with the day pane on DAY (YYYY-MM-DD), as a click on that day does.
+        function day(day: string): void { PanelService.open("dashboard", { day: day, pane: "day" }) }
         function close(): void { PanelService.close("dashboard") }
     }
 
@@ -330,8 +336,8 @@ ShellRoot {
             const found = CalendarService.meetingFor(events[index])
             return found && CalendarService.join(events[index]) ? found.service : ""
         }
-        // New-event dialog for today in dry-run mode: saving shows the
-        // request that would be sent instead of sending it.
+        // The dashboard's new-event form for today in dry-run mode: saving
+        // shows the request that would be sent instead of sending it.
         function editorPreview(): void {
             CalendarService.editorPreview = true
             CalendarService.openEditor(new Date())
@@ -833,10 +839,7 @@ ShellRoot {
         }
     }
 
-    DashboardPanel {}
-    // The event editor keeps an unsaved draft in itself: it stays built
-    // while it holds one (EventEditor's holdsInput).
-    LazyLoader { source: PanelService.demanded.eventEditor === true ? "shell/dashboard/EventEditor.qml" : ""; active: source.length > 0 }
+    DashboardPanel { id: dashboard }
     LazyLoader { source: PanelService.demanded.wifiPassword === true ? "shell/network/WifiDialog.qml" : ""; active: source.length > 0 }
     LazyLoader { source: PanelService.demanded.pairing === true ? "shell/bluetooth/PairingDialog.qml" : ""; active: source.length > 0 }
     Osd { id: osd }

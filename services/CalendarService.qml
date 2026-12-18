@@ -74,10 +74,11 @@ Singleton {
     readonly property var eventDays: {
         const unused = revision
         const keys = {}
-        if (!backendItem) return keys
+        if (!backendItem && !previewEvents) return keys
         const range = Logic.monthRange(viewYear, viewMonth)
         for (let day = range.start; day < range.end; day = Logic.addDays(day, 1)) {
-            const events = backendItem.eventsOn(backendItem.viewCalendar, day)
+            const events = previewEvents ? Logic.eventsForDay(previewEvents, day)
+                : backendItem.eventsOn(backendItem.viewCalendar, day)
             if (events.length) keys[Logic.dayKey(day)] = events[0].color || true
         }
         return keys
@@ -164,16 +165,16 @@ Singleton {
         return command + "\n" + JSON.stringify(request, null, 2)
     }
 
-    function openEditor(day, returnArgs) {
+    // A new event and an existing one are edited in the dashboard's day pane
+    // (shell/dashboard/DayPane.qml): these open the dashboard on that day with its form.
+    function openEditor(day) {
         // Without the bindings a new event can only be made in Merkuro.
         if (writesBlocked) { openManager(); return }
-        resetSave()
-        PanelService.openOver("eventEditor", { mode: "new", day: Logic.dayKey(day) }, returnArgs)
+        PanelService.open("dashboard", { day: Logic.dayKey(day), pane: "new" })
     }
-    function openEvent(event, returnArgs) {
-        resetSave()
-        resolveEvent(event)
-        PanelService.openOver("eventEditor", { mode: "details", event: event }, returnArgs)
+    function openEvent(event) {
+        if (!event) return
+        PanelService.open("dashboard", { day: Logic.dayKey(event.start), pane: "event", event: event })
     }
     function resetSave() {
         if (saveState === "saving") return

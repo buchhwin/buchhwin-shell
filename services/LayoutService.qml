@@ -5,10 +5,10 @@ import QtQuick
 import "LayoutLogic.js" as Logic
 import "../config/migrations/Migrations.js" as Migrations
 
-// The layout (layout.json, schema v5): the control center's tiles, the dashboard's cards, the
+// The layout (layout.json, schema v6): the control center's tiles, the dashboard's cards, the
 // notch's strip, the dock and the lock screen; each surface shows the stored list. A file of
-// another version is read by config/migrations/Migrations.js (an older one as none, a newer
-// one read-only).
+// another version is read by config/migrations/Migrations.js (a v5 one moved on, an older one
+// as none, a newer one read-only).
 Singleton {
     id: root
 
@@ -66,8 +66,8 @@ Singleton {
     // The lock screen's grid. The lock screen is another process and only reads this file.
     readonly property var lockLayout: config.lock || Logic.defaultLock()
 
-    // The control center's tiles and the dashboard's cards, read only. The panels' widths are
-    // settings (desktop.quickWidth, desktop.dashboardWidth).
+    // The control center's tiles and the dashboard's cards, read only. The control center's
+    // width is a setting (desktop.quickWidth), the dashboard's its cards'.
     readonly property var quick: config.quick || Logic.defaultQuick()
     readonly property var quickTypes: Logic.quickTypes(quick)
     readonly property var quickItems: Logic.quickItems(quick)
@@ -129,12 +129,12 @@ Singleton {
         readOnlyReason = unreadableReason.length ? unreadableReason : result.error || ""
         if (readOnly)
             console.warn("buchhwin-shell: layout is read-only:", readOnlyReason)
-        // A file older than v5 is read as none, and one with profiles is folded
-        // (LayoutLogic.foldProfiles): either is kept beside it (layout.v<N>.backup.json)
+        // A file of an older version is moved on or read as none, and one with profiles is
+        // folded (LayoutLogic.foldProfiles): either is kept beside it (Migrations.backupName)
         // before it is written over.
         const folded = result.ok && Logic.hasProfiles(result.config)
         const migrated = result.ok && (folded || (result.changed && result.from >= 1))
-        backupVersion = migrated ? result.from : 0
+        backupName = migrated ? Migrations.backupName(result.from, result.to) : ""
         config = Logic.sanitize(result.config)
         if (!loaded) layoutWasEmpty = result.ok && result.blank === true && !unreadableReason.length
         loaded = true
@@ -248,13 +248,13 @@ Singleton {
         }
     }
 
-    // The version the backup below is of; 0 while no older file was read, so nothing is
-    // written.
-    property int backupVersion: 0
+    // The name the backup below is written under; "" while no older file was read, so nothing
+    // is written.
+    property string backupName: ""
 
     FileView {
         id: backupFile
-        path: Paths.configDir + "/layout.v" + Math.max(1, root.backupVersion) + ".backup.json"
+        path: root.backupName.length ? Paths.configDir + "/" + root.backupName : ""
         printErrors: false
         // As private as the file it is a copy of.
         onSaved: Quickshell.execDetached(["chmod", "600", "--", path])

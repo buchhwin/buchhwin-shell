@@ -169,16 +169,17 @@ Singleton {
     // What one sheet column needs before a third column is worth having.
     readonly property int shortcutColumnWidth: Math.round(380 * Typography.scale)
     // The dashboard's grid is coarser than the control center's: a layout caps a cell at six rows.
-    readonly property int dashboardWidth: 900
     readonly property int dashboardMinWidth: 420
     readonly property int dashboardMaxWidth: 1600
     readonly property int dashboardGridUnit: 64
     readonly property int dashboardGridCell: 420
     readonly property int dashboardGridColumns: 3
-    // New-event dialog.
-    readonly property int eventEditorWidth: 460
+    // The day pane beside it (a day's events, the event form): a card as wide as the month's,
+    // wider with the interface text.
+    readonly property int dayPaneWidth: Math.round(dashboardGridCell * Math.max(1, Typography.scale))
     readonly property int formLabelWidth: 64
     readonly property int timeFieldWidth: 84
+    readonly property int dateFieldWidth: 116
     // Small popups opened from a pill or widget (Wi-Fi, Bluetooth, media …).
     readonly property int popupWidth: 380
     // Settings' spacing scale.

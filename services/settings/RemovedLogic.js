@@ -25,7 +25,9 @@ var REMOVED = [
                // The calendar is always read; updates are checked once a day.
                "calendar.enabled", "updates.checkHours",
                // The lock screen's corner options.
-               "lock.showStatus", "lock.showPowerButtons"]
+               "lock.showStatus", "lock.showPowerButtons",
+               // The dashboard is as wide as its cards (the month alone, a day's pane beside it).
+               "desktop.dashboardWidth"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

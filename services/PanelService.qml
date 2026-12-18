@@ -130,7 +130,7 @@ Singleton {
     // session. Opening one that is not there asks for it (`demanded`) and waits for it to
     // report in (`pending`); neither `active` nor the scrim moves before, or the scrim would
     // dim over nothing and catch the next click. A loader whose feature is off builds nothing.
-    readonly property var lazyPanels: ["dockMenu", "settings", "eventEditor",
+    readonly property var lazyPanels: ["dockMenu", "settings",
                                        "wifiPassword", "pairing", "powerMenu", "shortcutSheet",
                                        "emoji", "wallpaperPicker", "clipboard", "notifications", "trayMenu"]
     // Counted, not flagged: a loader switched off and on builds the new panel before the old
@@ -306,7 +306,7 @@ Singleton {
     // handover too, though `active` is already empty when it runs.
     property bool handingBack: false
 
-    // Dialogs (Wi-Fi password, pairing, event editor) opened over a panel
+    // Dialogs (Wi-Fi password, pairing) opened over a panel
     // return to it when they close. The panel reopens with its previous
     // arguments (e.g. its place below a pill) plus `returnArgs` (e.g. the
     // settings page or the selected day).

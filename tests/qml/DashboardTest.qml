@@ -7,6 +7,7 @@ import "../../services/LayoutLogic.js" as L
 // The dashboard's cards: the catalogue, and the surface they sit on - the
 // control center's surface with another catalogue, so most of this checks
 // that the shared reading really is shared. Which cards it shows is fixed.
+// And what an open and a day click ask of its day pane.
 ShellRoot {
     function types(dashboard) { return L.dashboardTypes(dashboard) }
 
@@ -14,8 +15,8 @@ ShellRoot {
         // ---- the catalogue --------------------------------------------------
         T.eq(D.label("calendar"), "Month", "a card has a name")
         T.eq(D.label("nonsense"), "nonsense", "an unknown type is its own name")
-        T.eq([D.isKnown("calendar"), D.isKnown("agenda"), D.isKnown("nonsense")], [true, false, false],
-             "known and not - the week and day card is gone, so it is not one of them")
+        T.eq([D.isKnown("calendar"), D.isKnown("agenda"), D.isKnown("events"), D.isKnown("nonsense")], [true, false, false, false],
+             "known and not - the week and day card is gone, and the day's events are the day pane now")
         // A start size that cannot be stored is not a start size: the layout
         // file clamps every cell to GRID_MAX_H, so nothing may begin above it.
         T.ok(D.catalogue.every(card => card.h >= 1 && card.h <= L.GRID_MAX_H),
@@ -28,11 +29,15 @@ ShellRoot {
 
         // ---- the surface ----------------------------------------------------
         const d = L.defaultDashboard()
-        // The shipped cards, the day's events a row shorter than they start.
-        T.eq(types(d), ["calendar", "notes", "events"], "the dashboard it starts with")
+        // The month alone: a day's events open beside it.
+        T.eq(types(d), ["calendar"], "the dashboard it starts with")
         T.ok(types(d).every(type => D.isKnown(type)), "and every one of them is in the catalogue")
         T.eq(L.dashboardItems(d)[0].id, "dashboard-1", "ids are the surface's own")
-        T.eq(L.dashboardItems(d).map(card => [card.w, card.h]), [[1, 5], [1, 3], [1, 2]], "a card is stored with its size")
+        T.eq(L.dashboardItems(d).map(card => [card.w, card.h]), [[1, 5]], "a card is stored with its size")
+        T.eq(types(L.sanitizeDashboard({ dashboard: [{ id: "a", items: [{ type: "calendar" }] }, { id: "b", items: [{ type: "events" }] }] })),
+             ["calendar"], "a stored day's events card is dropped as it is read")
+        T.eq(types(L.sanitizeDashboard({ dashboard: [{ id: "b", items: [{ type: "events" }] }] })), ["calendar"],
+             "and a dashboard of nothing else is the shipped one")
 
         // Sanitizing: the same rules the control center's tiles get.
         T.eq(types(L.sanitizeDashboard(null)), types(d), "nothing becomes the default")
@@ -80,6 +85,21 @@ ShellRoot {
         // cannot see the registry, so it cannot tell it from a typo.
         T.eq(types(L.sanitizeDashboard({ dashboard: [{ id: "c", items: [{ type: "cpu" }] }] })), ["cpu"],
              "a widget on the dashboard is kept")
+
+        // ---- the day pane -----------------------------------------------------
+        const asked = D.paneArgs({ day: "2026-12-15", pane: "new" })
+        T.eq([asked.day.getFullYear(), asked.day.getMonth(), asked.day.getDate(), asked.pane, asked.event],
+             [2026, 11, 15, "new", null], "an open for a new event: the day and its form")
+        const event = { title: "Sample", start: new Date(2026, 11, 15, 9) }
+        T.eq(D.paneArgs({ day: "2026-12-15", pane: "event", event: event }).event, event, "an event's open carries it")
+        T.eq(D.paneArgs({ day: "2026-12-15" }).pane, "", "a day alone opens no pane")
+        T.eq(D.paneArgs({ day: "2026-12-15", pane: "agenda" }).pane, "", "nor does a mode it does not know")
+        T.eq([D.paneArgs({ pane: "day" }).day, D.paneArgs({ pane: "day" }).pane], [null, ""], "no day, no pane")
+        T.eq(D.paneArgs({ day: "15.12.2026", pane: "day" }).day, null, "a day that is no date is none")
+        T.eq(D.paneArgs(undefined).pane, "", "and nothing asks for nothing")
+        const day = new Date(2026, 11, 15), later = new Date(2026, 11, 15, 18), other = new Date(2026, 11, 16)
+        T.eq([D.clickCloses(true, day, later), D.clickCloses(true, day, other), D.clickCloses(false, day, day)],
+             [true, false, false], "the open pane's own day closes it; another day or a closed pane opens it")
 
         T.finish("DashboardTest")
     }

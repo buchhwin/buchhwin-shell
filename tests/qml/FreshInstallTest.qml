@@ -46,14 +46,14 @@ ShellRoot {
                  [["wifi", "dnd", "bluetooth", "battery", "audio", "brightness", "media"],
                   [[1, 2], [1, 2], [1, 2], [1, 2], [2, 2], [2, 2], [2, 2]]], "the shipped tiles, at their sizes")
             T.eq([L.dashboardTypes(config.dashboard), config.dashboard.dashboard.map(pill => pill.items[0].h)],
-                 [["calendar", "notes", "events"], [5, 3, 2]], "the shipped cards")
+                 [["calendar"], [5]], "the shipped card: the month")
             T.eq([L.notchItems(config.notch, "collapsed").map(item => item.type), config.dock.pins,
                   L.lockTypes(config.lock), config.lock.lock.map(pill => [pill.items[0].w, pill.items[0].h])],
                  [["clock"], ["@files", "@terminal", "@browser"], ["clock", "date"], [[2, 5], [2, 1]]],
                  "the shipped notch, dock and lock screen")
             T.eq(Object.keys(L.FIRST_START_SETTINGS).filter(path => SettingsService.value(path) !== L.FIRST_START_SETTINGS[path]),
                  [], "and the shipped setup's settings")
-            T.eq(config.configVersion, 5, "a v5 layout")
+            T.eq(config.configVersion, 6, "a v6 layout")
             T.finish("FreshInstallTest")
         }
     }

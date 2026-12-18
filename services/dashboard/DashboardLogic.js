@@ -14,7 +14,6 @@ var catalogue = [
     // Five rows, because the month is six weeks: header, weekday names and six rows of days need 346 px;
     // four rows hid the sixth week. DashboardCardTest measures the grid against this.
     { type: "calendar", label: "Month", icon: "󰃭", w: 1, h: 5, minH: 5 },
-    { type: "events", label: "The day's events", icon: "󰸗", w: 1, h: 3, minH: 2 },
     // Their start heights are *not* the control center's: a row there is 30 px and here 64. A player at
     // one row is not a player, and meters with nothing to read them by are no readout - hence the minimums.
     { type: "media", label: "Playing", icon: "󰎆", w: 1, h: 3, minH: 2 },
@@ -62,4 +61,22 @@ function shownSize(type, w, h) {
 
 function isKnown(type) {
     return entry(type) !== null
+}
+
+// ---- the day pane -----------------------------------------------------------------
+// What an open asks of the dashboard (PanelService args): a day ("YYYY-MM-DD") and its pane
+// with the list ("day"), a new event ("new") or an event ("event"). A day that is no date
+// asks for nothing, and no pane without a day.
+var PANE_MODES = ["day", "new", "event"]
+function paneArgs(args) {
+    const parts = String(args && args.day || "").split("-").map(Number)
+    const valid = parts.length === 3 && parts.every(part => Number.isInteger(part) && part > 0)
+    const day = valid ? new Date(parts[0], parts[1] - 1, parts[2]) : null
+    const pane = day && PANE_MODES.indexOf(args.pane) >= 0 ? args.pane : ""
+    return { day: day, pane: pane, event: pane === "event" ? args.event || null : null }
+}
+
+// A day clicked in the month: the open pane's own day closes it, any other opens it there.
+function clickCloses(paneOpen, shownDay, clicked) {
+    return paneOpen === true && !!shownDay && !!clicked && shownDay.toDateString() === clicked.toDateString()
 }

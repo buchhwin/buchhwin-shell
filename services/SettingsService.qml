@@ -56,10 +56,8 @@ Singleton {
             // center there (ScreenCorners).
             "hotCorner": true,
             "osd": true,
-            // The control center's and the dashboard's width (their height follows their
-            // content).
+            // The control center's width (its height follows its content).
             "quickWidth": 590,
-            "dashboardWidth": 890,
             // Settings' own size as the window was last closed (Hyprland sizes it).
             "settingsWidth": 1349,
             "settingsHeight": 970

@@ -14,7 +14,12 @@ ColumnLayout {
     property var eventDays: ({})
     property date selectedDate: today
     property bool selectable: false
+    // Whether the chosen day is drawn as chosen (the dashboard: while its day pane is open).
+    property bool markSelected: true
     signal daySelected(date day)
+    // A day cell clicked or chosen with the keys, before `daySelected`; the title's way back
+    // to today is not one.
+    signal dayClicked(date day)
     spacing: Metrics.spaceMd
     // The open notch's calendar draws the month without its header, on black, smaller.
     property bool showHeader: true
@@ -44,6 +49,7 @@ ColumnLayout {
     function choose(cell, refocus) {
         const date = cell.modelData.date
         const inMonth = cell.modelData.inMonth
+        root.dayClicked(date)
         root.daySelected(date)
         root.selectedDate = date
         if (!inMonth) {
@@ -85,7 +91,7 @@ ColumnLayout {
                 day: day.getDate(),
                 inMonth: day.getMonth() === month,
                 today: day.toDateString() === root.today.toDateString(),
-                selected: root.selectable && dayKey === selectedKey,
+                selected: root.selectable && root.markSelected && dayKey === selectedKey,
                 hasEvents: root.eventDays[dayKey] !== undefined,
                 eventColor: typeof root.eventDays[dayKey] === "string" ? root.eventDays[dayKey] : ""
             })

@@ -12,8 +12,9 @@ import "../../services/appearance/TimeFormat.js" as TimeFormat
 import "../../services/appearance/DateFormat.js" as DateFormat
 import "../../services/notch/NotchLogic.js" as NotchLogic
 
-// Time / weather / calendar dashboard (Super+K or click on the clock).
-// Weather comes from Open-Meteo, events from the KDE calendars (Akonadi).
+// The dashboard (Super+K or a click on the clock): the stored cards, the month alone unless
+// layout.json says more. A day clicked in the month opens the day pane at the card's left
+// (DayPane): that day's events and the event form. Events come from the KDE calendars.
 ShellPanel {
     id: root
     keyNavigation: true
@@ -25,23 +26,23 @@ ShellPanel {
     // before, and a click on it sends the dashboard back where it came from, the time
     // flying home with it.
     clockItem: headerClock
-    // The dashboard is a fixed grid of the stored cards. Its width is the one settings.json
-    // keeps (desktop.dashboardWidth); without one, the width the month needs. Its height
-    // follows the cards.
+    // The dashboard is a fixed grid of the stored cards, as many columns wide as its widest
+    // card (one for the month). Its height follows the cards, or the day pane where that is
+    // taller.
+    readonly property int cardColumns: Math.max(1, Math.min(Metrics.dashboardGridColumns,
+        Math.max.apply(null, [1].concat(LayoutService.dashboardItems.map(item => item.w)))))
     readonly property real minPanelHeight: header.height + Metrics.dashboardGridUnit
         + Metrics.panelPadding * 2 + Metrics.panelGap
     sizeBounds: ({ minWidth: Metrics.dashboardMinWidth,
                                          maxWidth: Metrics.dashboardMaxWidth,
-                                         width: Metrics.dashboardWidth,
                                          minHeight: minPanelHeight,
                                          room: roomBelowTop })
-    readonly property var box: Arrange.panelBox(SettingsService.value("desktop.dashboardWidth"), 0,
-                                                sizeBounds)
+    readonly property var box: Arrange.panelBox(cardColumns * Metrics.dashboardGridCell
+        + (cardColumns - 1) * Metrics.cardGridGap + Metrics.panelPadding * 2, 0, sizeBounds)
     cardWidth: box.width
     cardHeight: box.height
     // Set on every open (`onWantedChanged`). Not bound to the clock: that moved the day
-    // every minute before the first open, and the hidden events card rebuilt its list each
-    // time.
+    // every minute before the first open.
     property date selectedDay: new Date()
     readonly property bool selectedIsToday: selectedDay.toDateString() === today.toDateString()
     // The day, not the minute: bound to the minute clock the month grid's 42 cells were
@@ -52,8 +53,53 @@ ShellPanel {
         const date = now || clock.date
         if (date.toDateString() !== today.toDateString()) today = date
     }
-    // Dialogs opened from here (new event, event details) return to this day.
-    readonly property var returnArgs: ({ day: SettingsService.locale.toString(selectedDay, "yyyy-MM-dd") })
+
+    // ---- the day pane --------------------------------------------------------------
+    // Closed on every open; a day clicked in the month opens it, the same day or Escape
+    // closes it, another day moves it there. Built on the first click and kept
+    // (`paneBuilt`); while it is closed it costs its objects and nothing else.
+    property bool paneOpen: false
+    property bool paneBuilt: false
+    readonly property var pane: paneLoader.item
+    sideWidth: paneOpen ? Metrics.dayPaneWidth + Metrics.cardGridGap : 0
+    sideReserve: Metrics.dayPaneWidth + Metrics.cardGridGap
+    // Escape closes the pane first, the dashboard with the next one.
+    escapeHandler: () => {
+        if (!root.paneOpen) return false
+        root.closePane(true)
+        return true
+    }
+    function openPane(day) {
+        showDay(day)
+        paneBuilt = true
+        paneOpen = true
+        paneLoader.item.showList()
+    }
+    // `discard`: a form in it is thrown away rather than kept for its next open.
+    function closePane(discard) {
+        if (pane) pane.leaveForm(discard === true)
+        paneOpen = false
+    }
+    function dayClicked(day) {
+        if (Dash.clickCloses(paneOpen, selectedDay, day)) closePane(false)
+        else openPane(day)
+    }
+    // What the panel was opened with: a day (`day`), and its pane with the list (`pane:
+    // "day"`), a new event (`"new"`) or an event (`"event"`, `event`); CalendarService's
+    // openEditor and openEvent come here.
+    function takeArgs(args) {
+        closePane(false)
+        const asked = Dash.paneArgs(args)
+        if (asked.day) showDay(asked.day)
+        if (!asked.pane.length) return
+        openPane(asked.day)
+        if (asked.pane === "new") pane.newEvent()
+        else if (asked.pane === "event") pane.editEvent(asked.event)
+    }
+    Connections {
+        target: root.wanted ? PanelService : null
+        function onArgsChanged() { root.takeArgs(PanelService.args || {}) }
+    }
 
     // Only while the dashboard is shown, so a closed panel does not wake once a minute.
     // Enabled again it reads the time at once, but it may still be paused in the turn the
@@ -93,17 +139,18 @@ ShellPanel {
             takeToday(now)
             if (monthGrid) monthGrid.reset()
             selectedDay = now
-            const parts = String(PanelService.args.day || "").split("-").map(Number)
-            if (parts.length === 3 && parts.every(part => part > 0))
-                showDay(new Date(parts[0], parts[1] - 1, parts[2]))
+            takeArgs(PanelService.args || {})
             syncMonth()
             WeatherService.track()
         } else {
             WeatherService.untrack()
+            // A dry run (`calendar editorPreview`) lasts until the dashboard closes.
+            CalendarService.editorPreview = false
         }
     }
 
     ColumnLayout {
+        id: column
         width: parent.width
         spacing: Metrics.panelGap
 
@@ -190,8 +237,36 @@ ShellPanel {
         }
     }
 
+    // The day pane at the card's left: the card stands out by `sideWidth` there (ShellPanel)
+    // and the pane slides out from under the month with it, clipped to the part already out.
+    Item {
+        id: paneClip
+        x: -root.sideShown
+        width: Math.max(0, root.sideShown - Metrics.cardGridGap)
+        height: root.paneOpen && root.pane
+            ? Math.max(column.height, Math.min(root.pane.wantedHeight, root.paneRoom)) : column.height
+        visible: width > 0
+        clip: true
+        Loader {
+            id: paneLoader
+            x: paneClip.width - width
+            width: Metrics.dayPaneWidth
+            height: parent.height
+            active: root.paneBuilt
+            sourceComponent: DayPane {
+                day: root.selectedDay
+                isToday: root.selectedIsToday
+                headerHeight: header.height
+                gap: Metrics.panelGap
+                live: root.openProgress === 1
+            }
+        }
+    }
+    // The most the pane may be tall: the room below the panel's top.
+    readonly property real paneRoom: Math.max(0, root.roomBelowTop - Metrics.panelPadding * 2)
+
     // The cards wait for the first open: a session that never opens the dashboard would
-    // hold its clock, forecasts, the month's 42 cells and the event list (some 6 MB). Built
+    // hold its clock, forecasts and the month's 42 cells. Built
     // in the turn the panel is asked for, they are on its first frame, and they stay for
     // the rest of the session.
     property bool cardsWanted: false
@@ -233,7 +308,6 @@ ShellPanel {
         case "clock": return clockCard
         case "weather": return weatherCard
         case "calendar": return calendarCard
-        case "events": return eventsCard
         case "media": return mediaCard
         case "system": return systemCard
         case "notes": return notesCard
@@ -327,7 +401,10 @@ ShellPanel {
                     eventDays: CalendarService.eventDays
                     onYearChanged: CalendarService.showMonth(year, month)
                     onMonthChanged: CalendarService.showMonth(year, month)
+                    // The chosen day is marked while its pane is open.
+                    markSelected: root.paneOpen
                     onDaySelected: day => root.selectedDay = day
+                    onDayClicked: day => root.dayClicked(day)
                     // The panel reaches for the grid rather than the other way
                     // round, because this card can be hidden or removed.
                     Component.onCompleted: root.monthGrid = grid
@@ -431,70 +508,6 @@ ShellPanel {
                 cellHeight: notesBody.height
                 fitClass: notesBody.cellFit
                 active: root.shown
-            }
-        }
-    }
-
-    Component {
-        id: eventsCard
-        Item {
-            id: eventsBody
-            readonly property bool shown: true
-            // One column has no room for two buttons beside a date.
-            readonly property bool narrow: gridW <= 1
-            CardSection {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: Math.max(implicitHeight, parent.height)
-
-                RowLayout {
-                    id: eventsHeader
-                    Layout.fillWidth: true
-                    ShellText {
-                        text: root.selectedIsToday ? "Today"
-                            : SettingsService.locale.toString(root.selectedDay, "dddd")
-                        role: "title"
-                    }
-                    Item { Layout.fillWidth: true }
-                    // Today's date is the clock card's, when it is on the
-                    // dashboard too: "Today" says the rest.
-                    ShellText {
-                        visible: !root.selectedIsToday || LayoutService.dashboardTypes.indexOf("clock") < 0
-                        text: DateFormat.date(root.selectedDay, SettingsService.locale, "short")
-                        role: "small"
-                        muted: true
-                    }
-                    ShellButton {
-                        focusOnTab: false
-                        icon: Icons.add
-                        variant: "ghost"
-                        compact: true
-                        // Merkuro takes it while the shell cannot write (CalendarService.openEditor).
-                        toolTip: CalendarService.writesBlocked ? "New event in Merkuro" : "New event"
-                        onClicked: CalendarService.openEditor(root.selectedDay, root.returnArgs)
-                    }
-                    ShellButton {
-                        focusOnTab: false
-                        icon: "󰃭"
-                        variant: "ghost"
-                        compact: true
-                        visible: !eventsBody.narrow
-                        toolTip: "Open in Merkuro"
-                        onClicked: CalendarService.openManager()
-                    }
-                }
-                EventList {
-                    Layout.fillWidth: true
-                    day: root.selectedDay
-                    isToday: root.selectedIsToday
-                    returnArgs: root.returnArgs
-                    // What the cell has room for under the header, counted the way the
-                    // notch's events block counts: a shorter card shows fewer events and
-                    // says how many it left out.
-                    maxRows: Fit.rowsFor(eventsBody.height - eventsHeader.height - Metrics.spaceMd * 3,
-                                         Metrics.rowHeight, Metrics.spaceSm)
-                }
             }
         }
     }

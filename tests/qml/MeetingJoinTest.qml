@@ -74,7 +74,7 @@ ShellRoot {
         T.eq(CalendarService.join(lunch), false, "no link, nothing to join")
         T.eq(CalendarService.nextJoin(at(9, 58)), null, "no events in the sandbox, none to join")
 
-        // The dashboard's list builds a Join button only in a meeting's row, not a
+        // The day pane's list builds a Join button only in a meeting's row, not a
         // hidden one in every row. Tomorrow's events, so the meeting has not ended.
         const tomorrow = new Date()
         tomorrow.setDate(tomorrow.getDate() + 1)
@@ -89,7 +89,7 @@ ShellRoot {
             for (const child of item.children || []) walk(child)
         }
         walk(list)
-        T.eq(list.events.length, 3, "three rows")
+        T.eq(list.all.length, 3, "three rows")
         T.eq(joins.length, 1, "one Join button, in the meeting's row only")
         T.eq(joins.length ? [joins[0].visible, joins[0].event.title] : [], [true, "Weekly"], "shown, for the meeting")
         list.destroy()

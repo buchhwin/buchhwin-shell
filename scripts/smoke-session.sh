@@ -621,11 +621,10 @@ if [[ ${1:-} == --nested ]]; then
     [[ -z $(popup_is "") ]] || not_opened+=("$panel (did not close)")
   done
   # The lazy panels the walk above misses, compiled on first open: each opens once
-  # without sending anything (event editor dry run, Wi-Fi dialog, sample pairing).
-  for lazy in shortcutSheet eventEditor wifiPassword pairing; do
+  # without sending anything (Wi-Fi dialog, sample pairing).
+  for lazy in shortcutSheet wifiPassword pairing; do
     case $lazy in
       shortcutSheet) ipc_call shortcuts openSheet >/dev/null ;;
-      eventEditor) ipc_call calendar editorPreview >/dev/null ;;
       wifiPassword) ipc_call network passwordDialog Example >/dev/null ;;
       pairing) ipc_call bluetooth previewPairing confirm >/dev/null ;;
     esac
@@ -634,6 +633,18 @@ if [[ ${1:-} == --nested ]]; then
     ipc_call popup close >/dev/null
     [[ -z $(popup_is "") ]] || not_opened+=("$lazy (did not close)")
   done
+  # The dashboard's day pane, built on its first use: a day, then the new-event form in a
+  # dry run (nothing is sent).
+  ipc_call dashboard day "$(date +%F)" >/dev/null
+  pane=""
+  for _ in {1..30}; do pane=$(ipc_call dashboard get | jq -r '.pane' 2>/dev/null); [[ $pane == list ]] && break; sleep 0.1; done
+  [[ $(popup_is dashboard) == dashboard && $pane == list ]] || not_opened+=("dashboard day pane (pane: ${pane:-none})")
+  ipc_call calendar editorPreview >/dev/null
+  pane=$(ipc_call dashboard get | jq -r '.pane' 2>/dev/null)
+  [[ $(popup_is dashboard) == dashboard && $pane == form ]] || not_opened+=("dashboard event form (pane: ${pane:-none})")
+  walked=$(( walked + 2 ))
+  ipc_call popup close >/dev/null
+  [[ -z $(popup_is "") ]] || not_opened+=("dashboard with its day pane (did not close)")
   if (( ${#not_opened[@]} == 0 )); then
     printf 'ok       %d settings pages, control center pages, popups and panels open and close\n' "$walked"
   else

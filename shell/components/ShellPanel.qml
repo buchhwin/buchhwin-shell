@@ -192,6 +192,26 @@ PanelWindow {
     }
     default property alias content: body.data
     readonly property alias card: card
+
+    // ---- a pane beside the card ---------------------------------------------
+    // The card can stand out to its left by `sideWidth` (the dashboard's day pane): it grows
+    // to the left while its own content stays where it was, and what the content places at a
+    // negative x shows there. `sideShown` follows on the in-panel spring. Near the screen's
+    // left edge the card moves right as far as the pane needs.
+    property real sideWidth: 0
+    property real sideShown: sideWidth
+    Behavior on sideShown {
+        enabled: window.glidesHeight
+        SpringMotion { kind: "standard" }
+    }
+    readonly property bool sideUsed: sideWidth > 0 || sideShown > 0
+    // The room the surface keeps for the pane from the panel's open on: a surface that grows
+    // to the left moves under a pointer that stands still, and the compositor tells the
+    // client nothing until it moves - a second click on the same spot landed a pane's width
+    // to the left.
+    property real sideReserve: 0
+    readonly property real sideRoom: Math.max(sideWidth, sideReserve)
+    readonly property real sideClear: sideGlued && sideLeft ? 0 : gluedToEdge ? leftOffset + earSize : leftOffset
     // For content in a Loader, where a bare `progress` is the Loader's own.
     readonly property real openProgress: handedOver ? 0 : progress.value
     // Out of something that stood there the card is there at once; handed
@@ -280,7 +300,7 @@ PanelWindow {
     // Origin and target together, so the morph is never cut off.
     readonly property rect compactRect: {
         if (screenW <= 0) return Qt.rect(0, 0, screenW, screenH)
-        const r = Place.cardSurface({ x: card.placedX, y: card.placedY, width: card.targetWidth, height: card.targetHeight },
+        const r = Place.cardSurface({ x: card.placedX - sideRoom, y: card.placedY, width: card.targetWidth + sideRoom, height: card.targetHeight },
             hasOrigin ? { x: fromX, y: fromY, width: fromWidth, height: fromHeight } : null,
             surfacePad, screenW, screenH, stableSurfaceHeight)
         return Qt.rect(r.x, r.y, r.width, r.height)
@@ -595,9 +615,9 @@ PanelWindow {
                 Rectangle {
                     id: shadowCaster
                     visible: false
-                    x: window.shadowFromTarget ? card.placedX : card.x
+                    x: window.shadowFromTarget ? card.placedX - window.sideWidth : card.x
                     y: window.shadowFromTarget ? card.placedY : card.y
-                    width: window.shadowFromTarget ? card.targetWidth : card.width
+                    width: window.shadowFromTarget ? card.targetWidth + window.sideWidth : card.width
                     height: window.shadowFromTarget ? card.targetHeight : card.height
                     radius: card.radius
                     topLeftRadius: window.squareTopLeft ? 0 : card.radius
@@ -630,7 +650,7 @@ PanelWindow {
                         Scale {
                             origin.x: 0
                             origin.y: 0
-                            xScale: window.shadowFromTarget ? card.width / Math.max(1, card.targetWidth) : 1
+                            xScale: window.shadowFromTarget ? card.width / Math.max(1, card.targetWidth + window.sideWidth) : 1
                             yScale: window.shadowFromTarget ? card.height / Math.max(1, card.targetHeight) : 1
                         },
                         Translate {
@@ -708,8 +728,15 @@ PanelWindow {
             // Centred on the interpolated centre, so it widens out of the notch; reads
             // `growing`, not `width`, so the x binding does not depend on itself.
             readonly property real growing: grow(window.fromWidth, targetWidth)
-            readonly property real placedX: targetX
+            readonly property real placedX: window.sideWidth > 0
+                ? Math.max(targetX, Math.min(window.screenW - targetWidth, window.sideClear + window.sideWidth)) : targetX
             readonly property real placedY: targetY
+            // Moved aside for a pane at the screen's edge on the same spring as the pane.
+            property real shownX: placedX
+            Behavior on shownX {
+                enabled: window.glidesHeight && window.sideUsed
+                SpringMotion { kind: "standard" }
+            }
             // A page change inside an open panel glides to the new height (Full
             // motion, after the open morph); the surface already covers the way.
             property real shownHeight: targetHeight
@@ -724,9 +751,9 @@ PanelWindow {
                 enabled: window.glidesHeight
                 SpringMotion { kind: "standard" }
             }
-            width: growing
+            width: growing + window.sideShown
             height: grow(window.fromHeight, shownHeight)
-            x: grow(window.fromX + window.fromWidth / 2, placedX + targetWidth / 2) - growing / 2
+            x: grow(window.fromX + window.fromWidth / 2, shownX + targetWidth / 2) - growing / 2 - window.sideShown
             y: grow(window.fromY, shownY)
             radius: Metrics.radiusPanel
             // Escape from inside the panel: the card is an ancestor of the content.
@@ -766,7 +793,7 @@ PanelWindow {
                 z: 1
                 // Not anchors.fill: the content keeps its settled size while the card
                 // grows, so no layout runs per frame; centred, so it stands still.
-                x: Metrics.panelPadding + (card.width - card.targetWidth) / 2
+                x: Metrics.panelPadding + window.sideShown + (card.width - window.sideShown - card.targetWidth) / 2
                 y: Metrics.panelPadding
                 // Out of something that stood there, the content comes up with the grow.
                 opacity: window.heldOrigin ? progress.value : 1

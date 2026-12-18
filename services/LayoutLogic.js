@@ -3,6 +3,7 @@
 .import "dashboard/DashboardLogic.js" as DashboardLogic
 .import "lock/LockCatalogue.js" as LockCatalogue
 .import "notch/NotchLogic.js" as NotchLogic
+.import "../config/migrations/Migrations.js" as Migrations
 
 // Pure layout operations shared by LayoutService and the unit tests.
 var SIZES = ["small", "medium", "large"]
@@ -55,9 +56,9 @@ function itemOptions(type, options) {
     return result
 }
 
-// Widget types the shell no longer has: a placed one drew nothing, so it is dropped as the
-// layout is read.
-var REMOVED_TYPES = ["command1", "command2", "command3"]
+// Types the shell no longer has: a placed one drew nothing, so it is dropped as the layout is
+// read. `events` was the dashboard's day list, now the pane a day click opens.
+var REMOVED_TYPES = ["command1", "command2", "command3", "events"]
 function knownType(item) {
     return REMOVED_TYPES.indexOf(String(item && item.type)) < 0
 }
@@ -105,7 +106,7 @@ function foldProfiles(config) {
 // unchecked, and every part that comes out the same is the previous object (see keep).
 function sanitize(config, previous) {
     const before = previous && typeof previous === "object" ? previous : {}
-    const result = { configVersion: 5, quick: defaultQuick(), dashboard: defaultDashboard(),
+    const result = { configVersion: Migrations.CURRENT_VERSION, quick: defaultQuick(), dashboard: defaultDashboard(),
                      notch: defaultNotch(), dock: defaultDock(), lock: defaultLock() }
     if (!config || typeof config !== "object") return result
     const source = foldProfiles(config)
@@ -230,11 +231,10 @@ const QUICK = {
     sizeOf: QuickLogic.size,
     leastOf: QuickLogic.minSize
 }
-// The shipped cards: the day's events a row shorter than the catalogue's start size.
+// The shipped dashboard: the month alone; a day's events open beside it (DayPane).
 const DASHBOARD = {
     zone: "dashboard",
-    defaults: ["calendar", "notes", "events"],
-    sizes: { events: { w: 1, h: 2 } },
+    defaults: ["calendar"],
     sizeOf: DashboardLogic.size,
     leastOf: DashboardLogic.minSize
 }
@@ -252,7 +252,7 @@ const LOCK = {
 function tilePill(kind, type, id) {
     // A type the catalogue knows brings its own start size; anything else gets the
     // catalogue's fallback.
-    const size = (kind.sizes && kind.sizes[type]) || kind.sizeOf(type)
+    const size = kind.sizeOf(type)
     return { id: id, items: [{ type: type, display: "full", size: "small",
                                w: size.w, h: size.h, options: {} }] }
 }
