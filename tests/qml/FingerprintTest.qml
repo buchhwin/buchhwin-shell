@@ -27,8 +27,6 @@ ShellRoot {
              "The fingerprint service (fprintd) is not available", "service error")
         T.eq(F.parseList(undefined, 0).known, false, "nothing read yet")
 
-        T.eq([F.modeLabel("auto", false), F.modeLabel("auto", true), F.modeLabel("on", true), F.modeLabel("off", false)],
-             ["Automatic", "Automatic · lid closed", "On", "Off"], "mode labels")
         T.ok(F.modeState("auto", true).indexOf("lid is closed") >= 0, "automatic with a closed lid")
         T.ok(F.modeState("auto", false).indexOf("On right now") === 0, "automatic with an open lid")
         T.ok(F.modeState("off", true).indexOf("password only") >= 0, "off state")

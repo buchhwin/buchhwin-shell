@@ -46,10 +46,8 @@ function update(state, input) {
     return { state: { fired: fired }, warning: warning }
 }
 
-// The battery's state in words (PowerService.stateLabel).
-// state: { hasBattery, full, charging, onBattery, pendingCharge }
-// `charging` is UPower's Charging alone. PendingCharge on the charger is a battery held at its charge
-// threshold, which BAT0 reports as "Not charging", as Plasma does.
+// The notification for a crossed threshold (`kind` from the warning above): its title, body,
+// urgency and icon.
 function message(kind, percent, remaining) {
     const level = Math.round(Number(percent) || 0) + "%"
     const detail = remaining && remaining.length ? level + " · " + remaining : level + " remaining"

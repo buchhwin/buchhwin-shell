@@ -60,14 +60,6 @@ function parseList(text, exitCode) {
     return result
 }
 
-// Unlock mode (lock.fingerprint, see LockLogic.fingerprintEnabled) as a short
-// status for the control center tile.
-function modeLabel(mode, lidClosed) {
-    if (mode === "on") return "On"
-    if (mode === "off") return "Off"
-    return lidClosed === true ? "Automatic · lid closed" : "Automatic"
-}
-
 // What the lock screen does right now, for Settings > Lock Screen. `pamMissing` (pamLineMissing): the
 // reader is in no PAM stack the lock goes through, so no mode can offer it.
 function modeState(mode, lidClosed, pamMissing) {

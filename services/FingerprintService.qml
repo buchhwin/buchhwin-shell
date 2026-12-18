@@ -21,15 +21,11 @@ Singleton {
     readonly property bool known: reader.known
     readonly property bool available: reader.available
     readonly property var fingers: reader.fingers
-    // A reader with enrolled fingers (control center tile).
-    readonly property bool ready: available && fingers.length > 0
 
     // Unlock mode: auto | on | off (LockLogic.fingerprintEnabled).
     readonly property string mode: SettingsService.value("lock.fingerprint")
     property bool lidClosed: false
     readonly property bool enabledNow: LockLogic.fingerprintEnabled(mode, lidClosed)
-    readonly property string modeLabel: Logic.modeLabel(mode, lidClosed)
-    readonly property string modeState: Logic.modeState(mode, lidClosed)
     property real refreshedAt: 0
 
     function setMode(value) {

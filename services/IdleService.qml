@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
+import qs.theme
 import "power/DimLogic.js" as DimLogic
 import "power/StayAwakeLogic.js" as StayAwakeLogic
 import "lock/LockLogic.js" as LockLogic
@@ -38,8 +39,7 @@ Singleton {
     property string stayAwakeMode: "off"
     property double stayAwakeUntil: 0
     property double stayAwakeNow: 0
-    // The coffee cup.
-    readonly property string stayAwakeIcon: "󰅶"
+    readonly property string stayAwakeIcon: Icons.stayAwake
     // What a quick switch starts: the way the last hold chosen from a list ended
     // (power.stayAwakeLimit), an hour until there is one.
     readonly property string stayAwakeLimit: StayAwakeLogic.normalLimit(SettingsService.value("power.stayAwakeLimit"))

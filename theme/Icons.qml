@@ -72,6 +72,14 @@ Singleton {
     readonly property string unlock: "󰍀"
     // A security key (FIDO2): a shield with a key, unlike the bare key of a passphrase.
     readonly property string securityKey: "\u{f0bc4}"
+    // The fingerprint reader, wherever it is offered or asks.
+    readonly property string fingerprint: "\u{f0237}"
+    // Caps Lock on while a password is typed.
+    readonly property string capsLock: "\u{f0632}"
+    // Sending what was typed to be checked (the lock's password).
+    readonly property string submit: "\u{f0054}"
+    // Stay awake: the coffee cup.
+    readonly property string stayAwake: "\u{f0176}"
     // Font Awesome's outlined crescent: mdi has only a filled moon, which clashes with the line glyphs.
     readonly property string suspend: "\u{f186}"
     readonly property string logout: "󰍃"

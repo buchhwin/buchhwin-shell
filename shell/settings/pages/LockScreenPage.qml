@@ -51,7 +51,7 @@ ColumnLayout {
                 Layout.leftMargin: -Metrics.settingsCardPadX
                 Layout.rightMargin: -Metrics.settingsCardPadX
                 interactive: false
-                icon: "󰈷"
+                icon: Icons.fingerprint
                 active: FingerprintService.available && FingerprintService.fingers.length > 0
                 title: !FingerprintService.known ? "Looking for a fingerprint reader …"
                     : FingerprintService.available ? (FingerprintService.reader.device || "Fingerprint reader")
@@ -81,7 +81,7 @@ ColumnLayout {
                     current: FingerprintService.mode
                     options: [
                         { value: "auto", label: "Automatic", icon: "󰌢" },
-                        { value: "on", label: "On", icon: "󰈷" },
+                        { value: "on", label: "On", icon: Icons.fingerprint },
                         { value: "off", label: "Off", icon: Icons.lock }
                     ]
                     onSelected: value => FingerprintService.setMode(value)

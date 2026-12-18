@@ -151,7 +151,7 @@ Item {
             visible: opacity > 0
             opacity: root.length === 0 && root.lockedMinutes < 0 ? (keyBreath.running ? keyBreath.level : 1) : 0
             glyph: root.showsInput && root.lockState.keyStage ? Icons.securityKey
-                : root.showsInput && root.lockState.fingerprintStage ? "󰈷" : Icons.lock
+                : root.showsInput && root.lockState.fingerprintStage ? Icons.fingerprint : Icons.lock
             size: Metrics.iconSm
             color: root.refused ? Colors.dangerOnDark : root.alert ? Colors.warningOnDark
                 : root.lockState.busy ? Colors.notchSubtleText : Colors.notchMutedText
@@ -189,7 +189,7 @@ Item {
             anchors.leftMargin: root.sidePadding
             anchors.verticalCenter: parent.verticalCenter
             visible: root.typedLength > 0 && root.lockState.capsLock
-            glyph: "󰘲"
+            glyph: Icons.capsLock
             size: Metrics.iconSm
             color: Colors.notchMutedText
         }
@@ -253,7 +253,7 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
             Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
             Behavior on scale { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
-            ShellIcon { anchors.centerIn: parent; glyph: "󰁔"; size: Metrics.iconSm; color: Colors.notchText }
+            ShellIcon { anchors.centerIn: parent; glyph: Icons.submit; size: Metrics.iconSm; color: Colors.notchText }
             MouseArea {
                 id: submitMouse
                 anchors.fill: parent

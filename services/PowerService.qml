@@ -95,9 +95,9 @@ Singleton {
         sourceCheck.restart()
     }
 
-    // The lock process only shows the battery. Warnings and the power profile are the shell's,
-    // and `lockProcess` comes first so IdleService (lid handling included) is never created
-    // there.
+    // Warnings and the power profile are the shell's. The lock process draws no battery; should
+    // it ever pull this service in, these guards keep it inert there, and `lockProcess` comes
+    // first so IdleService (lid handling included) is never created there.
     readonly property bool lockProcess: LockLogic.lockProcess(Quickshell)
 
     function checkBattery() {
