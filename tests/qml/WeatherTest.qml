@@ -154,6 +154,8 @@ ShellRoot {
         T.eq(W.formatTemperature(-0.4), "0°", "no negative zero")
         T.eq(W.formatTemperature(17.6), "18°", "rounded temperature")
         T.eq(W.formatTemperature(null), "–", "missing temperature")
+        T.eq([W.rainChanceText(19), W.rainChanceText(20), W.rainChanceText(64), W.rainChanceText(null)],
+             ["", "20%", "64%", ""], "a rain chance shows from 20 % on, the hours' and the days' alike")
         // Location by IP (ipinfo.io), with a made-up place: city, region and the
         // coordinates rounded like a searched place.
         T.eq(W.parseIpLocation('{"ip":"192.0.2.1","city":"Sampletown","region":"Exampleland","country":"XX","loc":"12.34,56.78"}'),

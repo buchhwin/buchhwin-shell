@@ -140,9 +140,7 @@ ShellPanel {
             syncMonth()
             CalendarService.syncRemote()
             CalendarService.checkWriter()
-            WeatherService.track()
         } else {
-            WeatherService.untrack()
             // A dry run (`calendar editorPreview`) lasts until the dashboard closes.
             CalendarService.editorPreview = false
         }
@@ -376,6 +374,20 @@ ShellPanel {
         id: weatherCard
         Item {
             readonly property bool shown: true
+            // The forecast is fetched and refreshed while the dashboard is open with this card
+            // on it, as the system card samples; a dashboard without one asks for nothing (the
+            // notch asks for a stale forecast itself as it opens).
+            readonly property bool watching: root.shown
+            property bool tracked: false
+            onWatchingChanged: syncTracking()
+            Component.onCompleted: syncTracking()
+            Component.onDestruction: if (tracked) WeatherService.untrack()
+            function syncTracking() {
+                if (watching === tracked) return
+                tracked = watching
+                if (tracked) WeatherService.track()
+                else WeatherService.untrack()
+            }
             WeatherCard {
                 anchors.left: parent.left
                 anchors.right: parent.right

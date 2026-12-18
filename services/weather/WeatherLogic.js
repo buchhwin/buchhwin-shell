@@ -265,6 +265,13 @@ function formatTemperature(value) {
     return (rounded === 0 ? 0 : rounded) + "°"
 }
 
+// A rain chance worth a figure: from 20 % on, in the hours as in the days; below it,
+// nothing ("" - a missing one too).
+var rainShownFrom = 20
+function rainChanceText(value) {
+    return typeof value === "number" && isFinite(value) && value >= rainShownFrom ? Math.round(value) + "%" : ""
+}
+
 // Hours from the start of the place's current hour on (cached data ages). `offsetSeconds`: the
 // model's utcOffset; hours without `at` (an old cache) go by the machine's clock.
 function upcomingHours(hours, now, offsetSeconds) {

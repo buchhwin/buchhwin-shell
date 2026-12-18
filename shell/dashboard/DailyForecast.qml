@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
+import "../../services/weather/WeatherLogic.js" as WeatherLogic
 
 // Seven-day forecast: weekday, icon, rain chance and a min/max bar scaled to
 // the whole week.
@@ -65,7 +66,7 @@ CardSection {
             ShellText {
                 visible: !root.narrow
                 Layout.minimumWidth: Metrics.iconXl + Metrics.spaceMd
-                text: dayRow.modelData.precipitation !== null && dayRow.modelData.precipitation >= 20 ? dayRow.modelData.precipitation + "%" : ""  // digits: font - a row of a list
+                text: WeatherLogic.rainChanceText(dayRow.modelData.precipitation)  // digits: font - a row of a list
                 role: "caption"
                 color: Colors.accentForeground
                 font.features: { "tnum": 1 }

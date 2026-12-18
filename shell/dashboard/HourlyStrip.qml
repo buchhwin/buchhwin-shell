@@ -4,6 +4,7 @@ import qs.theme
 import qs.services
 import qs.shell.components
 import "../../services/appearance/TimeFormat.js" as TimeFormat
+import "../../services/weather/WeatherLogic.js" as WeatherLogic
 
 // Next 24 hours in three-hour steps.
 ShellCard {
@@ -45,10 +46,11 @@ ShellCard {
                 }
                 ShellText {
                     Layout.alignment: Qt.AlignHCenter
-                    text: modelData.precipitation === null ? " " : modelData.precipitation + "%"  // digits: font - a row of a list
+                    // The seven days' rule: only a chance worth a figure, in the accent; the
+                    // blank keeps the row's height.
+                    text: WeatherLogic.rainChanceText(modelData.precipitation) || " "  // digits: font - a row of a list
                     role: "caption"
-                    // A figure to read, so mutedText: subtleText is for marks.
-                    color: modelData.precipitation !== null && modelData.precipitation >= 40 ? Colors.accentForeground : Colors.mutedText
+                    color: Colors.accentForeground
                     font.features: { "tnum": 1 }
                 }
             }
