@@ -3,21 +3,17 @@
 // Screen-reader names for the accent swatches. Keyed without the "#", so the style check does not
 // see colour literals; an unknown colour is named by its hex value.
 const NAMES = {
+    "5095e2": "Blue",
+    // The blue before it, still stored where it was chosen.
     "4f8ff7": "Blue",
-    "6ea8fe": "Light blue",
     "8b6cf6": "Violet",
-    "a28bfe": "Lavender",
     "d46ad8": "Orchid",
     "ef5f67": "Red",
-    "f07178": "Coral",
     "f28b3c": "Orange",
     "e7b43c": "Yellow",
     "4fbf73": "Green",
-    "62d394": "Mint",
-    "2eb8a8": "Teal",
     "50e2cb": "Turquoise",
-    "8f97a6": "Gray",
-    "e6e8ee": "White"
+    "8f97a6": "Gray"
 }
 
 function nameOf(color) {

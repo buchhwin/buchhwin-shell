@@ -21,8 +21,10 @@ ColumnLayout {
         onClosed: PowerService.pageSource = ""
     }
 
+    // A computer without a battery has no card for one, and no lid row below.
     SettingsSection {
         Layout.fillWidth: true
+        visible: PowerService.hasBattery
         title: "Battery"
         description: PowerService.remainingLabel
 
@@ -114,7 +116,7 @@ ColumnLayout {
 
     SettingsSection {
         Layout.fillWidth: true
-        title: "Idle and lid"
+        title: PowerService.hasBattery ? "Idle and lid" : "Idle"
         hint: "Apps playing video keep the screen on."
         actions: SegmentedControl {
             visible: PowerService.hasBattery
@@ -160,6 +162,7 @@ ColumnLayout {
             }
         }
         SettingRow {
+            visible: PowerService.hasBattery
             label: "When the lid closes"
             description: page.sourceValue("lidAction") === "screenOff" ? "Only the laptop screen turns off"
                 : "Stays awake with an external display"

@@ -24,8 +24,6 @@ Singleton {
 
     // How long before an event's start the clock's hint shows it.
     readonly property int hintMinutes: 15
-    // One switch for the hint: the hints next to the clock.
-    readonly property bool hintActive: SettingsService.value("desktop.clockIndicators") === true
     // Re-read on every settings write, whatever the key: an equal list hands back the
     // previous one, so `applySelection` and the bindings below do not rerun. Kept in a
     // holder so reading it adds no dependency.

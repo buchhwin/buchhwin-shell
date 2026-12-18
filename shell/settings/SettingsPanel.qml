@@ -620,6 +620,20 @@ FloatingWindow {
                         font.weight: Typography.semibold
                         elide: Text.ElideRight
                     }
+                    // Changes that cannot be saved: a warning sign, the reason in its bubble.
+                    // Shown only then; every change still applies until the shell restarts.
+                    InfoTip {
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.rightMargin: Metrics.spaceXs
+                        glyph: Icons.warning
+                        ink: Colors.warning
+                        size: Metrics.iconSm
+                        text: SettingsService.readOnly ? "Not saved: settings.json cannot be read (" + SettingsService.readOnlyReason + ")"
+                            : SettingsService.saveFailedReason.length ? "Not saved: settings.json cannot be written (" + SettingsService.saveFailedReason + ")"
+                            : LayoutService.readOnly ? "Not saved: " + (LayoutService.readOnlyReason || "layout.json cannot be written")
+                            : LayoutService.saveFailedReason.length ? "Not saved: layout.json cannot be written (" + LayoutService.saveFailedReason + ")"
+                            : ""
+                    }
                     ShellButton {
                         focusOnTab: false
                         icon: Icons.back; compact: true; variant: "ghost"

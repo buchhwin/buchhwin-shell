@@ -62,7 +62,7 @@ Singleton {
     // Words and glyphs on that fill, at 4.5:1.
     readonly property color accentFillText: labelOn(accentFill)
     // Accent choices offered in Settings > Appearance.
-    readonly property var accentChoices: ["#4f8ff7", "#8b6cf6", "#d46ad8", "#ef5f67", "#f28b3c", "#e7b43c", "#4fbf73", "#50e2cb", "#8f97a6"]
+    readonly property var accentChoices: ["#5095e2", "#8b6cf6", "#d46ad8", "#ef5f67", "#f28b3c", "#e7b43c", "#4fbf73", "#50e2cb", "#8f97a6"]
     // The choices plus the chosen colour when it is none of them, so it always shows as chosen.
     readonly property var accentSwatches: {
         const chosen = String(SettingsService.accent || "").toLowerCase()

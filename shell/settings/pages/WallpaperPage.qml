@@ -85,7 +85,7 @@ ColumnLayout {
         lazyBody: ColumnLayout {
             SettingToggle {
                 path: "wallpaper.slideshow"
-                label: "Slideshow"
+                label: "On"
             }
             // Only while it runs.
             SettingRow {

@@ -98,6 +98,9 @@ ColumnLayout {
                         Layout.alignment: Qt.AlignTop
                         Layout.preferredWidth: Metrics.iconLg
                         glyph: findingItem.level === "note" ? Icons.info : Icons.warning
+                        // The level is the sign and its colour; the word only for a screen reader.
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: HealthService.levelLabel(findingItem.level)
                         size: Metrics.iconMd
                         color: findingItem.level === "error" ? Colors.danger : findingItem.level === "warn" ? Colors.warning : Colors.mutedText
                     }
@@ -113,9 +116,8 @@ ColumnLayout {
                         }
                         ShellText {
                             Layout.fillWidth: true
-                            text: findingItem.finding
-                                ? HealthService.levelLabel(findingItem.level) + (findingItem.finding.section.length ? " · " + findingItem.finding.section : "")
-                                : ""
+                            visible: text.length > 0
+                            text: findingItem.finding ? findingItem.finding.section : ""
                             role: "small"
                             muted: true
                             elide: Text.ElideRight

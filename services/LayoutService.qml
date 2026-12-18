@@ -21,8 +21,9 @@ Singleton {
     // at the first read or any later one. Read-only then, so the next change is not written
     // over it; a later successful read ends it (as SettingsService does for settings.json).
     property string unreadableReason: ""
-    // A write that fails says so once a start.
+    // A write that fails says so once a start; why, until one goes through (Settings' sign).
     property bool saveFailedWarned: false
+    property string saveFailedReason: ""
     readonly property string layoutPath: Paths.configDir + "/layout.json"
 
     // Collapsed notch per screen ({ x, y, width, height }, screen-relative),
@@ -249,8 +250,9 @@ Singleton {
             else root.refuseWrites()
         }
         onFileChanged: reload()
-        onSaved: root.keepPrivate(true)
+        onSaved: { root.saveFailedReason = ""; root.keepPrivate(true) }
         onSaveFailed: error => {
+            root.saveFailedReason = FileViewError.toString(error)
             if (root.saveFailedWarned) return
             root.saveFailedWarned = true
             console.warn("buchhwin-shell: layout.json could not be written (" + FileViewError.toString(error)

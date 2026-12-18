@@ -14,7 +14,7 @@ ColumnLayout {
         title: "Do Not Disturb"
         description: NotificationService.dndActive ? NotificationService.dndLabel : ""
         SettingRow {
-            label: "Do Not Disturb"
+            label: "Mode"
             SegmentedControl {
                 current: NotificationService.dndActive ? NotificationService.dndMode : "off"
                 options: [{ value: "off", label: "Off" }, { value: "1h", label: "1 hour" }, { value: "manual", label: "On" }]

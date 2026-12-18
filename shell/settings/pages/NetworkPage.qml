@@ -27,6 +27,7 @@ ColumnLayout {
         Layout.fillWidth: true
         title: "Wi-Fi"
         description: NetworkService.summary + (NetworkService.address.length ? " · IP " + NetworkService.address : "")
+        // The connections editor once, in the VPN section's actions.
         actions: [
             ShellButton {
                 visible: NetworkService.wifiUsable
@@ -35,13 +36,6 @@ ColumnLayout {
                 compact: true
                 toolTip: "Hidden network …"
                 onClicked: PanelService.openOver("wifiPassword", { ssid: "", hidden: true }, root.back)
-            },
-            ShellButton {
-                icon: Icons.settings
-                variant: "ghost"
-                compact: true
-                toolTip: "Edit VPN and connections"
-                onClicked: NetworkService.openSystemDialog()
             }
         ]
 

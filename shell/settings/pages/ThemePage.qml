@@ -117,10 +117,10 @@ ColumnLayout {
         title: "Animations"
         estimatedRows: 5
 
-        keywords: "animations full reduced off preview animation style balanced snappy bouncy smooth preset windows pop in slide grow workspaces slide & fade fade motion animationen stil federnd fenster arbeitsflächen bewegung"
+        keywords: "animations mode full reduced off preview animation style balanced snappy bouncy smooth preset windows pop in slide grow workspaces slide & fade fade motion animationen stil federnd fenster arbeitsflächen bewegung"
         lazyBody: ColumnLayout {
             SettingRow {
-                label: "Animations"
+                label: "Mode"
                 description: SettingsService.animationMode === "reduced" ? "Fades only, no movement" : ""
                 SegmentedControl {
                     current: SettingsService.animationMode

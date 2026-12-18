@@ -58,11 +58,6 @@ ColumnLayout {
                 onSelected: value => SettingsService.set("appearance.locale", value)
             }
         }
-        SettingToggle {
-            path: "desktop.clockIndicators"
-            label: "Hints next to the clock"
-            description: "Events, sharing, microphone, notifications, Stay awake, battery"
-        }
     }
 
     SettingsSection {

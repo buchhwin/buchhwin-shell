@@ -102,7 +102,7 @@ ColumnLayout {
         }
         EmptyState { Layout.fillWidth: true; row: true; visible: AudioService.sources.length === 0; icon: "󰍬"; title: "No input devices" }
         SettingRow {
-            label: "Input volume"
+            label: "Volume"
             wide: true
             ShellButton {
                 icon: AudioService.micMuted ? "󰍭" : "󰍬"

@@ -21,15 +21,6 @@ Item {
     // widget placed there is handed its colours instead of the theme's.
     property color textColor: Colors.text
     property color mutedTextColor: Colors.mutedText
-    // A surface that stays dark in both themes (the notch): the hints take
-    // their on-dark colours, as WidgetBase's states do. The charging hint is
-    // green, a low battery red.
-    property bool onDark: false
-    readonly property color successInk: onDark ? Colors.successOnDark : Colors.success
-    readonly property color dangerInk: onDark ? Colors.dangerOnDark : Colors.danger
-    readonly property color warningInk: onDark ? Colors.warningOnDark : Colors.warning
-    readonly property color accentInk: onDark ? Colors.notchAccent : Colors.accentForeground
-
     readonly property int textAlign: alignment === "left" ? Text.AlignLeft : alignment === "center" ? Text.AlignHCenter : Text.AlignRight
     readonly property bool showHoverDate: sizeClass === "small" && hovered && !inGroup
     // In groups and pills the clock is compact: "23:45", semibold.
@@ -37,95 +28,23 @@ Item {
         : sizeClass === "large" ? Typography.clockLarge
         : sizeClass === "medium" ? Typography.clockMedium : Typography.clockSmall) * scaleFactor
 
-    // Context hints next to the time, only when something needs attention.
-    readonly property bool showIndicators: !inGroup && SettingsService.value("desktop.clockIndicators")
-    // The event hint needs the calendar while this clock can draw it; the backend does not
-    // start for the setting alone (CalendarService.wanted), nor for the whole time the
-    // clock is shown: a hint's demand is read now and then (CalendarService.hintTrackers).
-    readonly property CalendarDemand calendarDemand: CalendarDemand { hint: true; active: root.showIndicators && CalendarService.hintActive }
-    // A meeting from five minutes before its start until its end: the event
-    // hint's place takes a Join glyph a click opens (CalendarService.join).
-    readonly property var joinEvent: showIndicators && CalendarService.hintActive ? CalendarService.hintJoin(WallClock.minute) : null
-    readonly property var indicators: {
-        if (!showIndicators) return []
-        const result = []
-        if (CalendarService.hintActive && root.joinEvent === null && CalendarService.upcoming(WallClock.minute) !== null)
-            result.push({ icon: "󰸗", color: root.accentInk })
-        if (HyprlandService.screencastActive) result.push({ icon: "󰹑", color: root.dangerInk })
-        if (AudioService.micInUse) result.push({ icon: "󰍬", color: root.warningInk })
-        if (NotificationService.dndActive) result.push({ icon: "󰂛", color: root.mutedTextColor })
-        else if (NotificationService.unread > 0) result.push({ icon: "󰂞", color: root.accentInk })
-        // Stay awake holds the lock and sleep off: said while it does, so it
-        // is not left on by accident (IdleService).
-        if (IdleService.stayAwake) result.push({ icon: IdleService.stayAwakeIcon, color: root.mutedTextColor })
-        // A low battery is PowerService's low, in the danger colour every other battery
-        // uses; the escalation lives in the warnings, which grow more urgent at 10 % and 5
-        // %.
-        if (PowerService.hasBattery && PowerService.charging && !PowerService.full) result.push({ icon: PowerService.icon, color: root.successInk })
-        else if (PowerService.low) result.push({ icon: PowerService.icon, color: root.dangerInk })
-        return result
-    }
     // Which lines are there, as their own conditions rather than read back from `visible`:
     // that is false under any hidden parent too, and the notch hides its content under a
     // fullscreen window - the clock's size would shrink behind the hidden surface and
     // spring back on the way out.
-    readonly property bool indicatorsShown: indicators.length > 0 || joinEvent !== null
     readonly property bool detailShown: sizeClass !== "small" || detail.opacity > 0
     readonly property bool secondaryShown: sizeClass === "large"
-    readonly property real indicatorWidth: indicatorsShown ? indicatorRow.implicitWidth + Metrics.spaceSm * scaleFactor : 0
 
-    implicitWidth: Math.max(time.implicitWidth + indicatorWidth, detailShown ? detail.implicitWidth : 0,
+    implicitWidth: Math.max(time.implicitWidth, detailShown ? detail.implicitWidth : 0,
                             secondaryShown ? secondary.implicitWidth : 0)
     implicitHeight: time.implicitHeight
         + (detailShown ? detail.implicitHeight + Metrics.spaceXxs * scaleFactor : 0)
         + (secondaryShown ? secondary.implicitHeight : 0)
 
-
-    Row {
-        id: indicatorRow
-        visible: root.indicatorsShown
-        spacing: Metrics.spaceXs * root.scaleFactor
-        anchors.verticalCenter: time.verticalCenter
-        x: root.alignment === "left" ? time.x + time.contentWidth + Metrics.spaceSm * root.scaleFactor
-            : root.alignment === "center" ? (root.width - time.contentWidth - root.indicatorWidth) / 2
-            : root.width - time.contentWidth - root.indicatorWidth
-        Text {
-            visible: root.joinEvent !== null
-            anchors.verticalCenter: parent.verticalCenter
-            text: Icons.join
-            color: root.accentInk
-            font.family: Typography.iconFamily
-            font.pixelSize: Typography.titleSize * root.scaleFactor
-            textFormat: Text.PlainText
-            renderType: Typography.renderType
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -Metrics.spaceXxs
-                cursorShape: Qt.PointingHandCursor
-                onClicked: CalendarService.join(root.joinEvent)
-            }
-        }
-        Repeater {
-            model: root.indicators
-            Text {
-                required property var modelData
-                text: modelData.icon
-                color: modelData.color
-                font.family: Typography.iconFamily
-                font.pixelSize: Typography.titleSize * root.scaleFactor
-                textFormat: Text.PlainText
-                renderType: Typography.renderType
-            }
-        }
-    }
-
     // A DigitText, not a Text: tabular figures.
     DigitText {
         id: time
-        // Centred clocks shift right by half the indicator width so time and
-        // hints are centred together.
-        x: root.alignment === "center" ? root.indicatorWidth / 2 : 0
-        width: root.alignment === "left" ? root.width - root.indicatorWidth : root.width
+        width: root.width
         horizontalAlignment: root.textAlign
         text: root.inGroup ? TimeFormat.time(WallClock.minute, SettingsService.twelveHourClock, ":")
             : TimeFormat.time(WallClock.minute, SettingsService.twelveHourClock, " : ")

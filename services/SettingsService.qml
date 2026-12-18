@@ -16,7 +16,7 @@ Singleton {
             "theme": "dark",
             "fontFamily": "Inter Medium",
             "monoFontFamily": "JetBrains Mono",
-            "accent": "#4f8ff7", // style: the default the user can change, not a look
+            "accent": "#5095e2", // style: the default the user can change, not a look
             "animationMode": "full",
             "fontScale": 1,
             "cursorTheme": "breeze_cursors",
@@ -51,7 +51,6 @@ Singleton {
             "clockFormat": "locale"
         },
         "desktop": {
-            "clockIndicators": true,
             // The on-screen display: volume, brightness and the keys' answers (shell/osd).
             "osd": true,
             // The control center's width (its height follows its content).
@@ -365,7 +364,10 @@ Singleton {
     // A failed write (readable but not replaceable) says so once per start; the change is
     // live until the shell restarts.
     property bool saveFailedWarned: false
+    // Why the last write failed, "" once one went through: Settings shows a sign for it.
+    property string saveFailedReason: ""
     function noteSaveFailed(reason) {
+        saveFailedReason = String(reason || "error")
         if (saveFailedWarned) return
         saveFailedWarned = true
         console.warn("buchhwin-shell: settings.json could not be written (" + reason
@@ -553,7 +555,7 @@ Singleton {
             root.loaded = true
         }
         onFileChanged: reload()
-        onSaved: root.keepPrivate(true)
+        onSaved: { root.saveFailedReason = ""; root.keepPrivate(true) }
         onSaveFailed: error => root.noteSaveFailed(FileViewError.toString(error))
     }
 }

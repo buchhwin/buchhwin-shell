@@ -266,9 +266,12 @@ ColumnLayout {
                 onSelected: value => SettingsService.set("appearance.cursorSize", parseInt(value))
             }
         }
+        // Only while the cursor chosen is the macOS one and it is missing (a profile
+        // from another computer): a user happy with another cursor is not asked.
         RowLayout {
             Layout.fillWidth: true
             visible: AppearanceService.cursorsScanned && !AppearanceService.macCursorInstalled
+                && String(SettingsService.cursorTheme).toLowerCase().startsWith("macos")
             spacing: Metrics.spaceSm
             ShellText {
                 Layout.fillWidth: true

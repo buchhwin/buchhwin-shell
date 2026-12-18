@@ -27,7 +27,9 @@ var REMOVED = [
                // The lock screen's corner options.
                "lock.showStatus", "lock.showPowerButtons",
                // The dashboard is as wide as its cards (the month alone, a day's pane beside it).
-               "desktop.dashboardWidth"]
+               "desktop.dashboardWidth",
+               // Hints beside a clock outside a group, which no surface showed.
+               "desktop.clockIndicators"]
 
 function without(tree, parts) {
     if (!tree || typeof tree !== "object" || !(parts[0] in tree)) return tree

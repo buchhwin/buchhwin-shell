@@ -17,7 +17,7 @@ import "../../services/appearance/PanelStyleLogic.js" as P
 ShellRoot {
     id: root
     property int waits: 0
-    readonly property var swatches: ["#4f8ff7", "#8b6cf6", "#d46ad8", "#ef5f67", "#f28b3c", "#e7b43c", "#4fbf73", "#50e2cb", "#8f97a6"]
+    readonly property var swatches: ["#5095e2", "#8b6cf6", "#d46ad8", "#ef5f67", "#f28b3c", "#e7b43c", "#4fbf73", "#50e2cb", "#8f97a6"]
     // A level widget as it is drawn on a panel (no service: WidgetBase
     // alone), for the meter's colour.
     property Item meterWidget: WidgetBase { sizeClass: "medium"; meter: 0.5 }

@@ -40,7 +40,6 @@ ShellRoot {
 
     function check() {
         T.ok(CalendarService.sandboxed, "the runner's configuration is a sandbox: no Akonadi here")
-        T.ok(CalendarService.hintActive, "the event hint is on by default")
         T.eq([CalendarService.trackers, CalendarService.wanted], [0, false],
              "the hint setting alone does not want the backend")
         const demand = demandComponent.createObject(root, { active: true })
