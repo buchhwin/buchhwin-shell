@@ -5,7 +5,8 @@ set -euo pipefail
 # the right size while X11 is sharp), built against the Hyprland that is
 # installed and loaded into the one that runs.
 #
-#   hypr-plugin.sh load     build when needed, then load (scripts/session-init.sh)
+#   hypr-plugin.sh load     build when needed, then load (scripts/session-init.sh
+#                           while Sharp X11 is on, the shell when it is switched on)
 #   hypr-plugin.sh build    only build
 #   hypr-plugin.sh status   what is built, for which Hyprland, and whether it is loaded
 #
@@ -72,6 +73,9 @@ loaded() {
 }
 
 load() {
+  # The host's plugin is the session's (session-init.sh, the shell's Sharp X11
+  # switch); a nested session leaves its compositor alone.
+  if [[ ${BUCHHWIN_NESTED:-0} == 1 ]]; then log "nested session: not loaded"; return 0; fi
   build || return 1
   loaded && return 0
   local target answer

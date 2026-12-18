@@ -98,7 +98,16 @@ stub g++
 mkdir -p "$sandbox/include/KPim6/AkonadiCore" && : > "$sandbox/include/KPim6/AkonadiCore/akonadi_version.h"
 doctor arch BUCHHWIN_INCLUDE_DIR="$sandbox/include"
 check 'with g++ and the headers the bridge is ready' 'has "ok       Akonadi bridge (writing calendar events; built when first needed)" && ! has "missing  Akonadi"'
-rm "$bin/g++"
+# The X11 pointer plugin: g++, pkg-config and Hyprland's headers, else its
+# packages are named (a miss that does not fail the run).
+check 'without pkg-config and the Hyprland headers the X11 pointer plugin is missed' \
+  'has "missing  X11 pointer plugin (with Sharp X11 the X11 pointers stay oversized: it is built with g++ against the Hyprland headers; sudo pacman -S gcc pkgconf)" && [[ $rc -eq 0 ]]'
+stub pkg-config
+mkdir -p "$sandbox/include/hyprland/src" && : > "$sandbox/include/hyprland/src/version.h"
+doctor arch BUCHHWIN_INCLUDE_DIR="$sandbox/include"
+check 'with g++, pkg-config and the headers the X11 pointer plugin is ready' \
+  'has "ok       X11 pointer plugin (built at login while Sharp X11 is on)" && ! has "missing  X11 pointer"'
+rm "$bin/g++" "$bin/pkg-config"
 
 # Quickshell built for another Qt than the installed one: a warning with the
 # rebuild, and the run passes. The stand-in carries the version string as the
@@ -157,6 +166,7 @@ check 'Fedora looks for dnf5, not Discover (Updates upgrades in a terminal)' 'ha
 check 'and names its NetworkManager package' 'has "sudo dnf install NetworkManager"'
 check 'and the Akonadi Python bindings it packages' \
   'has "missing  Akonadi Python bindings (writing events unavailable; sudo dnf install python3-akonadi-server python3-akonadi-calendar)"'
+check 'and the X11 pointer plugin'"'"'s compiler and Hyprland headers' 'has "sudo dnf install gcc-c++ hyprland-devel"'
 check 'and finds the calendar resources' 'has "ok       Akonadi calendar resources (kdepim-runtime)"'
 rm "$share/akonadi/agents/icalresource.desktop"
 doctor fedora
@@ -204,7 +214,7 @@ doctor arch BUCHHWIN_DOCTOR_STRICT=1
 check 'strict fails on a missing backend' '[[ $rc -ne 0 ]]'
 doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin"
 check 'and still with the applications allowed' '[[ $rc -ne 0 ]]'
-doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin nmcli kwallet-portal akonadi-bridge"
+doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin nmcli kwallet-portal akonadi-bridge hypr-plugin"
 check 'and passes once every miss is allowed' '[[ $rc -eq 0 ]] || { printf "%s\n" "$out" | grep "^missing"; false; }'
 
 # A user icon folder without a current icon-theme.cache: said, with the command.

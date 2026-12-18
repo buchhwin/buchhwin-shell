@@ -39,8 +39,9 @@ packages=(
   util-linux
   # the helper scripts in scripts/ are Python
   python3-dbus python3-gobject python3-pillow
-  # KDE pieces the session reuses instead of carrying its own
-  xdg-desktop-portal-kde polkit-kde kf6-kwallet
+  # KDE pieces the session reuses instead of carrying its own; pam-kwallet
+  # opens the wallet at the login (scripts/session-init.sh hands it on)
+  xdg-desktop-portal-kde polkit-kde kf6-kwallet pam-kwallet
   # The calendar (services/calendar/CalendarBackend.qml) imports org.kde.akonadi
   # (akonadi-server), org.kde.plasma.PimCalendars (kdepim-addons) and
   # org.kde.plasma.workspace.calendar (plasma-workspace). kdepim-runtime holds
@@ -68,6 +69,9 @@ extras=(
   # writing calendar events (scripts/calendar-helper.py: AkonadiCore and
   # PySide6, which these two bring with the KF6 bindings they need)
   python3-akonadi-server python3-akonadi-calendar
+  # the X11 pointer plugin built at login while Sharp X11 is on
+  # (scripts/hypr-plugin.sh: g++ against Hyprland's headers)
+  gcc-c++ hyprland-devel
   cmatrix cava                # terminal extras
 )
 

@@ -260,6 +260,16 @@ elif command -v g++ >/dev/null 2>&1 && [[ -r $include_dir/KPim6/AkonadiCore/akon
 else
   missing akonadi-bridge "Akonadi bridge (writing events unavailable: it is built with g++ against the Akonadi headers; $(distro_install_hint "$distro" "gcc akonadi"))"
 fi
+# The X11 pointer plugin (scripts/hypr-plugin.sh, hypr/plugins/xcursor-scale):
+# built at login against the installed Hyprland while Sharp X11 is on. Without
+# a compiler, pkg-config or Hyprland's headers X11 pointers (Citrix) stay
+# oversized on a scaled screen. Not built here.
+if command -v g++ >/dev/null 2>&1 && command -v pkg-config >/dev/null 2>&1 \
+   && [[ -r $include_dir/hyprland/src/version.h ]]; then
+  printf 'ok       X11 pointer plugin (built at login while Sharp X11 is on)\n'
+else
+  missing hypr-plugin "X11 pointer plugin (with Sharp X11 the X11 pointers stay oversized: it is built with g++ against the Hyprland headers; $(distro_install_hint "$distro" "$(package_for "gcc pkgconf" "gcc-c++ hyprland-devel")"))"
+fi
 # From the bus's list: `busctl status` would start the daemon. A bus that does not
 # answer (a container) says nothing.
 system_bus=$(busctl --system --auto-start=no --no-pager list 2>/dev/null) || system_bus=""

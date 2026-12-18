@@ -69,7 +69,7 @@ config_pattern=$(printf '%s' "$config_dir" | sed 's,[][\.*^$+?(){}|\\],\\&,g')
 shell_pids() { pgrep -u "$(id -u)" -f "^quickshell .*--path ${config_pattern}$" 2>/dev/null || true; }
 
 # Settings > Updates' terminals run as their own user services and survive a
-# restart; it is said anyway. A pacman below the running shell (an older shell
+# restart; it is said anyway. A pacman or dnf below the running shell (an older shell
 # with the terminal as its child) would be killed mid-transaction: refused.
 for unit in buchhwin-upgrade buchhwin-flatpak-update; do
   if systemctl --user -q is-active "$unit" 2>/dev/null; then
@@ -80,7 +80,7 @@ upgrade_below_shell() {
   local shells pid parent
   shells=" $(shell_pids | tr '\n' ' ') "
   [[ $shells == *[0-9]* ]] || return 1
-  for pid in $(pgrep -x 'pacman|paru|yay' 2>/dev/null || true); do
+  for pid in $(pgrep -x 'pacman|paru|yay|dnf|dnf5|rpm' 2>/dev/null || true); do
     parent=$pid
     for _ in {1..40}; do
       parent=$(awk '/^PPid:/ { print $2 }' "/proc/$parent/status" 2>/dev/null) || break

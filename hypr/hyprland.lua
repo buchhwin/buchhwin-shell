@@ -448,8 +448,9 @@ hl.bind("XF86AudioPause", exec("playerctl play-pause"), { locked = true, submap_
 hl.bind("XF86AudioNext", exec("playerctl next"), { locked = true, submap_universal = true, description = "Next track" })
 hl.bind("XF86AudioPrev", exec("playerctl previous"), { locked = true, submap_universal = true, description = "Previous track" })
 -- Without a shell `quickshell ipc` fails and session-action.sh still locks (and
--- suspends as the shell would).
-hl.bind("switch:on:Lid Switch", exec(ipc .. "power lidClosed || " .. projectPath .. "/scripts/session-action.sh lid-closed"), { locked = true, submap_universal = true, description = "Lid closed" })
+-- suspends as the shell would); so does a hung shell, whose call times out after
+-- 3 s (logind leaves the lid to the session). A second lock request is a no-op.
+hl.bind("switch:on:Lid Switch", exec("timeout 3 " .. ipc .. "power lidClosed || " .. projectPath .. "/scripts/session-action.sh lid-closed"), { locked = true, submap_universal = true, description = "Lid closed" })
 hl.bind("switch:off:Lid Switch", exec(ipc .. "power lidOpened"), { locked = true, submap_universal = true, description = "Lid opened" })
 
 -- Rules ---------------------------------------------------------------------

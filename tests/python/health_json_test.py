@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
 
     for name in ("Hyprland hyprctl quickshell setpriv alacritty zsh brightnessctl wpctl playerctl nmcli "
                  "udevadm jq swaylock curl checkupdates flatpak hyprland-dialog gtk-launch cmatrix cava "
-                 "xclip brave dolphin qalc g++").split():
+                 "xclip brave dolphin qalc g++ pkg-config").split():
         stub(name)
     # The text from the screen needs a language besides Arch's own "osd".
     stub("tesseract", 'printf "List of available languages in \\"/usr/share/tessdata/\\" (2):\\neng\\nosd\\n"')
@@ -124,6 +124,9 @@ with tempfile.TemporaryDirectory(prefix="buchhwin-healthjson.") as raw:
     include = sandbox / "include"
     (include / "KPim6" / "AkonadiCore").mkdir(parents=True)
     (include / "KPim6" / "AkonadiCore" / "akonadi_version.h").write_text("")
+    # And Hyprland's, which the X11 pointer plugin is built against.
+    (include / "hyprland" / "src").mkdir(parents=True)
+    (include / "hyprland" / "src" / "version.h").write_text("")
     bus = ("NAME PID PROCESS USER CONNECTION UNIT SESSION DESCRIPTION\\n"
            "net.hadess.PowerProfiles 765 ppd root :1.13 ppd.service - -\\n"
            "org.bluez 683 bluetoothd root :1.4 bluetooth.service - -\\n")

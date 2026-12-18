@@ -74,8 +74,10 @@ extras=(
   hyprland-guiutils           # Hyprland's own dialogs
   # writing calendar events: Arch packages no Akonadi Python bindings, so
   # scripts/calendar-helper.py builds scripts/akonadi-bridge.cpp with g++ (the
-  # headers come with akonadi, merkuro's)
-  gcc
+  # headers come with akonadi, merkuro's); g++ and pkg-config also build the
+  # X11 pointer plugin at login while Sharp X11 is on (scripts/hypr-plugin.sh,
+  # the headers come with hyprland)
+  gcc pkgconf
   cmatrix cava                # terminal extras
 )
 

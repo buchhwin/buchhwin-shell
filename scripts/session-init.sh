@@ -67,12 +67,20 @@ export XCURSOR_THEME XCURSOR_SIZE
 hyprctl setcursor "$XCURSOR_THEME" "$XCURSOR_SIZE" >/dev/null 2>&1 &
 mark "cursor set"
 
-# X11 pointers at the right size: the project's Hyprland plugin
-# (scripts/hypr-plugin.sh), rebuilt after an upgrade and loaded. Not waited for;
-# it logs to a file of its own.
-setsid -f "$project_dir/scripts/hypr-plugin.sh" load </dev/null \
-  >"$(dirname -- "$startup_log")/hypr-plugin.log" 2>&1
-mark "plugin started"
+# X11 pointers at the right size while X11 is sharp: the project's Hyprland
+# plugin (scripts/hypr-plugin.sh), rebuilt after an upgrade and loaded. Only with
+# Sharp X11 on (display.xwaylandSharp, off by default): otherwise no compile
+# after an upgrade and no hooks in the compositor; the shell loads it when the
+# switch goes on. Not waited for; it logs to a file of its own.
+x11_sharp=false
+if command -v jq >/dev/null 2>&1 && [[ -s $settings ]]; then
+  [[ $(jq -r '.display.xwaylandSharp' "$settings" 2>/dev/null) == true ]] && x11_sharp=true
+fi
+if $x11_sharp; then
+  setsid -f "$project_dir/scripts/hypr-plugin.sh" load </dev/null \
+    >"$(dirname -- "$startup_log")/hypr-plugin.log" 2>&1
+  mark "plugin started"
+fi
 
 # PAM_KWALLET5_LOGIN is what pam_kwallet_init (plasma-kwallet-pam.service) needs
 # to hand the session to the ksecretd pam_kwallet5 started. It passes *this*

@@ -109,8 +109,17 @@ autostart=$(line_of "systemctl --user start buchhwin-shell-autostart.target")
 check '[[ -n $import && -n $portal && -n $shell && $import -lt $shell && $shell -lt $portal ]]' "shell starts after the environment import and before the portal work"
 check '[[ -n $mask && -n $autostart && $shell -lt $mask && $mask -lt $autostart ]]' "skipped units masked before the autostart target"
 check '[[ $(grep -c "start-shell.sh" "$calls") -eq 1 ]]' "shell started once"
+# The X11 pointer plugin only with Sharp X11 on (off by default): no compile and
+# no hooks for nothing.
+check '! grep -q "hypr-plugin.sh" "$calls"' "without Sharp X11 the Hyprland plugin is not loaded"
+mkdir -p "$home/.config/buchhwin-shell"
+printf '{ "display": { "xwaylandSharp": true } }\n' > "$home/.config/buchhwin-shell/settings.json"
+init
 plugin=$(line_of "setsid -f $project/scripts/hypr-plugin.sh load")
-check '[[ -n $plugin && $plugin -lt $shell ]]' "the Hyprland plugin is built and loaded in the background, not waited for"
+shell=$(line_of "setsid -f $project/scripts/start-shell.sh $project")
+check '[[ -n $plugin && $plugin -lt $shell ]]' "with Sharp X11 the Hyprland plugin is built and loaded in the background, not waited for"
+rm "$home/.config/buchhwin-shell/settings.json"
+init
 timeline="$home/.local/state/buchhwin-shell/startup.log"
 check '[[ -s $timeline ]] && grep -q "shell started" "$timeline"' "startup timeline written"
 # The cursor step has a mark of its own ahead of the import, so the import is
