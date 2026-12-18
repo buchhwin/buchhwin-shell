@@ -18,15 +18,35 @@ FloatingWindow {
     readonly property string panelId: "settings"
     visible: PanelService.settingsOpen
     color: "transparent"
-    implicitWidth: SettingsService.value("desktop.settingsWidth") > 0 ? SettingsService.value("desktop.settingsWidth") : Metrics.settingsWidth
-    implicitHeight: SettingsService.value("desktop.settingsHeight") > 0 ? SettingsService.value("desktop.settingsHeight") : Metrics.settingsHeight
+    // The size it was last closed at, no larger than the screen it opens on (Hyprland maps it on
+    // the focused one, and does not shrink it): one kept from a larger monitor reached off a smaller one.
+    // The screen is held while it shows, so a focus moving to another monitor resizes nothing.
+    property var heldScreen: null
+    Component.onCompleted: if (visible) heldScreen = PanelService.focusedScreen()
+    readonly property var fitScreen: visible && heldScreen ? heldScreen : PanelService.focusedScreen()
+    implicitWidth: fitted(SettingsService.value("desktop.settingsWidth") > 0 ? SettingsService.value("desktop.settingsWidth") : Metrics.settingsWidth,
+                          fitScreen ? fitScreen.width : 0)
+    implicitHeight: fitted(SettingsService.value("desktop.settingsHeight") > 0 ? SettingsService.value("desktop.settingsHeight") : Metrics.settingsHeight,
+                           fitScreen ? fitScreen.height : 0)
+    function fitted(size, screenSize) {
+        return screenSize > 0 ? Math.min(size, screenSize - Metrics.windowGap * 2) : size
+    }
     minimumSize: Qt.size(Metrics.settingsMinWidth, Metrics.settingsMinHeight)
     // What the page code reads from the panel.
     readonly property bool wanted: PanelService.settingsOpen
     readonly property bool shown: visible
     // Only the floating size is kept: a fullscreen or tiled one would come back as the next floating size.
-    onVisibleChanged: if (!visible && width > 0 && height > 0 && freeSized(toplevel()))
-        SettingsService.setAll({ "desktop.settingsWidth": Math.round(width), "desktop.settingsHeight": Math.round(height) })
+    onVisibleChanged: {
+        heldScreen = visible ? PanelService.focusedScreen() : null
+        if (!visible && width > 0 && height > 0 && freeSized(toplevel()))
+            SettingsService.setAll({ "desktop.settingsWidth": Math.round(width), "desktop.settingsHeight": Math.round(height) })
+    }
+    // Hyprland's floating flag (lastIpcObject) is only as fresh as the last refreshToplevels(), which
+    // other surfaces ask for at their own times: asked once the window has taken a new size (tiled,
+    // floated again, resized), so the flag read at the close is this window's own.
+    onWidthChanged: if (visible) floatingRead.restart()
+    onHeightChanged: if (visible) floatingRead.restart()
+    Timer { id: floatingRead; interval: 500; onTriggered: if (root.visible) Hyprland.refreshToplevels() }
     // This window as Hyprland lists it (as shell.qml's Super+I finds it).
     function toplevel() {
         return Hyprland.toplevels.values.find(window => window.title === "Settings"
@@ -253,7 +273,8 @@ FloatingWindow {
         const walk = item => {
             if (!item || item.visible === false) return
             if (isSection(item) && item.title.length) {
-                consider(item.mapToItem(contentFlick.contentItem, 0, 0).y - Metrics.spaceLg)
+                // Only a heading it draws: one named as its page shows none (SettingsSection.shownTitle).
+                if (item.shownTitle.length) consider(item.mapToItem(contentFlick.contentItem, 0, 0).y - Metrics.spaceLg)
                 return
             }
             for (const child of item.children) walk(child)
@@ -293,9 +314,10 @@ FloatingWindow {
     }
 
     // The first listed category becomes the category, scrolled to the first section naming the words.
+    // An emptied search lists every category and keeps the one chosen.
     function selectFirstMatch() {
         selectTimer.stop()
-        if (!rowIds.length) return
+        if (!root.search.trim().length || !rowIds.length) return
         const first = rowIds[0]
         chooseCategory(first)
         const words = root.search.toLowerCase().split(/\s+/).filter(word => word.length > 0)
@@ -406,8 +428,20 @@ FloatingWindow {
         focus: true
         readonly property Item toolTipLayer: tips
         Keys.onEscapePressed: PanelService.close("settings")
-        // A character nothing focused took starts the search.
+        // Alt+Left/Right walk the history from anywhere; Up/Down the categories while nothing
+        // holds the keyboard (the search field does both itself). A character nothing focused
+        // took starts the search.
         Keys.onPressed: event => {
+            if (event.modifiers & Qt.AltModifier) {
+                if (event.key === Qt.Key_Left) { root.goBack(); event.accepted = true }
+                else if (event.key === Qt.Key_Right) { root.goForward(); event.accepted = true }
+                return
+            }
+            if ((event.key === Qt.Key_Up || event.key === Qt.Key_Down) && keyScope.Window.activeFocusItem === keyScope) {
+                root.stepCategory(event.key === Qt.Key_Up ? -1 : 1, event.isAutoRepeat)
+                event.accepted = true
+                return
+            }
             if (searchInput.inputActiveFocus || event.text.length !== 1 || event.text.trim().length === 0
                 || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
                 || event.text.charCodeAt(0) < 32 || event.text.charCodeAt(0) === 127) return
@@ -492,11 +526,14 @@ FloatingWindow {
                                     readonly property bool chosen: row.id === root.selectedCategory
                                     Layout.fillWidth: true
                                     implicitHeight: Metrics.settingsNavRow
-                                    radius: Metrics.radiusMd
-                                    color: chosen ? Colors.accentSoft : rowMouse.containsMouse ? Colors.hover : "transparent"
+                                    // As a ListRow on the panel: its corners, hover and press.
+                                    radius: Metrics.radiusCard
+                                    color: chosen ? Colors.accentSoft : rowMouse.pressed && rowMouse.containsMouse ? Colors.pressed
+                                        : rowMouse.containsMouse ? Colors.hover : "transparent"
                                     Behavior on color { ColorAnimation { duration: Animations.hover; easing.type: Animations.easing } }
                                     Accessible.role: Accessible.Button
                                     Accessible.name: row.title
+                                    Accessible.onPressAction: if (row.id.length) root.chooseCategory(row.id)
                                     RowLayout {
                                         anchors.fill: parent
                                         anchors.leftMargin: Metrics.spaceSm

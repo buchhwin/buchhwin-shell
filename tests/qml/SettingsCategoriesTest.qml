@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import QtTest
 import qs.theme
 import qs.services
 import "Harness.js" as T
@@ -23,6 +24,7 @@ ShellRoot {
         SettingsPanel {}
     }
     readonly property var panel: loader.item
+    TestEvent { id: events }
 
     function blocks() {
         const list = []
@@ -144,14 +146,17 @@ ShellRoot {
             T.ok(block("bluetooth").page !== null && atTop(findSection(block("bluetooth").page, "Nearby devices")),
                  "scrolled to the matching section of its first matching page, built for it")
             // Too near the end to reach the top, it does not stop with a heading cut under the
-            // page title: the view starts at the heading above it.
-            T.eq(flick().contentY, findSection(block("bluetooth").page, "Bluetooth").mapToItem(flick().contentItem, 0, 0).y - Metrics.spaceLg,
+            // page title: the view starts at the heading above it, the page's own title, as the
+            // section named like the page draws none.
+            T.eq(flick().contentY, block("bluetooth").mapToItem(flick().contentItem, 0, 0).y,
                  "a late section stops at the heading above it, not part-way into one")
             // A heading that only repeats the one above it is left out (Bluetooth / Bluetooth).
             T.eq([block("bluetooth").titled, findSection(block("bluetooth").page, "Bluetooth").shownTitle,
                   findSection(block("bluetooth").page, "Nearby devices").shownTitle], [true, "", "Nearby devices"],
                  "a section named as its page shows no name of its own")
             panel.search = ""
+            panel.selectFirstMatch()
+            T.eq(panel.category, "connections", "an emptied search keeps the category")
             panel.stepCategory(1, false)
             T.eq(panel.category, "displays", "Down walks to the next category")
             panel.stepCategory(-1, false)
@@ -162,6 +167,12 @@ ShellRoot {
         if (at === 9) {
             T.eq(panel.category, "connections", "an unknown page leaves the category as it was")
             T.ok(blocks().length > 0 && blocks().every(item => item.pageId === "network" || item.pageId === "bluetooth"), "and its pages")
+            // With nothing focused (as Settings opens) the keys reach the window itself:
+            // Down walks the categories, Alt+Left goes back.
+            events.keyClick(Qt.Key_Down, Qt.NoModifier, -1)
+            T.eq(panel.category, "displays", "Down walks the categories with nothing focused")
+            events.keyClick(Qt.Key_Left, Qt.AltModifier, -1)
+            T.eq(panel.category, "connections", "and Alt+Left goes back")
             panel.pageKept = false
             return true
         }
@@ -171,6 +182,12 @@ ShellRoot {
             return true
         }
         T.eq(loaded()[0], "network", "kept again, the first page is built again")
+        // A size kept from a larger monitor is no larger than the screen it opens on.
+        const screen = panel.fitScreen
+        SettingsService.setAll({ "desktop.settingsWidth": 100000, "desktop.settingsHeight": 100000 })
+        T.ok(screen !== null && panel.implicitWidth === screen.width - Metrics.windowGap * 2
+             && panel.implicitHeight === screen.height - Metrics.windowGap * 2,
+             "a stored size larger than the screen is fitted to it (" + panel.implicitWidth + "x" + panel.implicitHeight + ")")
         PanelService.close("settings")
         ticker.running = false
         T.finish("SettingsCategoriesTest")
