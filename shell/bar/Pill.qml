@@ -156,11 +156,10 @@ Item {
                 readonly property bool showing: loader.item !== null && loader.item.hasData !== false
                 readonly property bool clickable: entry !== null && entry.action.length > 0
                 readonly property bool hovered: segmentHover.hovered
-                // A widget can say its panel is open (a menu out of it) and
-                // that the keys are on it: the segment then keeps its
-                // backing, and the keys their ring.
-                readonly property bool held: loader.item !== null && loader.item.panelOpen === true
-                readonly property bool keyFocus: loader.item !== null && loader.item.keyFocus === true
+                // The panel it opened is open on this screen: the segment keeps
+                // its backing, so the band says which item the popup belongs to.
+                readonly property bool held: clickable && PanelService.active.length > 0
+                    && PanelService.active === entry.action && PanelService.screenName === root.screenName
                 // Its length without the apps widget in it, for the dock's
                 // room (Pill.lengthBesideApps): the apps' padding only.
                 readonly property real lengthBesideApps: modelData.type !== "apps" ? (root.vertical ? implicitHeight : implicitWidth)
@@ -200,13 +199,8 @@ Item {
                                                      root.vertical ? width : height,
                                                      segment.coverAt(false) || segment.coverAt(true))
                     color: root.darkInk ? Colors.notchHover : Colors.barItemHover
-                    opacity: segment.hovered || segment.held || segment.keyFocus ? 1 : 0
+                    opacity: segment.hovered || segment.held ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
-
-                    FocusRing {
-                        active: segment.keyFocus
-                        controlRadius: parent.radius
-                    }
                 }
 
                 // Below the widget so its own buttons (media controls, volume

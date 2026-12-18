@@ -16,7 +16,9 @@ Singleton {
     // Changes made by the shell itself (dim before screen off) skip the OSD.
     property real quietUntil: 0
     readonly property bool available: device.length > 0 && maximum > 0
-    readonly property real value: available ? current / maximum : 0
+    // On the keys' curve (Backlight.levelOf), not current / maximum: a key press moves it by
+    // its 5 %, and the slider set to half is what half reads on the keys.
+    readonly property real value: available ? Backlight.levelOf(current, maximum) : 0
     // A nested session's shell sees the host's backlight and never writes it: `brightness
     // preview` shows the OSD there instead.
     readonly property bool writable: Quickshell.env("BUCHHWIN_NESTED") !== "1"
@@ -28,12 +30,13 @@ Singleton {
         brightnessFile.reload()
     }
 
-    // Written as the raw value it shows (setRaw's way): a percentage brightnessctl rounds
-    // would move the level again at the next read.
+    // `ratio` is a level on the keys' curve (`value`). Written as the raw value it stands for
+    // (setRaw's way): a percentage brightnessctl rounds would move the level again at the
+    // next read.
     function set(ratio) {
         if (!available || !writable || panelOff) return
         pending = Math.max(0.01, Math.min(1, ratio))
-        current = Backlight.rawFor(pending, maximum)
+        current = Backlight.rawForLevel(pending, maximum)
         debounce.restart()
     }
 
@@ -108,7 +111,7 @@ Singleton {
         interval: 60
         onTriggered: {
             if (root.pending < 0) return
-            Quickshell.execDetached(["brightnessctl", "-q", "-d", root.device, "set", String(Backlight.rawFor(root.pending, root.maximum))])
+            Quickshell.execDetached(["brightnessctl", "-q", "-d", root.device, "set", String(Backlight.rawForLevel(root.pending, root.maximum))])
             root.pending = -1
         }
     }

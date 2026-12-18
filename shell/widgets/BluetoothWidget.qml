@@ -11,6 +11,8 @@ WidgetBase {
     icon: BluetoothService.icon
     label: inGroup ? (BluetoothService.connected.length > 1 ? String(BluetoothService.connected.length) : "") : ""
     name: "Bluetooth"
+    // Only with an adapter: a glyph that can never turn on is left out.
+    hasData: BluetoothService.available
     // What is actually connected, which the switch has no room for.
     detail: BluetoothService.connected.length ? BluetoothService.connected.map(d => d.name).join(", ") : ""
     glyph: inGroup || iconOnly || !BluetoothService.available ? null : switched

@@ -35,6 +35,13 @@ ShellRoot {
         state = B.queueStep(state.held, -1, true)
         T.eq(B.queueStep(state.held, 0, false), { held: 0, send: 0 }, "up and down while it runs cancel: nothing more to run")
         T.eq(B.queueStep(undefined, 0, false), { held: 0, send: 0 }, "nothing held, nothing pressed")
+
+        // The level on the keys' -e4 curve: each 5 % key step is 5 points of it.
+        T.eq([B.levelOf(96000, 96000), B.levelOf(0, 96000), B.levelOf(5, 0)], [1, 0, 0], "full, off, no maximum")
+        T.near(B.levelOf(Math.round(96000 * Math.pow(0.95, 4)), 96000), 0.95, "one key down from full reads 95 %, not 81 %", 0.001)
+        T.near(B.levelOf(6000, 96000), 0.5, "a sixteenth of the raw value is half", 0.001)
+        T.eq(B.rawForLevel(0.5, 96000), 6000, "half on the slider is that raw value back")
+        T.eq([B.rawForLevel(1, 255), B.rawForLevel(0, 96000)], [255, 1], "all of it, and never black")
         T.finish("BacklightTest")
     }
 }

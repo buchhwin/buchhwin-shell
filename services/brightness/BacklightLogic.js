@@ -21,6 +21,21 @@ function rawFor(ratio, maximum) {
     return Math.max(Math.min(1, top), Math.round(value * top))
 }
 
+// The level the OSD and the slider show and set, on the keys' curve (stepCommand's -e4): the
+// raw value is maximum × level⁴, so a key's 5 % is a 5 % step of the level too, and the eye
+// sees even steps. levelOf(current, maximum) is 0..1; rawForLevel is the raw value back, at
+// least 1 (rawFor). Unit tested.
+var EXPONENT = 4
+function levelOf(current, maximum) {
+    const top = Number(maximum) || 0
+    if (top <= 0) return 0
+    return Math.pow(Math.max(0, Math.min(1, (Number(current) || 0) / top)), 1 / EXPONENT)
+}
+function rawForLevel(level, maximum) {
+    const value = Math.max(0, Math.min(1, Number(level) || 0))
+    return rawFor(Math.pow(value, EXPONENT), maximum)
+}
+
 // brightnessctl's call for `steps` key presses added up (BrightnessService.step): 5 % each,
 // exponential (-e4) and never down to black (-n2, a raw floor), on `device` when it is known (without -d
 // brightnessctl picks its own). null for none.
