@@ -3,10 +3,12 @@
 devices fido2-token lists, the distribution's packages - with invented
 credentials, no key and no sudo."""
 
+import builtins
 import contextlib
 import importlib.util
 import io
 import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -74,6 +76,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(module.family(str(pathlib.Path(tmp) / "missing")) == "", "no os-release")
 check(module.install_command("arch") == ["sudo", "pacman", "-S", "--needed", "pam-u2f"], "pacman's package")
 check("pamu2fcfg" in module.install_command("fedora"), "Fedora packages the tool on its own")
+check("fido2-tools" in module.install_command("fedora"), "and fido2-token on its own too")
 check(module.install_command("") == [], "no command without a distribution")
 check(module.module_installed([tempfile.gettempdir() + "/no-such-dir"]) is False, "no module in an empty place")
 
@@ -124,6 +127,24 @@ module.fido2_token = lambda *args: None
 check(module.pins() == {"ok": True, "fido2Token": False, "pins": []}, "without fido2-token the tries are not known")
 module.fido2_token = lambda *args: ""
 check(module.pins() == {"ok": True, "fido2Token": True, "pins": []}, "no key plugged in: no tries")
+
+# Registering without fido2-token stops at once instead of asking for a key it
+# can never find.
+module.fido2_token = lambda *args: None
+asked = []
+real_input = builtins.input
+builtins.input = lambda prompt="": asked.append(prompt) or ""
+out = io.StringIO()
+try:
+    with contextlib.redirect_stdout(out):
+        registered = module.register()
+finally:
+    builtins.input = real_input
+check(registered is False and not asked, "no fido2-token: register stops without asking: %s" % asked)
+check("fido2-token" in out.getvalue(), "and names what is missing: %r" % out.getvalue())
+os.environ["BUCHHWIN_FIDO2_TOKEN"] = "/nonexistent/fido2-token"
+check(module.fido2_installed() is False, "a missing fido2-token is seen before setup")
+del os.environ["BUCHHWIN_FIDO2_TOKEN"]
 
 if failures:
     for failure in failures:

@@ -83,11 +83,12 @@ doctor() {
 }
 has() { grep -qF -- "$1" <<<"$out"; }
 
-# Arch, everything there but nmcli, Brave and Dolphin: the run passes,
-# the backend names its package, and the applications are optional.
+# Arch, everything there but nmcli, notify-send, Brave and Dolphin: the run
+# passes, the backends name their packages, and the applications are optional.
 doctor arch
 check 'Arch without nmcli, Brave and Dolphin passes' '[[ $rc -eq 0 ]]'
 check 'and names nmcli'"'"'s package' 'has "missing  nmcli (some shell features stay unavailable; sudo pacman -S networkmanager)"'
+check 'and notify-send'"'"'s' 'has "missing  notify-send (some shell features stay unavailable; sudo pacman -S libnotify)"'
 check 'Brave and Dolphin are optional applications' 'has "Applications (optional)" && has "missing  brave-browser (optional; paru -S brave-bin (from the AUR))" && has "missing  dolphin (optional; sudo pacman -S dolphin)"'
 check 'Arch looks for checkupdates, not dnf5' 'has "ok       checkupdates" && ! has dnf5'
 check 'the services on the bus are found' 'has "ok       power profiles D-Bus service" && has "ok       NetworkManager" && has "ok       BlueZ"'
@@ -164,6 +165,7 @@ check 'and nothing of Fedora'"'"'s' '! grep -qiE "dnf|python3-akonadi" <<<"$out"
 doctor fedora
 check 'Fedora looks for dnf5, not Discover (Updates upgrades in a terminal)' 'has "ok       dnf5" && ! has plasma-discover'
 check 'and names its NetworkManager package' 'has "sudo dnf install NetworkManager"'
+check 'and notify-send'"'"'s' 'has "missing  notify-send (some shell features stay unavailable; sudo dnf install libnotify)"'
 check 'and the Akonadi Python bindings it packages' \
   'has "missing  Akonadi Python bindings (writing events unavailable; sudo dnf install python3-akonadi-server python3-akonadi-calendar)"'
 check 'and the X11 pointer plugin'"'"'s compiler and Hyprland headers' 'has "sudo dnf install gcc-c++ hyprland-devel"'
@@ -214,7 +216,7 @@ doctor arch BUCHHWIN_DOCTOR_STRICT=1
 check 'strict fails on a missing backend' '[[ $rc -ne 0 ]]'
 doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin"
 check 'and still with the applications allowed' '[[ $rc -ne 0 ]]'
-doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin nmcli kwallet-portal akonadi-bridge hypr-plugin"
+doctor arch BUCHHWIN_DOCTOR_STRICT=1 BUCHHWIN_DOCTOR_ALLOW="brave-browser dolphin nmcli notify-send kwallet-portal akonadi-bridge hypr-plugin"
 check 'and passes once every miss is allowed' '[[ $rc -eq 0 ]] || { printf "%s\n" "$out" | grep "^missing"; false; }'
 
 # A user icon folder without a current icon-theme.cache: said, with the command.

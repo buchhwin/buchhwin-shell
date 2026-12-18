@@ -24,6 +24,9 @@ packages=(
   # bridge (scripts/x11-clipboard-bridge.py)
   xclip
   swaylock swayidle kdialog udisks2 wireguard-tools
+  # notify-send: the battery warnings, a timer's end, VPN failures and update
+  # notices
+  libnotify
   # the Bluetooth daemon
   bluez
   # nm-applet is the session's only NetworkManager secret agent - without it

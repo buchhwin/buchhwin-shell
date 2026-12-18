@@ -100,9 +100,18 @@ def devices(listing):
     return names
 
 
+def fido2_command():
+    return os.environ.get("BUCHHWIN_FIDO2_TOKEN", "fido2-token")
+
+
+def fido2_installed():
+    """Whether fido2-token is there: every key read goes through it."""
+    return bool(shutil.which(fido2_command()))
+
+
 def fido2_token(*args):
     """fido2-token's output, or None when it cannot run."""
-    command = os.environ.get("BUCHHWIN_FIDO2_TOKEN", "fido2-token")
+    command = fido2_command()
     try:
         result = subprocess.run([command] + list(args), capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
@@ -157,9 +166,11 @@ def family(os_release=None):
 
 
 def install_command(name):
-    """The packages that bring pam_u2f.so and pamu2fcfg, per distribution."""
+    """The packages that bring pam_u2f.so, pamu2fcfg and fido2-token, per
+    distribution: Arch's libfido2 (a dependency of pam-u2f) carries fido2-token,
+    Fedora has it in fido2-tools."""
     return {"arch": ["sudo", "pacman", "-S", "--needed", "pam-u2f"],
-            "fedora": ["sudo", "dnf", "install", "pam-u2f", "pamu2fcfg"]}.get(name, [])
+            "fedora": ["sudo", "dnf", "install", "pam-u2f", "pamu2fcfg", "fido2-tools"]}.get(name, [])
 
 
 def service_text():
@@ -214,9 +225,16 @@ def register():
     touch on the terminal (its stderr and /dev/tty), the credential comes on
     its stdout."""
     found = devices_now()
+    if found is None:
+        # Without fido2-token no key is ever found: say so rather than ask for one.
+        say("fido2-token could not run, so no key can be found.")
+        return False
     while not found:
         input("Plug in the security key, then press Enter (Ctrl+C stops): ")
         found = devices_now()
+        if found is None:
+            say("fido2-token could not run, so no key can be found.")
+            return False
     say("Key: " + ", ".join(found))
     say("Enter the key's PIN when asked, then touch the key when it blinks.")
     say("This adds a sign-in for this computer only; everything else on the key stays as it is.")
@@ -246,13 +264,14 @@ def install_service():
 def command_setup(adding):
     say("Security key for the lock screen")
     say()
-    if not module_installed() or not tool():
+    if not module_installed() or not tool() or not fido2_installed():
         command = install_command(family())
         if not command:
-            say("Install pam-u2f (pam_u2f.so and pamu2fcfg) with the package manager, then run this again.")
+            say("Install pam-u2f (pam_u2f.so and pamu2fcfg) and fido2-token with the package manager, then run this again.")
             return 1
         say("pam-u2f is missing: " + " ".join(command))
-        if subprocess.run(command).returncode != 0 or not module_installed() or not tool():
+        if (subprocess.run(command).returncode != 0 or not module_installed() or not tool()
+                or not fido2_installed()):
             say("pam-u2f could not be installed.")
             return 1
     try:

@@ -31,6 +31,9 @@ packages=(
   # bridge (scripts/x11-clipboard-bridge.py)
   xclip
   swaylock swayidle kdialog udisks2 wireguard-tools
+  # notify-send: the battery warnings, a timer's end, VPN failures and update
+  # notices (it only came in through other packages' dependencies)
+  libnotify
   # the Bluetooth daemon (Arch does not enable it) and the power profiles
   # (tuned-ppd provides them as well; a system with it keeps it)
   bluez power-profiles-daemon

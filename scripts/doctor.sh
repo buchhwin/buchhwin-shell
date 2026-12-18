@@ -76,6 +76,7 @@ package_of() {
     arch:udevadm) printf 'systemd' ;;
     fedora:udevadm) printf 'systemd-udev' ;;
     *:checkupdates) printf 'pacman-contrib' ;;
+    *:notify-send) printf 'libnotify' ;;
     *) printf '%s' "$1" ;;
   esac
 }
@@ -189,7 +190,8 @@ for config_path in \
 done
 
 printf '\nShell backends\n'
-backends=(brightnessctl wpctl playerctl nmcli udevadm plocate jq swaylock curl)
+# notify-send: the battery warnings, a timer's end, VPN failures and update notices.
+backends=(brightnessctl wpctl playerctl nmcli udevadm plocate jq swaylock curl notify-send)
 [[ -n $package_tool ]] && backends+=("$package_tool")
 backends+=(flatpak)
 for command_name in "${backends[@]}"; do
