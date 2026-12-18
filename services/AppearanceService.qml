@@ -153,10 +153,11 @@ Singleton {
         function onWorkspaceAnimationChanged() { root.animationsDue = true; debounce.restart() }
         // Sharp X11 switched on: the X11 pointer plugin (pluginLoadWanted), cached per
         // Hyprland build, and nothing if already loaded.
+        // Not for the settings' first read, which login's own load already covers.
         function onXwaylandSharpChanged() {
             debounce.restart()
             root.announceX11Sizes(true)
-            if (root.pluginLoadWanted) Quickshell.execDetached([Paths.script("hypr-plugin.sh"), "load"])
+            if (SettingsService.loaded && root.pluginLoadWanted) Quickshell.execDetached([Paths.script("hypr-plugin.sh"), "load"])
         }
         function onCursorThemeChanged() { root.applyCursor() }
         function onCursorSizeChanged() { root.applyCursor() }

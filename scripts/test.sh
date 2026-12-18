@@ -230,6 +230,7 @@ run_test "$project_dir/tests/bootstrap-test.sh"
 run_test "$project_dir/tests/session-launcher-test.sh"
 run_test "$project_dir/tests/deploy-test.sh"
 run_test "$project_dir/tests/doctor-test.sh"
+run_test "$project_dir/tests/hypr-plugin-build-test.sh"
 
 printf '== Session actions\n'
 run_test "$project_dir/tests/start-shell-test.sh"

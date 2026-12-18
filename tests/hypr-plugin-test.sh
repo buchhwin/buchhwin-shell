@@ -15,7 +15,7 @@ bin="$sandbox/bin"; calls="$sandbox/calls.log"; state="$sandbox/state"
 mkdir -p "$bin" "$sandbox/include/hyprland/src" "$sandbox/cache" "$state"
 printf '#define GIT_COMMIT_HASH "abc"\n' > "$sandbox/include/hyprland/src/version.h"
 # The real tools the script itself needs, and nothing else from this machine.
-for tool in bash sha256sum cut head cat mkdir mv rm dirname grep; do
+for tool in bash sha256sum cut head cat mkdir mv rm dirname grep flock mktemp; do
   real=$(command -v "$tool" 2>/dev/null) || continue
   ln -s "$real" "$bin/$tool"
 done
