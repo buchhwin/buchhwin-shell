@@ -7,7 +7,10 @@ import qs.shell.components
 
 ColumnLayout {
     id: page
-    readonly property CalendarDemand calendarDemand: CalendarDemand {}
+    // The calendars are asked for while the page is in view, not while Settings keeps it
+    // on another workspace or scrolled away (PageActivity).
+    PageActivity { id: activity }
+    readonly property CalendarDemand calendarDemand: CalendarDemand { active: activity.active }
     spacing: Metrics.settingsGroupGap
 
     Repeater {
