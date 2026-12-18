@@ -1,5 +1,6 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import "system/WallClockLogic.js" as Logic
 import "lock/LockLogic.js" as LockLogic
@@ -13,7 +14,8 @@ import "lock/LockLogic.js" as LockLogic
 // keep a day or a fetch time of their own.
 // Two ways to hear of a jump: IdleService's swayidle calls kick() right after a resume, and
 // each tick compares the wall clock with the step it took (the time being set, no swayidle).
-// The lock process runs no swayidle and looks every 5 s on its own timer.
+// The lock process runs no swayidle: the desktop shell's kick writes a file in the lock's
+// directory, which the lock watches (inotify), so it hears of a resume without waking.
 Singleton {
     id: root
 
@@ -47,9 +49,8 @@ Singleton {
         lastWall = Date.now()
         ticking = false
         ticking = true
-        // A full step from now: the tick due soon would otherwise read the short way since the
-        // kick as a jump.
-        if (lockProcess) detector.restart()
+        // The lock hears of it (kickFile); one written per jump, which is rare.
+        if (!lockProcess && LockStateService.runtime.length) kickFile.setText(String(lastWall) + "\n")
         jumped()
     }
 
@@ -62,23 +63,22 @@ Singleton {
     // Two ticks of the minute clock are at most a minute apart on the monotonic clock, so a
     // wall clock that moved much more or went back has jumped (Logic.tickJumped).
     function tick() {
-        if (lockProcess) return
         const now = Date.now()
         const moved = Logic.tickJumped(lastWall, now, 60000)
         lastWall = now
         if (moved) kick()
     }
 
-    Timer {
-        id: detector
-        interval: 5000
-        repeat: true
-        running: root.lockProcess
-        onTriggered: {
-            const now = Date.now()
-            const moved = Logic.jumped(root.lastWall, now, interval)
-            root.lastWall = now
-            if (moved) root.kick()
+    // Written by the desktop shell's kick, watched by the lock process. Only a change counts:
+    // the file a lock finds at its start is an older jump.
+    FileView {
+        id: kickFile
+        path: LockStateService.runtime.length ? LockStateService.dir + "/clock-jumped" : ""
+        watchChanges: root.lockProcess
+        printErrors: false
+        onFileChanged: {
+            reload()
+            root.kick()
         }
     }
 }

@@ -6,8 +6,8 @@ import "../../services/system/WallClockLogic.js" as W
 import "../../services/calendar/CalendarLogic.js" as C
 
 // When the wall clock counts as jumped (WallClock.qml re-arms every
-// SystemClock then), at a detector's step and at the shared minute's tick,
-// and when the calendar's day has changed under it.
+// SystemClock then), at the shared minute's tick, and when the calendar's day
+// has changed under it.
 ShellRoot {
     property int jumps: 0
     property bool tickInToggle: false
@@ -20,16 +20,6 @@ ShellRoot {
     Component.onCompleted: {
         const minute = 60000
         const t = 1760000000000
-        T.ok(!W.jumped(t, t + minute, minute), "one step on both clocks: no jump")
-        T.ok(!W.jumped(t, t + minute + 20000, minute), "a tick 20 s late (a busy moment) is no jump")
-        T.ok(!W.jumped(t, t + minute - 400, minute), "an NTP nudge is no jump")
-        T.ok(W.jumped(t, t + minute + 8.5 * 3600000, minute), "a night in suspend between two ticks is one")
-        T.ok(W.jumped(t, t + minute + 31000, minute), "half a minute more than the step is one")
-        T.ok(W.jumped(t, t - 3600000, minute), "the time set back an hour is one")
-        // The lock screen's process looks every 5 s; the slack is never below 5 s.
-        T.ok(!W.jumped(t, t + 5000 + 4000, 5000), "the 5-s step: 4 s late is no jump")
-        T.ok(W.jumped(t, t + 5000 + 6000, 5000), "a suspend of a few seconds is one")
-
         // The shared minute's own ticks: a minute apart at most, the first after a
         // start or a re-arm sooner.
         T.ok(!W.tickJumped(t, t + minute, minute), "a tick on the minute: no jump")
