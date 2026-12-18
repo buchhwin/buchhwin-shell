@@ -45,8 +45,10 @@ function migrate(input) {
         try {
             parsed = JSON.parse(input)
         } catch (error) {
+            // The parser's message alone: "SyntaxError" in the log reads as a defect of the
+            // shell's own code to the tests and the smoke, not as a damaged file.
             return { ok: false, readOnly: true, changed: false, from: -1, to: CURRENT_VERSION,
-                     config: emptyConfig(), error: "invalid JSON: " + error }
+                     config: emptyConfig(), error: "invalid JSON: " + (error && error.message ? error.message : error) }
         }
     }
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))
