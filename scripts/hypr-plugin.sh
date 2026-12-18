@@ -20,7 +20,8 @@ project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 name=xcursor-scale
 source_file=$project_dir/hypr/plugins/$name/main.cpp
 cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/buchhwin-shell/plugins
-headers=/usr/include/hyprland/src/version.h
+# BUCHHWIN_INCLUDE_DIR points elsewhere (tests), as for doctor.sh.
+headers=${BUCHHWIN_INCLUDE_DIR:-/usr/include}/hyprland/src/version.h
 pkg_modules=(hyprland pixman-1 libdrm libinput wayland-server xkbcommon)
 
 log() { printf 'hypr-plugin: %s\n' "$*" >&2; }

@@ -42,7 +42,14 @@ Singleton {
     readonly property string accentHex: Contrast.toHex(Colors.accent).slice(1)
     onAccentHexChanged: debounce.restart()
 
+    // Options and animations: at the start and after a reload. A change of one setting sends
+    // only its half (the debounce, below).
     function applyHyprland() {
+        applyOptions()
+        applyAnimations()
+    }
+
+    function applyOptions() {
         if (lockProcess) return
         const blur = SettingsService.blurStrength
         const blurSize = Math.round(2 + SettingsService.blurStrength * 10)
@@ -62,7 +69,6 @@ Singleton {
             // is a trade rather than a fix. The files ship `false`.
             "xwayland:force_zero_scaling": SettingsService.xwaylandSharp
         })
-        applyAnimations()
     }
 
     // The animation mode reaches the compositor too. Hyprland has no global speed multiplier,
@@ -87,17 +93,22 @@ Singleton {
     readonly property real x11Scale: lockProcess || !SettingsService.xwaylandSharp ? 1
         : DisplayLogic.x11Scale(DisplayService.monitors)
 
+    // Before the monitors are known the largest scale reads as 1: the X11 scale and the
+    // cursor's X11 size wait for them (x11Waiting), or an app starting at login could read a
+    // wrong reset and the cursor script ran twice, the first time at the wrong size.
+    function monitorsUnknown() { return SettingsService.xwaylandSharp && !DisplayService.monitors.length }
+    property bool x11Waiting: false
     function applyX11Scale() {
         if (lockProcess || !realSession) return
-        // Before the monitors are known the largest scale reads as 1, and an app starting at
-        // login could read that wrong reset.
-        if (SettingsService.xwaylandSharp && !DisplayService.monitors.length) return
+        if (monitorsUnknown()) { x11Waiting = true; return }
         const dpi = x11Scale > 1 ? String(Math.round(96 * x11Scale)) : "reset"
         Quickshell.execDetached([Paths.script("apply-x11-dpi.sh"), dpi])
     }
 
     function applyCursor() {
         if (lockProcess) return
+        if (monitorsUnknown()) { x11Waiting = true; return }
+        x11Waiting = false
         const theme = SettingsService.cursorTheme
         const size = String(SettingsService.cursorSize)
         Quickshell.execDetached(["hyprctl", "setcursor", theme, size])
@@ -108,6 +119,22 @@ Singleton {
         // probe has answered makes it ask.
         if (realSession) Quickshell.execDetached([Paths.script("apply-cursor-env.sh"), theme, size, x11Size, HyprCompat.dialect])
     }
+
+    // The monitors came: what waited for them runs once, unless the X11 scale's own change
+    // (onX11ScaleChanged) has already run it in the same turn.
+    Connections {
+        target: root.x11Waiting ? DisplayService : null
+        function onMonitorsChanged() { if (DisplayService.monitors.length) Qt.callLater(root.x11CatchUp) }
+    }
+    function x11CatchUp() {
+        if (!x11Waiting || monitorsUnknown()) return
+        applyX11Scale()
+        applyCursor()
+    }
+
+    // Sharp X11 switched on in the real session: the X11 pointer plugin, which login loads
+    // only while it is on (session-init.sh). Never from a test or nested shell or the lock.
+    readonly property bool pluginLoadWanted: SettingsService.xwaylandSharp && realSession && !lockProcess
 
     function loadCursors() { if (!lockProcess && !cursorScan.running) cursorScan.running = true }
 
@@ -120,17 +147,16 @@ Singleton {
         function onAccentChanged() { debounce.restart() }
         function onGapsInChanged() { debounce.restart() }
         function onGapsOutChanged() { debounce.restart() }
-        function onAnimationModeChanged() { debounce.restart() }
-        function onAnimationPresetChanged() { debounce.restart() }
-        function onWindowAnimationChanged() { debounce.restart() }
-        function onWorkspaceAnimationChanged() { debounce.restart() }
-        // Sharp X11 switched on: the X11 pointer plugin, which login loads only while it is
-        // on (session-init.sh); cached per Hyprland build, and nothing if already loaded.
+        function onAnimationModeChanged() { root.animationsDue = true; debounce.restart() }
+        function onAnimationPresetChanged() { root.animationsDue = true; debounce.restart() }
+        function onWindowAnimationChanged() { root.animationsDue = true; debounce.restart() }
+        function onWorkspaceAnimationChanged() { root.animationsDue = true; debounce.restart() }
+        // Sharp X11 switched on: the X11 pointer plugin (pluginLoadWanted), cached per
+        // Hyprland build, and nothing if already loaded.
         function onXwaylandSharpChanged() {
             debounce.restart()
             root.announceX11Sizes(true)
-            if (SettingsService.xwaylandSharp && root.realSession && !root.lockProcess)
-                Quickshell.execDetached([Paths.script("hypr-plugin.sh"), "load"])
+            if (root.pluginLoadWanted) Quickshell.execDetached([Paths.script("hypr-plugin.sh"), "load"])
         }
         function onCursorThemeChanged() { root.applyCursor() }
         function onCursorSizeChanged() { root.applyCursor() }
@@ -186,7 +212,18 @@ Singleton {
         function onScreensChanged() { if (SettingsService.loaded) debounce.restart() }
     }
 
-    Timer { id: debounce; interval: 150; onTriggered: root.applyHyprland() }
+    // The options always; the animation script (every curve and leaf, a second request) only
+    // when an animation setting changed - not for an accent, a gap or a dock.
+    property bool animationsDue: false
+    Timer {
+        id: debounce
+        interval: 150
+        onTriggered: {
+            root.applyOptions()
+            if (root.animationsDue) root.applyAnimations()
+            root.animationsDue = false
+        }
+    }
 
     Process {
         id: cursorScan
