@@ -85,6 +85,18 @@ ShellRoot {
         MprisService.trackers -= 1
         T.eq(AudioService.nodeTrackers, trackedBefore, "and lets go again")
 
+        // A write from Settings → Audio, beside its own level: the OSD keeps quiet a moment.
+        AudioService.quietUntil = 0
+        AudioService.setVolume(counted, 0.4)
+        AudioService.toggleMute(counted)
+        T.eq(AudioService.quietUntil, 0, "a key or the popup's slider leaves the OSD alone")
+        AudioService.setVolume(counted, 0.45, true)
+        T.ok(AudioService.quietUntil > Date.now(), "a quiet write keeps it quiet")
+        AudioService.quietUntil = 0
+        const muted = counted.audio.muted
+        AudioService.toggleMute(counted, true)
+        T.ok(counted.audio.muted !== muted && AudioService.quietUntil > Date.now(), "so does a quiet mute")
+
         T.finish("AudioVolumeTest")
     }
 }

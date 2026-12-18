@@ -8,7 +8,6 @@ import qs.shell.components
 import "../../services/origin/OriginLogic.js" as Origin
 import "../components/PanelPlaceLogic.js" as Place
 import "OsdLogic.js" as Logic
-import "../../services/audio/MicLogic.js" as MicLogic
 
 // On-screen display for volume, microphone mute and screen brightness, and for a short
 // message. It reacts to value changes from any source (hardware keys, other apps) and stays
@@ -19,11 +18,11 @@ import "../../services/audio/MicLogic.js" as MicLogic
 // over a film appears at the bottom rather than over its top edge.
 PanelWindow {
     id: window
-    property string kind: ""           // volume | mic | brightness | message
+    // What it shows and when: OsdFlow, fed from the services here.
+    readonly property string kind: flow.kind   // volume | mic | brightness | message
     readonly property bool isMessage: kind === "message"
-    property string message: ""
-    property string messageIcon: ""
-    property bool armed: false
+    readonly property string message: flow.message
+    readonly property string messageIcon: flow.messageIcon
     readonly property real level: kind === "brightness" ? BrightnessService.value
         : kind === "mic" ? AudioService.micVolume : AudioService.volume
     readonly property bool mutedState: kind === "mic" ? AudioService.micMuted
@@ -35,25 +34,22 @@ PanelWindow {
     // The level stays a figure while muted, greyed as the bar: the glyph and the grey say
     // muted, and the level it comes back to stays in sight.
     readonly property string valueText: Math.round(level * 100) + "%"
-    property bool showing: false
+    readonly property bool showing: flow.showing
 
-    function show(nextKind) {
-        if (!armed || !SettingsService.value("desktop.osd") || LockStateService.locked) return
-        if (Logic.suppressed(nextKind, PanelService.active, LayoutService.quickTypes, AudioService.controlCenterPage)) return
-        kind = nextKind
-        showing = true
-        hideTimer.restart()
+    OsdFlow {
+        id: flow
+        osdOn: !!SettingsService.value("desktop.osd")
+        locked: LockStateService.locked
+        active: PanelService.active
+        quickTypes: LayoutService.quickTypes
+        page: AudioService.controlCenterPage
+        audioQuietUntil: AudioService.quietUntil
+        brightnessQuietUntil: BrightnessService.quietUntil
     }
 
-    // A message is the answer to something the user just pressed, so it shows
-    // even while a panel is open and without waiting for the arming timer.
+    // A short message (shell.qml: the dock, zoom, a span): shows even while a panel is open.
     function showMessage(text, glyph) {
-        if (!SettingsService.value("desktop.osd") || LockStateService.locked) return
-        message = text
-        messageIcon = glyph
-        kind = "message"
-        showing = true
-        hideTimer.restart()
+        flow.showMessage(text, glyph)
     }
 
     readonly property var targetScreen: PanelService.focusedScreen()
@@ -117,84 +113,26 @@ PanelWindow {
     implicitHeight: boxHeight
     WlrLayershell.namespace: "buchhwin-osd"
     WlrLayershell.layer: WlrLayer.Overlay
-
-    Timer {
-        id: hideTimer
-        interval: Metrics.osdTimeout
-        onTriggered: window.showing = false
-    }
-    // Under the session lock nobody sees it: a volume key or a message shows
-    // nothing there, and one on show goes as the lock comes.
-    Connections {
-        target: LockStateService
-        function onLockedChanged() {
-            if (!LockStateService.locked) return
-            hideTimer.stop()
-            window.showing = false
-        }
-    }
-    // Ignore the initial values reported while services start.
-    Timer { interval: Animations.startupQuiet; running: true; onTriggered: window.armed = true }
-    // A new output (headphones over Bluetooth, a dock) comes with its own volume, and the
-    // jump to it is not something the user did: two seconds of quiet after the default sink
-    // changes, so the OSD only answers a key. The sink is compared rather than its own
-    // signal waited for: which of "sink" and "volume" is notified first is not promised.
-    // The same for the input: a headset unplugged leaves no source or another microphone,
-    // whose mute state differs.
-    Timer { id: sinkSettling; interval: Animations.sinkSettle }
-    Timer { id: sourceSettling; interval: Animations.sinkSettle }
-    property var lastSink: null
-    property bool sinkSeen: false
-    property var lastSource: null
-    property bool sourceSeen: false
-    function volumeMoved() {
-        const sink = AudioService.sink
-        if (sink !== lastSink) {
-            const changed = Logic.deviceChanged(lastSink, sink, sinkSeen)
-            lastSink = sink
-            sinkSeen = sinkSeen || sink !== null
-            if (changed) { sinkSettling.restart(); return }
-        }
-        if (!sinkSettling.running) show("volume")
-    }
-    function micMoved() {
-        const source = AudioService.source
-        if (source !== lastSource) {
-            const changed = Logic.deviceChanged(lastSource, source, sourceSeen)
-            lastSource = source
-            sourceSeen = sourceSeen || source !== null
-            if (changed) { sourceSettling.restart(); return }
-        }
-        // The microphone key's own message ("All microphones muted") is
-        // what the press said; the default input's mute arriving a moment
-        // later must not replace it with the plain display.
-        if (Date.now() < micMessageUntil) return
-        if (!sourceSettling.running) show("mic")
-    }
-    property real micMessageUntil: 0
-    function microphonesSet(muted, changed, total) {
-        const text = MicLogic.message(muted, changed, total)
-        micMessageUntil = MicLogic.messageHold(text, Date.now(), Metrics.osdTimeout)
-        if (text.length) showMessage(text, muted ? "󰍭" : "󰍬")
-    }
+    // Display only: a click where it stands goes to what is under it.
+    mask: Region {}
 
     // Flags only (IPC `osd get`).
     function osdState() {
-        return { showing: showing, kind: kind }
+        return { showing: flow.showing, kind: flow.kind }
     }
 
     Connections {
         target: AudioService
-        function onVolumeChanged() { window.volumeMoved() }
-        function onMutedChanged() { window.volumeMoved() }
-        function onSinkChanged() { window.volumeMoved() }
-        function onMicMutedChanged() { window.micMoved() }
-        function onSourceChanged() { window.micMoved() }
-        function onMicrophonesSet(muted, changed, total) { window.microphonesSet(muted, changed, total) }
+        function onVolumeChanged() { flow.volumeMoved(AudioService.sink) }
+        function onMutedChanged() { flow.volumeMoved(AudioService.sink) }
+        function onSinkChanged() { flow.volumeMoved(AudioService.sink) }
+        function onMicMutedChanged() { flow.micMoved(AudioService.source) }
+        function onSourceChanged() { flow.micMoved(AudioService.source) }
+        function onMicrophonesSet(muted, changed, total) { flow.microphonesSet(muted, changed, total) }
     }
     Connections {
         target: BrightnessService
-        function onValueChanged() { if (Date.now() >= BrightnessService.quietUntil) window.show("brightness") }
+        function onValueChanged() { flow.brightnessMoved() }
     }
 
     Rectangle {

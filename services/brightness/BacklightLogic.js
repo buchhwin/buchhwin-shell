@@ -12,3 +12,21 @@ function backlightDevice(lines) {
     found.sort((a, b) => rank(a.type) - rank(b.type) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
     return found.length ? found[0].name : ""
 }
+
+// The raw value for `ratio` of `maximum` (BrightnessService.set): at least 1, so a slider at its
+// bottom never turns the panel black.
+function rawFor(ratio, maximum) {
+    const top = Math.max(0, Math.round(Number(maximum) || 0))
+    const value = Math.max(0, Math.min(1, Number(ratio) || 0))
+    return Math.max(Math.min(1, top), Math.round(value * top))
+}
+
+// brightnessctl's call for `steps` key presses added up (BrightnessService.step): 5 % each,
+// exponential (-e4) and never down to black (-n2, a raw floor), on `device` when it is known (without -d
+// brightnessctl picks its own). null for none.
+function stepCommand(device, steps) {
+    const count = Math.round(Number(steps) || 0)
+    if (count === 0) return null
+    return ["brightnessctl", "-q"].concat(device ? ["-d", device] : [])
+        .concat(["-e4", "-n2", "set", Math.abs(count) * 5 + "%" + (count > 0 ? "+" : "-")])
+}

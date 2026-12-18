@@ -21,16 +21,19 @@ Singleton {
     // preview` shows the OSD there instead.
     readonly property bool writable: Quickshell.env("BUCHHWIN_NESTED") !== "1"
 
+    // The level only: max_brightness is the device's own and never changes, and its FileView
+    // reads it when the device is set.
     function refresh() {
         if (!device.length) return
         brightnessFile.reload()
-        maxFile.reload()
     }
 
+    // Written as the raw value it shows (setRaw's way): a percentage brightnessctl rounds
+    // would move the level again at the next read.
     function set(ratio) {
-        if (!available || !writable) return
+        if (!available || !writable || panelOff) return
         pending = Math.max(0.01, Math.min(1, ratio))
-        current = Math.round(pending * maximum)
+        current = Backlight.rawFor(pending, maximum)
         debounce.restart()
     }
 
@@ -51,10 +54,12 @@ Singleton {
     // after its debounce). A held key repeats ~25 times a second: presses that come while one
     // runs are added up and sent as one step when it is done (up and down cancel), so none is
     // lost.
+    // Not while the laptop panel is switched off (the lid shut at a desk): the keys would
+    // change a backlight nobody sees and show its OSD on the screen that did not change.
     property int queuedSteps: 0
     function step(direction) {
         const steps = direction > 0 ? 1 : -1
-        if (!writable) return
+        if (!writable || panelOff) return
         queuedSteps += steps
         if (!stepProc.running) sendSteps()
     }
@@ -63,8 +68,7 @@ Singleton {
         const steps = queuedSteps
         queuedSteps = 0
         // The device the slider and the OSD read: without -d brightnessctl picks its own.
-        stepProc.command = ["brightnessctl", "-q"].concat(device.length ? ["-d", device] : [])
-            .concat(["-e4", "-n2", "set", Math.abs(steps) * 5 + "%" + (steps > 0 ? "+" : "-")])
+        stepProc.command = Backlight.stepCommand(device, steps)
         stepProc.running = true
     }
     Process {
@@ -105,7 +109,7 @@ Singleton {
         interval: 60
         onTriggered: {
             if (root.pending < 0) return
-            Quickshell.execDetached(["brightnessctl", "-q", "-d", root.device, "set", Math.round(root.pending * 100) + "%"])
+            Quickshell.execDetached(["brightnessctl", "-q", "-d", root.device, "set", String(Backlight.rawFor(root.pending, root.maximum))])
             root.pending = -1
         }
     }
@@ -118,12 +122,15 @@ Singleton {
         const name = DisplayService.internalName
         return name.length > 0 && DisplayService.monitors.some(item => item.name === name && !item.disabled)
     }
+    // Off rather than not on: a panel the shell does not know (no laptop, a monitor's own
+    // backlight) is not a reason to drop the keys.
+    readonly property bool panelOff: DisplayService.internalName.length > 0 && !panelOn
     readonly property bool monitorWanted: device.length > 0 && panelOn
     onMonitorWantedChanged: if (monitorWanted) refresh()
     property bool monitorPaused: false
     property int monitorFailures: 0
     Process {
-        stderr: ErrorLog { label: "BrightnessService.process" }
+        stderr: ErrorLog { label: "BrightnessService.monitor" }
         running: root.monitorWanted && !root.monitorPaused
         command: Paths.bound(["udevadm", "monitor", "--udev", "--subsystem-match=backlight"])
         stdout: SplitParser {

@@ -55,7 +55,7 @@ ColumnLayout {
                 variant: "ghost"
                 compact: true
                 toolTip: AudioService.muted ? "Unmute" : "Mute"
-                onClicked: AudioService.toggleMute(AudioService.sink)
+                onClicked: AudioService.toggleMute(AudioService.sink, true)
             }
             ShellSlider {
                 slim: true
@@ -64,7 +64,7 @@ ColumnLayout {
                 // Faded while muted, and still without an output, as the audio widget's.
                 dimmed: AudioService.muted
                 enabledState: !!AudioService.sink
-                onMoved: value => AudioService.setVolume(AudioService.sink, value)
+                onMoved: value => AudioService.setVolume(AudioService.sink, value, true)
             }
             ShellText { text: Math.round(AudioService.volume * 100) + "%"; role: "small"; muted: true; font.features: { "tnum": 1 }; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: root.figureWidth; Layout.minimumWidth: root.figureWidth } // digits: font - beside its own level
         }
@@ -109,7 +109,7 @@ ColumnLayout {
                 variant: "ghost"
                 compact: true
                 toolTip: AudioService.micMuted ? "Unmute" : "Mute"
-                onClicked: AudioService.toggleMute(AudioService.source)
+                onClicked: AudioService.toggleMute(AudioService.source, true)
             }
             ShellSlider {
                 slim: true
@@ -117,7 +117,7 @@ ColumnLayout {
                 value: AudioService.micVolume
                 dimmed: AudioService.micMuted
                 enabledState: !!AudioService.source
-                onMoved: value => AudioService.setVolume(AudioService.source, value)
+                onMoved: value => AudioService.setVolume(AudioService.source, value, true)
             }
             ShellText { text: Math.round(AudioService.micVolume * 100) + "%"; role: "small"; muted: true; font.features: { "tnum": 1 }; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: root.figureWidth; Layout.minimumWidth: root.figureWidth } // digits: font - beside its own level
         }

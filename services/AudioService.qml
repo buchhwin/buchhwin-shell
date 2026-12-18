@@ -126,15 +126,21 @@ Singleton {
 
     // In whole percent, and only when that changes: a slider drag would otherwise write
     // PipeWire (and WirePlumber's save, the OSD, the notch) on every pointer event.
-    function setVolume(node, value) {
+    // `quiet`: from a control that shows the level beside it (Settings → Audio), so the OSD
+    // keeps quiet for what it brings (quietUntil, as BrightnessService's).
+    property real quietUntil: 0
+    function setVolume(node, value, quiet) {
         if (!node || !node.audio) return
+        if (quiet === true) quietUntil = Date.now() + 1500
         const next = Labels.wholePercent(value)
         if (Labels.volumeChanged(node.audio.volume, next)) node.audio.volume = next
         if (next > 0 && node.audio.muted) node.audio.muted = false
     }
 
-    function toggleMute(node) {
-        if (node && node.audio) node.audio.muted = !node.audio.muted
+    function toggleMute(node, quiet) {
+        if (!node || !node.audio) return
+        if (quiet === true) quietUntil = Date.now() + 1500
+        node.audio.muted = !node.audio.muted
     }
 
     // One step of a volume key (AudioLabelLogic.stepVolume: within 0 and 1, and from above
