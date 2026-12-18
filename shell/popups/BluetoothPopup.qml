@@ -91,7 +91,9 @@ PopupPanel {
                             title: modelData.name || modelData.address
                             subtitle: BluetoothService.deviceStatus(modelData)
                             active: modelData.connected
-                            onClicked: BluetoothService.toggleConnection(modelData)
+                            // Not again while it pairs, as the button: a second Pair call
+                            // restarts the pairing.
+                            onClicked: if (!modelData.pairing) BluetoothService.toggleConnection(modelData)
                             ShellButton {
                                 compact: true
                                 variant: modelData.connected ? "ghost" : "surface"

@@ -41,22 +41,7 @@ PopupPanel {
         Component.onCompleted: NetworkService.setScanning(true)
         Component.onDestruction: NetworkService.setScanning(false)
 
-        CardSection {
-            Layout.fillWidth: true
-            visible: NetworkService.wiredConnected
-            padding: Metrics.spaceSm
-            ListRow {
-                focusOnTab: false
-                Layout.fillWidth: true
-                level: 1
-                icon: Icons.monitor
-                title: "Ethernet"
-                subtitle: "Connected"
-                active: true
-                // A state, not a button: nothing to do on a click.
-                interactive: false
-            }
-        }
+        WiredCard { Layout.fillWidth: true }
 
         CardSection {
             Layout.fillWidth: true

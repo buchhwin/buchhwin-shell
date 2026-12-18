@@ -38,9 +38,13 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
                 ShellText { text: "Wi-Fi"; role: "bodyLarge" }
+                // The network popup's line: without the address while a sign-in is asked
+                // for, which it would cut off.
                 ShellText {
                     Layout.fillWidth: true
-                    text: NetworkService.summary + (NetworkService.address.length ? " · " + NetworkService.address : "")
+                    text: NetworkService.summary + (NetworkService.connected && NetworkService.address.length
+                                                    && !(NetworkService.limited && NetworkService.connectivity === "portal")
+                                                    ? " · " + NetworkService.address : "")
                     role: "small"; muted: true
                 }
             }
@@ -53,6 +57,9 @@ ColumnLayout {
             }
         }
     }
+
+    // A cable that is in, as the network popup shows it.
+    WiredCard { Layout.fillWidth: true }
 
     // The title inside the card and the popup's list height, as on the
     // Bluetooth page and in the network popup.

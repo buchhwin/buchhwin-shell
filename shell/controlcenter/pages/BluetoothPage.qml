@@ -30,10 +30,13 @@ ColumnLayout {
                 spacing: 0
                 ShellText { text: "Bluetooth"; role: "bodyLarge" }
                 // Filling like the Wi-Fi page's line: with no child that fills, the switch
-                // would stand in the middle of the card rather than at its edge.
+                // would stand in the middle of the card rather than at its edge. The page
+                // itself searches for as long as it is open, so "Searching" only while
+                // nothing is connected, as in the popup.
                 ShellText {
                     Layout.fillWidth: true
-                    text: BluetoothService.discovering ? "Searching for devices …" : BluetoothService.summary
+                    text: BluetoothService.enabled && BluetoothService.discovering && BluetoothService.connected.length === 0
+                        ? "Searching for devices …" : BluetoothService.summary
                     role: "small"; muted: true
                 }
             }
@@ -88,7 +91,8 @@ ColumnLayout {
                     title: modelData.name || modelData.address
                     subtitle: BluetoothService.deviceStatus(modelData)
                     active: modelData.connected
-                    onClicked: BluetoothService.toggleConnection(modelData)
+                    // Not again while it pairs: a second Pair call restarts the pairing.
+                    onClicked: if (!modelData.pairing) BluetoothService.toggleConnection(modelData)
                     ShellButton {
                         focusOnTab: false
                         visible: modelData.paired || modelData.bonded

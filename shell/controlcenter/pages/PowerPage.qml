@@ -32,7 +32,8 @@ ColumnLayout {
                     // (Typography.besideCapsule: under dots the number alone). "AC power"
                     // is words, so DigitText keeps it in the font.
                     DigitText { text: PowerService.hasBattery ? Typography.besideCapsule(PowerService.percent) : "AC power"; pixelSize: Typography.headlineSize; color: Colors.text }
-                    ShellText { text: PowerService.stateLabel; role: "small"; muted: true }
+                    // Without a battery the line above already says "AC power".
+                    ShellText { visible: PowerService.hasBattery; text: PowerService.stateLabel; role: "small"; muted: true }
                 }
             }
             ShellText { visible: PowerService.remainingLabel.length > 0; text: PowerService.remainingLabel; muted: true }

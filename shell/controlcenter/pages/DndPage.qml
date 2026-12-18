@@ -16,7 +16,7 @@ ColumnLayout {
             model: [
                 { mode: "off", label: "Off", icon: "󰂚" },
                 { mode: "1h", label: "For 1 hour", icon: Icons.busy },
-                { mode: "manual", label: "Until I turn it off", icon: "󰂛" }
+                { mode: "manual", label: "Until turned off", icon: "󰂛" }
             ]
             ListRow {
                 focusOnTab: false
@@ -27,7 +27,10 @@ ColumnLayout {
                 selected: (modelData.mode === "off" && !NotificationService.dndActive)
                     || (NotificationService.dndActive && NotificationService.dndMode === modelData.mode)
                 title: modelData.label
-                subtitle: selected && NotificationService.dndActive ? NotificationService.dndLabel : ""
+                // Only the hour's end ("Until 14:00"), as Stay awake's list beside it: the
+                // other rows' titles say it all.
+                subtitle: selected && NotificationService.dndActive && NotificationService.dndTimed
+                    ? NotificationService.dndLabel : ""
                 onClicked: NotificationService.setDnd(modelData.mode)
             }
         }

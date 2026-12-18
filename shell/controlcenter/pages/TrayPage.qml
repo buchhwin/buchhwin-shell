@@ -4,12 +4,14 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 import qs.shell.components
+import "../../../services/tray/TrayLogic.js" as TrayLogic
 
-// StatusNotifier items: left click activates, middle click secondary action,
-// right click opens the application's menu inside the shell.
+// StatusNotifier items, clicked as the tray widget's icons are (TrayLogic.clickAction): left
+// click activates, middle click secondary action, right click opens the application's menu
+// inside the shell, or activates an item without one.
 ColumnLayout {
     id: root
-    spacing: Metrics.spaceSm
+    spacing: Metrics.pageGap
     property var menuItem: null
 
     // Escape's steps on this page (ControlCenter.escapeHandler): out of a
@@ -21,12 +23,15 @@ ColumnLayout {
         return true
     }
 
-    EmptyState {
+    // In a card, as the other pages' empty states are.
+    CardSection {
         Layout.fillWidth: true
-        Layout.margins: Metrics.spaceSm
         visible: TrayService.items.length === 0
-        icon: "󰍜"
-        title: "No background apps"
+        EmptyState {
+            Layout.fillWidth: true
+            icon: "󰍜"
+            title: "No background apps"
+        }
     }
 
     Flow {
@@ -44,14 +49,19 @@ ColumnLayout {
                 hovered: tileMouse.containsMouse
                 pressed: tileMouse.pressed && tileMouse.containsMouse
                 readonly property string name: tile.modelData.tooltipTitle || tile.modelData.title || tile.modelData.id
-                // What a left click does; the menu key does what the right
-                // button does.
-                function activate() {
-                    if (tile.modelData.onlyMenu && tile.modelData.hasMenu) { root.menuItem = tile.modelData; return }
-                    tile.modelData.activate()
-                    PanelService.close()
+                // A click with `button` ("left", "middle", "right"); Return does what the
+                // left button does, the menu key what the right one does.
+                function click(button) {
+                    const action = TrayLogic.clickAction(button, tile.modelData.onlyMenu, tile.modelData.hasMenu)
+                    if (action === "menu") root.menuItem = tile.modelData
+                    else if (action === "secondary") tile.modelData.secondaryActivate()
+                    else if (action === "activate") {
+                        tile.modelData.activate()
+                        PanelService.close()
+                    }
                 }
-                function openMenu() { if (tile.modelData.hasMenu) root.menuItem = tile.modelData }
+                function activate() { tile.click("left") }
+                function openMenu() { tile.click("right") }
                 // A stop for the panel's keys (NavLogic), like every tile.
                 property bool focusOnTab: false
                 activeFocusOnTab: focusOnTab
@@ -67,13 +77,27 @@ ColumnLayout {
                     anchors.centerIn: parent
                     width: parent.width - Metrics.spaceSm * 2
                     spacing: Metrics.spaceXs
-                    Image {
+                    Item {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.preferredWidth: Metrics.iconLg
                         Layout.preferredHeight: Metrics.iconLg
-                        source: tile.modelData.icon
-                        sourceSize.width: Metrics.iconLg * 2
-                        sourceSize.height: Metrics.iconLg * 2
+                        Image {
+                            id: tileIcon
+                            anchors.fill: parent
+                            source: tile.modelData.icon
+                            sourceSize.width: Metrics.iconLg * 2
+                            sourceSize.height: Metrics.iconLg * 2
+                            asynchronous: true
+                        }
+                        // An app whose icon does not resolve gets the generic one, as an
+                        // app row of the audio widget does; not while it still loads.
+                        ShellIcon {
+                            anchors.centerIn: parent
+                            visible: tileIcon.status === Image.Error || tileIcon.status === Image.Null
+                            glyph: Icons.apps
+                            size: Metrics.iconLg
+                            color: Colors.mutedText
+                        }
                     }
                     ShellText {
                         Layout.fillWidth: true
@@ -88,11 +112,8 @@ ColumnLayout {
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: event => {
-                        if (event.button === Qt.RightButton || (tile.modelData.onlyMenu && tile.modelData.hasMenu)) tile.openMenu()
-                        else if (event.button === Qt.MiddleButton) tile.modelData.secondaryActivate()
-                        else tile.activate()
-                    }
+                    onClicked: event => tile.click(event.button === Qt.RightButton ? "right"
+                        : event.button === Qt.MiddleButton ? "middle" : "left")
                     onWheel: event => tile.modelData.scroll(event.angleDelta.y, false)
                 }
             }
