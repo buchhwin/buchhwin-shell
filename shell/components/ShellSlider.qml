@@ -85,15 +85,9 @@ Item {
     Accessible.description: Math.round(root.ratio * 100) + "%"
     // Not named `compact`: a tile's own `compact` would resolve to this one in bindings.
     property bool slim: false
-    // The control center's bar: thick, its glyph inside at the start instead of a title.
-    property bool large: false
-    property string glyph: ""
-    // The glyph as its own button (the volume's mute).
-    property bool glyphClickable: false
-    signal glyphClicked()
     // A value that is set but not in effect (a muted volume): the fill fades.
     property bool dimmed: false
-    readonly property real trackHeight: large ? Metrics.sliderTrackLarge : slim ? Metrics.sliderTrackCompact : Metrics.sliderTrack
+    readonly property real trackHeight: slim ? Metrics.sliderTrackCompact : Metrics.sliderTrack
     implicitWidth: Metrics.sliderWidth
     implicitHeight: Math.max(trackHeight, Metrics.sliderHit)
     opacity: enabledState ? 1 : Effects.disabledOpacity
@@ -123,16 +117,6 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Animations.hover; easing.type: Animations.easing } }
         }
 
-        // The fill is never narrower than the bar is tall, so it is always under the glyph.
-        ShellIcon {
-            id: glyphIcon
-            visible: root.glyph.length > 0
-            x: (parent.height - width) / 2
-            anchors.verticalCenter: parent.verticalCenter
-            glyph: root.glyph
-            size: Metrics.iconSm
-            color: Colors.labelOn(fill.color)
-        }
 
         // The value's end: a short upright stroke, longer while held.
         Rectangle {
@@ -145,8 +129,6 @@ Item {
                         Math.min(parent.width - parent.height / 2 - width / 2,
                                  parent.width * root.shownRatio - (root.shownRatio >= root.originRatio ? parent.height / 2 : -parent.height / 2) - width / 2))
             color: Colors.labelOn(fill.color)
-            // Not on a large bar: its fill's edge is the value.
-            visible: !root.large
             opacity: Effects.mutedOpacity
             Behavior on height { NumberAnimation { duration: Animations.move(Animations.press); easing.type: Animations.easing } }
         }
@@ -178,17 +160,5 @@ Item {
         onReleased: root.released(root.liveValue)
         // Scrolling a page must not change sliders it passes over.
         onWheel: event => { event.accepted = root.wheel(event) }
-    }
-
-    // The glyph's own click, above the bar's.
-    MouseArea {
-        visible: root.glyphClickable && root.glyph.length > 0
-        enabled: root.enabledState
-        x: track.x
-        y: track.y
-        width: track.height
-        height: track.height
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.glyphClicked()
     }
 }

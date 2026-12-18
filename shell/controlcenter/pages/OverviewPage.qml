@@ -227,12 +227,8 @@ ColumnLayout {
         }
     }
 
-    // The sliders' tiles: one thick bar with its glyph inside - no title over it, no figure
-    // beside it - and what else the tile leads to as a small glyph at its end. Centred in
-    // the cell, the bar as far from the tile's edges as the pill's round end leaves it; a
-    // taller cell gives it more air, not another form.
-    readonly property real barInset: (Metrics.tileHeight - Metrics.sliderTrackLarge) / 2
-
+    // The sliders' tiles: the slider every other surface has - its glyph before it, its
+    // figure after it - and what else the tile leads to as a small glyph at its end.
     Component {
         id: brightnessTile
         ShellCard {
@@ -242,17 +238,28 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: root.barInset
-                anchors.rightMargin: Metrics.spaceSm
+                anchors.leftMargin: Metrics.spaceLg
+                anchors.rightMargin: Metrics.spaceLg
                 spacing: Metrics.spaceSm
+                ShellIcon {
+                    glyph: "󰃟"
+                    size: Metrics.iconMd
+                    color: Colors.mutedText
+                    Layout.preferredWidth: Metrics.controlHeightSm
+                }
                 ShellSlider {
                     focusOnTab: false
                     Layout.fillWidth: true
-                    large: true
-                    glyph: "󰃟"
                     accessibleName: "Brightness"
                     value: BrightnessService.value
                     onMoved: value => BrightnessService.set(value)
+                }
+                ShellText {
+                    Layout.minimumWidth: Metrics.iconXl
+                    horizontalAlignment: Text.AlignRight
+                    text: Math.round(BrightnessService.value * 100) + "%"  // digits: font - beside its own level
+                    role: "small"; muted: true
+                    font.features: { "tnum": 1 }
                 }
             }
         }
@@ -288,26 +295,26 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: root.barInset
+                anchors.leftMargin: Metrics.spaceLg
                 anchors.rightMargin: Metrics.spaceLg
-                spacing: Metrics.spaceMd
+                spacing: Metrics.spaceSm
+                ShellIcon {
+                    glyph: PowerService.icon
+                    size: Metrics.iconMd
+                    color: Colors.mutedText
+                    Layout.preferredWidth: Metrics.controlHeightSm
+                }
                 LevelBar {
                     Layout.fillWidth: true
                     visible: PowerService.hasBattery
-                    large: true
-                    glyph: PowerService.icon
                     level: PowerService.percent / 100
                     fillColor: PowerService.charging ? Colors.success
                         : PowerService.low ? Colors.danger : Colors.accentFill
                 }
-                ShellIcon {
-                    visible: !PowerService.hasBattery
-                    glyph: PowerService.icon
-                    size: Metrics.iconMd
-                    color: Colors.mutedText
-                }
                 ShellText {
                     Layout.fillWidth: !PowerService.hasBattery
+                    Layout.minimumWidth: Metrics.iconXl
+                    horizontalAlignment: PowerService.hasBattery ? Text.AlignRight : Text.AlignLeft
                     text: PowerService.hasBattery ? PowerService.percent + "%" : PowerService.stateLabel  // digits: font - beside its own level
                     role: "small"; muted: true
                     elide: Text.ElideRight

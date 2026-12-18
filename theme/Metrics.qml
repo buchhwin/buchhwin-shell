@@ -106,7 +106,6 @@ Singleton {
     readonly property int sliderTrack: 24
     readonly property int sliderTrackCompact: 16
     // The control center's sliders: thick enough to carry their glyph inside.
-    readonly property int sliderTrackLarge: controlHeight
     readonly property int sliderStroke: 3
     readonly property int sliderHit: 24
     // A bar widget's level meter (volume, the system meters).

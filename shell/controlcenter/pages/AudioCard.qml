@@ -24,9 +24,6 @@ ShellCard {
     }
     property string tab: "system"
     radius: Metrics.tileRadius
-    // Where a tile's bar starts: as far from the edges as the pill's round
-    // end leaves it (OverviewPage.barInset).
-    readonly property real barInset: (Metrics.tileHeight - Metrics.sliderTrackLarge) / 2
     implicitHeight: Math.max(Metrics.tileHeight, column.implicitHeight + Metrics.spaceLg * 2)
 
     // The shape of the cell it was given and how many rows tall it is. A card too short for
@@ -86,29 +83,37 @@ ShellCard {
                 chevron: true
                 onClicked: root.openDetails()
             }
-            // The bar the brightness tile has: thick, its glyph inside - a click on the
-            // glyph mutes, and a muted volume's fill fades - and the way into the audio
-            // page as a chevron at its end while the device row above, which leads there
-            // too, is not shown.
+            // The row the brightness tile has: the mute as the glyph before the slider, the
+            // figure after it, and the way into the audio page as a chevron at its end while
+            // the device row above, which leads there too, is not shown.
             RowLayout {
                 Layout.fillWidth: true
-                // Out to the brightness bar's inset, so the two bars beside
-                // each other start and end alike.
-                Layout.leftMargin: root.barInset - Metrics.spaceLg
                 Layout.rightMargin: root.showsDevice ? 0 : Metrics.spaceSm - Metrics.spaceLg
                 spacing: Metrics.spaceSm
+                ShellButton {
+                    focusOnTab: false
+                    icon: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
+                    iconSize: Metrics.iconMd
+                    variant: "ghost"; compact: true
+                    toolTip: AudioService.muted ? "Unmute" : "Mute"
+                    enabledState: AudioService.sink !== null
+                    onClicked: AudioService.toggleMute(AudioService.sink)
+                }
                 ShellSlider {
                     focusOnTab: false
                     Layout.fillWidth: true
-                    large: true
-                    glyph: AudioService.volumeIcon(AudioService.volume, AudioService.muted)
-                    glyphClickable: true
-                    onGlyphClicked: AudioService.toggleMute(AudioService.sink)
                     dimmed: AudioService.muted
                     accessibleName: "Output volume"
                     value: AudioService.volume
                     enabledState: AudioService.sink !== null
                     onMoved: value => AudioService.setVolume(AudioService.sink, value)
+                }
+                ShellText {
+                    Layout.minimumWidth: Metrics.iconXl
+                    horizontalAlignment: Text.AlignRight
+                    text: Math.round(AudioService.volume * 100) + "%"  // digits: font - beside its own level
+                    role: "small"; muted: true
+                    font.features: { "tnum": 1 }
                 }
                 ShellButton {
                     focusOnTab: false
