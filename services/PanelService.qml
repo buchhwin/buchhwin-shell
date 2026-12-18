@@ -32,11 +32,6 @@ Singleton {
     readonly property var screen: Quickshell.screens.find(item => item.name === screenName)
         || (Quickshell.screens.length ? Quickshell.screens[0] : null)
 
-    function useFocusedScreen() {
-        const focused = focusedScreen()
-        screenName = focused ? focused.name : ""
-    }
-
     function focusedScreen() {
         const name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
         return Quickshell.screens.find(item => item.name === name)
@@ -52,27 +47,35 @@ Singleton {
     // one going fullscreen under a panel): the scrim maps its surface anew (ScrimLayer).
     property int scrimOverFullscreen: 0
     // Whether the scrim's surface has a reason to be mapped: a panel is up (handover
-    // included) that it dims or whose outside click it takes. Never for the switcher, which
+    // included), which it dims or whose outside click it takes. Never for the switcher, which
     // dims on its own surface.
     readonly property bool scrimDims: SettingsService.value("appearance.panelScrim") === true
-    readonly property bool scrimHeld: scrimWanted && active !== "switcher" && (scrimDims || outsideCloses)
+    readonly property bool scrimHeld: scrimWanted && active !== "switcher"
     readonly property bool scrimCovered: scrimWanted && HyprlandService.fullscreenOn(screen)
     onScrimCoveredChanged: if (scrimCovered) scrimOverFullscreen += 1
     // A screen that goes away takes the scrim's surface with it, and nothing would make it
-    // again, so shell.qml builds the scrim anew whenever the screens change.
+    // again, so shell.qml builds the scrim anew whenever the screens change. A panel open
+    // there loses its surface the same way, even when its screen falls back: it is closed,
+    // with no hand-back, which would open the panel underneath on another screen.
     property bool scrimBuilt: true
     Connections {
         target: Quickshell
-        function onScreensChanged() { root.rebuildScrim() }
+        function onScreensChanged() {
+            root.leaveGoneScreen()
+            root.rebuildScrim()
+        }
+    }
+    function leaveGoneScreen() {
+        if (active.length && screenName.length && !Quickshell.screens.some(item => item.name === screenName))
+            close()
     }
     function rebuildScrim() {
         if (!scrimBuilt) return
         scrimBuilt = false
         Qt.callLater(() => { root.scrimBuilt = true })
     }
-    // The panel on screen says how deep its scrim is and whether a click beside it closes
-    // it (that click lands on the scrim's surface); `ShellPanel` pushes both here.
-    property bool outsideCloses: true
+    // The panel on screen says how deep its scrim is; `ShellPanel` pushes it here. A click
+    // beside a panel lands on the scrim's surface and closes it.
     // The open panel came out of the notch and stands in for it: the notch on that screen
     // hides until it closes (Notch.qml).
     property bool overNotch: false
@@ -118,10 +121,9 @@ Singleton {
         cardTaken(left.panel)
         return left.rect
     }
-    function reportScrim(panelId, color, closesOnOutsideClick, fromNotch) {
+    function reportScrim(panelId, color, fromNotch) {
         if (active !== panelId) return
         scrimColor = color
-        outsideCloses = closesOnOutsideClick !== false
         overNotch = fromNotch === true
         overNotchDrawn = overNotch && notchHandover
     }
@@ -175,9 +177,9 @@ Singleton {
     }
 
     // ---- letting a long-closed panel go ---------------------------------------
-    // A lazy panel is released `releaseAfterMs` after it went idle (closed, animation done,
-    // `holdsInput` false) and is built again on the next open; the wait keeps a busy minute
-    // from rebuilding it on every open. One timer, armed only while one is waiting. Not one a
+    // A lazy panel is released `releaseAfterMs` after it went idle (closed, animation done)
+    // and is built again on the next open; the wait keeps a busy minute from rebuilding it
+    // on every open. One timer, armed only while one is waiting. Not one a
     // dialog over it will hand back to (`returnTo`). Settings is a window and keeps its own.
     readonly property int releaseAfterMs: 180000
     // panel id -> when it went idle (Date.now()).
@@ -252,7 +254,6 @@ Singleton {
             return true
         }
         if (!canOpen(panelId)) {
-            if (lazyPanels.indexOf(panelId) < 0) return false
             // Set before the demand: a LazyLoader builds its item synchronously, and the
             // panel reports in from inside that.
             pending = { panel: panelId, args: options || {} }
@@ -269,17 +270,18 @@ Singleton {
         const wanted = options && typeof options.onScreen === "string"
             ? Quickshell.screens.find(item => item.name === options.onScreen) : null
         const fromScreen = screenName
-        if (wanted) screenName = wanted.name
-        else useFocusedScreen()
+        const to = wanted || focusedScreen()
+        const toScreen = to ? to.name : ""
         if (active !== panelId) {
             notchHandover = overNotch && overNotchDrawn && (active.length > 0 || handingBack)
-                && screenName === fromScreen
+                && toScreen === fromScreen
             overNotch = false
             overNotchDrawn = false
         }
-        // Switching panels: close the old one before the arguments change, so
-        // it keeps its own placement (anchorX …) during its close animation.
+        // Switching panels: close the old one before the arguments and the screen change,
+        // so it keeps its own placement (anchorX …) and its card's screen during its close.
         if (active.length && active !== panelId) active = ""
+        screenName = toScreen
         args = options || {}
         // A ShellPanel reports its scrim (and whether it is out of the notch)
         // from inside this assignment.
@@ -296,7 +298,7 @@ Singleton {
     readonly property int grabSettleMs: 250
     function reportHidden() { hiddenAt = Date.now() }
     function grabCleared(panelId, now) {
-        if (active !== panelId || !outsideCloses) return false
+        if (active !== panelId) return false
         if ((now === undefined ? Date.now() : now) - hiddenAt <= grabSettleMs) return true
         close()
         return false

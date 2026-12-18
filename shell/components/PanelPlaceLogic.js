@@ -55,19 +55,20 @@ function clearOfDock(place, width, height, screenWidth, screenHeight, dock, barE
 }
 
 // ---- the surface -------------------------------------------------------------
-// The layer surface covers the card and its origin, not the screen; only a cardless panel (the
-// overview) needs all of it.
-function fullSurface(compact) {
-    return compact !== true
-}
-
+// The layer surface covers the card and its origin, not the screen.
 // `pad` leaves room for the shadow and tooltips; `fullHeight` is for a card that changes height.
-function cardSurface(card, origin, pad, screenWidth, screenHeight, fullHeight) {
+// `overshoot`: the share of the way from the origin an easing carries the card past its target
+// (OutBack about 0.1); each edge goes on beyond it by that share of its own travel.
+function cardSurface(card, origin, pad, screenWidth, screenHeight, fullHeight, overshoot) {
     let x0 = card.x, y0 = card.y
     let x1 = card.x + card.width, y1 = card.y + card.height
     if (origin) {
-        x0 = Math.min(x0, origin.x); y0 = Math.min(y0, origin.y)
-        x1 = Math.max(x1, origin.x + origin.width); y1 = Math.max(y1, origin.y + origin.height)
+        const over = Math.max(0, Number(overshoot) || 0)
+        const past = (to, from) => to + (to - from) * over
+        x0 = Math.min(x0, origin.x, past(x0, origin.x))
+        y0 = Math.min(y0, origin.y, past(y0, origin.y))
+        x1 = Math.max(x1, origin.x + origin.width, past(x1, origin.x + origin.width))
+        y1 = Math.max(y1, origin.y + origin.height, past(y1, origin.y + origin.height))
     }
     x0 = Math.max(0, Math.floor(x0 - pad))
     y0 = Math.max(0, Math.floor(y0 - pad))

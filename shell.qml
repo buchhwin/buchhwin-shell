@@ -71,8 +71,8 @@ ShellRoot {
 
     Launcher {}
     // Rarely opened panels are built on their first open (`PanelService.demanded`) and kept
-    // until they have been closed for a few minutes (PanelService.releaseAfterMs; never
-    // while one holds a typed form): built at the start, ten of them held 13.6 MB nested.
+    // until they have been closed for a few minutes (PanelService.releaseAfterMs): built
+    // at the start, ten of them held 13.6 MB nested.
     // PanelService.open asks for one that is not there and opens it once it has reported
     // in; each id is in PanelService.lazyPanels. Each is named by its file, not its type: a
     // type named anywhere in this file is compiled at the start, built or not (some 3.5

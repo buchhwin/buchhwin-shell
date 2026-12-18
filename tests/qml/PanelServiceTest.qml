@@ -99,7 +99,7 @@ ShellRoot {
         target: PanelService
         function onActiveChanged() {
             const id = PanelService.active
-            if (id.length && root.reports[id] !== undefined) PanelService.reportScrim(id, "black", true, root.reports[id])
+            if (id.length && root.reports[id] !== undefined) PanelService.reportScrim(id, "black", root.reports[id])
         }
     }
 
@@ -107,9 +107,15 @@ ShellRoot {
     // `active` on its way to the next panel (it is mapped only while
     // `scrimHeld`, and a gap would be a remap in the middle).
     property var heldInGap: []
+    // And which screen the panels were on in that instant.
+    property var screenAtClose: []
     Connections {
         target: PanelService
-        function onActiveChanged() { if (PanelService.active === "") root.heldInGap.push(PanelService.scrimHeld) }
+        function onActiveChanged() {
+            if (PanelService.active !== "") return
+            root.heldInGap.push(PanelService.scrimHeld)
+            root.screenAtClose.push(PanelService.screenName)
+        }
     }
 
     // Each step runs a turn after the one before: the open of a panel built
@@ -405,6 +411,26 @@ ShellRoot {
                 T.eq(PanelService.grabCleared("controlCenter", PanelService.hiddenAt + PanelService.grabSettleMs + 1), false,
                      "nor is one cleared well after a surface went kept")
                 T.eq(PanelService.active, "", "it closes")
+
+                // ---- screens ------------------------------------------------------
+                // Switching panels across screens: the old one is closed while the screen is
+                // still its own, so its close and the card it leaves stay there.
+                const here = PanelService.focusedScreen()
+                T.ok(here !== null, "a screen to open on")
+                PanelService.open("controlCenter")
+                PanelService.screenName = "elsewhere"
+                root.screenAtClose = []
+                PanelService.open("dashboard")
+                T.eq([root.screenAtClose, PanelService.screenName, PanelService.active], [["elsewhere"], here.name, "dashboard"],
+                     "the old panel goes on its screen, then the new one opens on the focused one")
+                // Its screen unplugged: the panel there has no surface left and is closed,
+                // with no hand-back to the panel underneath.
+                PanelService.openOver("networkPopup", {})
+                PanelService.leaveGoneScreen()
+                T.eq(PanelService.active, "networkPopup", "a panel on a screen that is there stays")
+                PanelService.screenName = "unplugged"
+                PanelService.leaveGoneScreen()
+                T.eq([PanelService.active, PanelService.scrimWanted], ["", false], "one on a screen that went is closed, nothing handed back")
                 T.finish("PanelServiceTest")
                 running = false
                 break

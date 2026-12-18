@@ -34,15 +34,11 @@ PanelWindow {
     // What a panel's own size may be, for ArrangeLogic.panelBox.
     property var sizeBounds: ({})
 
-    property bool dismissOnOutsideClick: true
-    property bool showCard: true
     // A panel casts a shadow so it reads as lifted off the desktop; one over a
     // strong scrim (session menu, dialogs) needs a deeper one to stay separate.
-    property bool shadow: true
-    // The shadow is cast once from the settled geometry and transformed during
-    // the morph instead of blurred again every frame.
-    property bool staticShadow: true
-    readonly property bool shadowFromTarget: staticShadow && hasOrigin
+    // It is cast once from the settled geometry and transformed during the
+    // morph instead of blurred again every frame.
+    readonly property bool shadowFromTarget: hasOrigin
     readonly property bool overScrim: scrimColor === Colors.scrimStrong
     readonly property int elevationMax: overScrim ? Effects.elevation3Max : Effects.elevation2Max
     readonly property real elevationBlur: overScrim ? Effects.elevation3Blur : Effects.elevation2Blur
@@ -120,7 +116,6 @@ PanelWindow {
     // Beside a thing on a side: centred on this height; the side gives the x.
     readonly property real anchorY: argNumber("anchorY")
     // Panels grow out of what opened them: the notch, or a rect from openArgs.
-    property bool morph: true
     readonly property real originX: argNumber("originX")
     readonly property real originY: argNumber("originY")
     readonly property real originWidth: argNumber("originWidth")
@@ -131,7 +126,7 @@ PanelWindow {
     // square top corners and the notch's ears. Opened from the bar: below the item.
     readonly property bool fromBar: !!(openArgs && openArgs.fromBar)
     readonly property bool fromNotch: outOfNotch && !fromDock && !fromBar && NotchService.panelsFromNotch && notchOrigin !== null && notchOrigin !== undefined
-        && showCard && (placement === "top-right" || placement === "top-center")
+        && (placement === "top-right" || placement === "top-center")
     // Out of the notch on a side: the same, turned, glued to that edge.
     readonly property bool sideGlued: fromNotch && notchSideHere
     readonly property bool sideLeft: notchAtLeft
@@ -139,7 +134,7 @@ PanelWindow {
     // pill does, round all round and without ears.
     readonly property bool fromPill: fromNotch && NotchService.pillOn(placeScreen)
     // With panels set to open below the notch, a side tab puts the card beside it.
-    readonly property bool fromSide: outOfNotch && !fromDock && showCard && notchOrigin !== null && notchOrigin !== undefined
+    readonly property bool fromSide: outOfNotch && !fromDock && notchOrigin !== null && notchOrigin !== undefined
         && !fromNotch && notchSideHere && (placement === "top-right" || placement === "top-center")
     readonly property bool gluedToEdge: fromNotch && !fromPill
     // The card's corners that meet the screen's edge: square.
@@ -148,9 +143,11 @@ PanelWindow {
     readonly property bool squareBottomLeft: sideGlued && sideLeft
     readonly property bool squareBottomRight: sideGlued && !sideLeft
     readonly property int earSize: Metrics.notchExpandedEar
+    // How far the ears reach out beside a card glued to the top edge; a pill has none.
+    readonly property real earClear: gluedToEdge && !sideGlued ? earSize : 0
     // The card's colour along its top edge, which the ears continue.
     readonly property color topColor: Colors.panelFor(panelId)
-    readonly property bool hasOrigin: morph && Animations.motionEnabled
+    readonly property bool hasOrigin: Animations.motionEnabled
         && (originWidth > 0 || (notchOrigin !== null && notchOrigin !== undefined))
     // An open notch's expanded shape, taken as this panel opens: the notch
     // stays open under the panel and closes unseen instead of shrinking first.
@@ -218,7 +215,7 @@ PanelWindow {
     // over it is gone at once; otherwise it fades with the grow.
     readonly property real cardOpacity: handedOver ? 0 : heldOrigin ? 1 : progress.value
     // Open and done opening: what changes now is a page, not the morph.
-    readonly property bool glidesHeight: Animations.motionEnabled && shown && showCard
+    readonly property bool glidesHeight: Animations.motionEnabled && shown
         && progress.armed && progress.target === 1 && progress.value === 1
     readonly property real cardTargetWidth: card.targetWidth
     // Worked out from the request rather than read from the card: reading
@@ -226,9 +223,7 @@ PanelWindow {
     readonly property real cardTargetHeight: cardHeight > 0 ? Math.min(cardHeight, maxCardHeight) : -1
     readonly property bool wanted: PanelService.active === panelId
     property bool shown: false
-    // Unsent input held only here (a kept draft) keeps a lazy panel from being released.
-    property bool holdsInput: false
-    readonly property bool releasable: !wanted && !shown && !holdsInput
+    readonly property bool releasable: !wanted && !shown
     onReleasableChanged: PanelService.reportIdle(panelId, releasable)
     // Set before `shown`, so rows made for this opening know it (Entrance.qml).
     property real openedAt: 0
@@ -251,17 +246,15 @@ PanelWindow {
     // Placement reads the screen's size, never the window's, which is the card's.
     readonly property real screenW: screen ? screen.width : 0
     readonly property real screenH: screen ? screen.height : 0
-    // `false` keeps the whole screen (the overview, which draws the screen itself).
-    property bool compactSurface: showCard
-    // Drags inside a card stay inside it: resizing the mapped surface made the
-    // card jump by its own offset for a frame.
-    readonly property bool fullSurface: Place.fullSurface(compactSurface)
     // For a card that changes height while open: a screen-tall surface, as a
     // resize of the mapped surface lets one stale frame through.
     property bool stableSurfaceHeight: false
+    // How far past its target an open's easing carries the card, as a share of the way:
+    // OutBack (the bouncy preset) peaks at 1.1.
+    readonly property real enterOvershoot: Animations.easingEnter === Easing.OutBack ? 0.1 : 0
     // The shadow's blur plus its drop; tooltips under the last row fit in it too.
     readonly property int surfacePad: elevationMax + elevationOffset
-    readonly property rect surfaceRect: fullSurface || screenW <= 0 ? Qt.rect(0, 0, screenW, screenH) : heldRect
+    readonly property rect surfaceRect: screenW <= 0 ? Qt.rect(0, 0, screenW, screenH) : heldRect
     // While open the surface only grows: shrinking a mapped surface lets one
     // frame at the old size through. Let go on close or a screen change.
     property rect heldRect
@@ -302,11 +295,14 @@ PanelWindow {
         if (screenW <= 0) return Qt.rect(0, 0, screenW, screenH)
         const r = Place.cardSurface({ x: card.placedX - sideRoom, y: card.placedY, width: card.targetWidth + sideRoom, height: card.targetHeight },
             hasOrigin ? { x: fromX, y: fromY, width: fromWidth, height: fromHeight } : null,
-            surfacePad, screenW, screenH, stableSurfaceHeight)
+            surfacePad, screenW, screenH, stableSurfaceHeight, enterOvershoot)
         return Qt.rect(r.x, r.y, r.width, r.height)
     }
 
-    screen: PanelService.screen
+    // Closing, it stays on the screen it opened on while the next panel opens on another.
+    property string openedOn: ""
+    screen: wanted || !shown ? PanelService.screen
+        : Quickshell.screens.find(item => item.name === openedOn) || PanelService.screen
     visible: shown
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -320,7 +316,7 @@ PanelWindow {
     // second click on the same icon reaches it instead of this new surface.
     readonly property var bandWindow: fromBar && openArgs && openArgs.onScreen
         ? (NotchService.barWindows[openArgs.onScreen] || null) : null
-    readonly property bool passesOrigin: (fromBar || fromDock) && originWidth > 0 && originHeight > 0 && !fullSurface
+    readonly property bool passesOrigin: (fromBar || fromDock) && originWidth > 0 && originHeight > 0
     readonly property bool originColumn: argNumber("anchorY") >= 0
     mask: passesOrigin ? originPass : null
     Region {
@@ -338,7 +334,7 @@ PanelWindow {
     }
     // Hyprland's focus grab closes the panel on a press on any monitor, without
     // a surface per screen; it needs OnDemand focus, as Exclusive is never cleared.
-    readonly property bool grabsOutside: wanted && shown && PanelService.outsideCloses
+    readonly property bool grabsOutside: wanted && shown
     WlrLayershell.keyboardFocus: !wanted ? WlrKeyboardFocus.None
         : grabsOutside ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
     // A handover also clears the grab (PanelService.grabCleared); then the
@@ -368,7 +364,7 @@ PanelWindow {
             // A card taken by a panel still waiting for its first frame is let go.
             if (takenFrom.length) { PanelService.releaseCard(takenFrom); takenFrom = "" }
             // For a panel that opens in this one's place (PanelService.takeCard).
-            if (shown && showCard && fromNotch && screen) {
+            if (shown && fromNotch && screen) {
                 PanelService.leaveCard(panelId, screen.name, { x: card.x, y: card.y, width: card.width, height: card.height })
                 // The open that takes it runs in this same turn.
                 Qt.callLater(leaveSettled)
@@ -415,28 +411,40 @@ PanelWindow {
     // frame is drawn.
     property string takenFrom: ""
     function opening() {
+        // First: where it comes out of (`fromNotch`) is this open's, not the last one's.
+        openArgs = PanelService.args
+        openedOn = PanelService.screen ? PanelService.screen.name : ""
+        // Still on screen and closing: it turns round where it stands.
+        const closing = shown && !handedOver
         handedOver = false
         if (holdingCard) { holdingCard = false; holdTimer.stop() }
         // Out of what stands there: another panel's card, else the open notch.
         const left = fromNotch && screen ? PanelService.takeCard(panelId, screen.name) : null
         takenFrom = left ? PanelService.lastTakenFrom : ""
-        // Out of the bar the notch grew into.
-        const open = !left && fromNotch && screen ? NotchService.expandedRect(screen.name) : null
-        const band = !left && !open && fromNotch && screen ? NotchService.bandRect(screen.name) : null
-        heldOrigin = left || open || band
-        heldIsBand = band !== null
+        const turning = closing && !left && Animations.enabled
+        if (!turning) {
+            // Out of the bar the notch grew into.
+            const open = !left && fromNotch && screen ? NotchService.expandedRect(screen.name) : null
+            const band = !left && !open && fromNotch && screen ? NotchService.bandRect(screen.name) : null
+            heldOrigin = left || open || band
+            heldIsBand = band !== null
+            progress.armed = false
+            progress.value = 0
+        }
         openFrames = 0
         openWorstMs = 0
-        progress.armed = false
-        progress.value = 0
-        openArgs = PanelService.args
         // The scrim is drawn by ScrimLayer, one for all panels; this only says
         // how deep it should be.
-        PanelService.reportScrim(panelId, scrimColor, dismissOnOutsideClick, fromNotch)
+        PanelService.reportScrim(panelId, scrimColor, fromNotch)
         closeTimer.stop()
         openedAt = Date.now()
         shown = true
         progress.target = 1
+        // Without animations nothing arms it on a frame, and a target already 1 (a
+        // card handed over keeps it) changes nothing.
+        if (!Animations.enabled) { progress.armed = true; progress.value = 1 }
+        // Turned round, it has been drawn all along: the notch makes way at once.
+        else if (turning && fromNotch) PanelService.overNotchDrawn = true
         clockOut()
         Qt.callLater(focusEntry)
     }
@@ -545,6 +553,9 @@ PanelWindow {
             }
         }
         property real value: 0
+        // Landed: the frames this open got, also when the last ones came slow.
+        onValueChanged: if (value === 1 && target === 1 && window.openFrames > 0)
+            PanelService.reportOpenFrames(window.panelId, window.openFrames, window.openWorstMs)
         Behavior on value {
             // Off until the first frame, so nothing runs before it can be drawn.
             enabled: progress.armed && Animations.enabled
@@ -575,8 +586,6 @@ PanelWindow {
             if (progress.value === progress.target) return
             window.openFrames += 1
             window.openWorstMs = Math.max(window.openWorstMs, Math.round(frameTime * 1000))
-            if (progress.target > 0 && Math.abs(progress.value - 1) < 0.02)
-                PanelService.reportOpenFrames(window.panelId, window.openFrames, window.openWorstMs)
         }
     }
 
@@ -590,7 +599,6 @@ PanelWindow {
 
         MouseArea {
             anchors.fill: parent
-            enabled: window.dismissOnOutsideClick
             onClicked: window.requestClose()
         }
 
@@ -605,12 +613,12 @@ PanelWindow {
         }
 
         // The shadow is cast by an invisible twin of the card, so hovering inside
-        // the card does not redraw the blur; with `staticShadow` the twin sits
+        // the card does not redraw the blur; while it morphs the twin sits
         // where the card settles and is transformed onto it while it morphs.
         // Loaded only while shown: a few hundred objects a closed panel never draws.
         Loader {
             anchors.fill: parent
-            active: window.shown && window.showCard && window.shadow
+            active: window.shown
             sourceComponent: Item {
                 Rectangle {
                     id: shadowCaster
@@ -631,7 +639,6 @@ PanelWindow {
                     source: shadowCaster
                     // The caster's size: the effect's textures must not resize per frame.
                     anchors.fill: shadowCaster
-                    visible: window.showCard && window.shadow
                     opacity: window.cardOpacity
                     shadowEnabled: true
                     shadowColor: Colors.shadow
@@ -679,8 +686,8 @@ PanelWindow {
                     ? Math.max(0, Math.min(window.screenW - targetWidth, window.notchAtLeft
                         ? window.notchOrigin.x + window.notchOrigin.width + Metrics.spaceSm
                         : window.notchOrigin.x - Metrics.spaceSm - targetWidth))
-                : window.fromNotch ? Math.max(window.leftOffset + window.earSize,
-                    Math.min(window.screenW - targetWidth - window.rightOffset - window.earSize, window.clockCentre - targetWidth / 2))
+                : window.fromNotch ? Math.max(window.leftOffset + window.earClear,
+                    Math.min(window.screenW - targetWidth - window.rightOffset - window.earClear, window.clockCentre - targetWidth / 2))
                 : window.dockAnchored
                     ? (window.anchorLeft >= 0 ? Math.max(0, Math.min(window.screenW - targetWidth, window.anchorLeft))
                        : window.anchorRight >= 0 ? Math.max(0, Math.min(window.screenW - targetWidth, window.anchorRight - targetWidth))
@@ -734,7 +741,7 @@ PanelWindow {
             readonly property bool sideCentred: !window.sideGlued && !window.fromSide
                 && (window.fromNotch || window.placement === "center" || window.placement === "top-center")
             readonly property real placedX: Place.sideX(targetX, targetWidth, window.sideWidth, sideCentred,
-                                                         window.screenW, window.rightOffset, window.sideClear)
+                                                         window.screenW, window.rightOffset + window.earClear, window.sideClear)
             readonly property real placedY: targetY
             // Moved aside for a pane at the screen's edge on the same spring as the pane.
             property real shownX: placedX
@@ -768,14 +775,11 @@ PanelWindow {
             Keys.onEscapePressed: window.escapeKey()
             Keys.onPressed: event => window.navigateKey(event)
             color: "transparent"
-            clip: window.showCard
+            clip: true
             opacity: window.cardOpacity
 
-            // The chrome is a child, so `showCard: false` drops it and keeps the
-            // geometry, focus and Escape (the overview).
             Rectangle {
                 anchors.fill: parent
-                visible: window.showCard
                 radius: parent.radius
                 // Out of the notch the top edge is the screen's: square.
                 topLeftRadius: window.squareTopLeft ? 0 : parent.radius
@@ -816,10 +820,10 @@ PanelWindow {
         // The notch's ears: concave cuts joining the card to the screen edge.
         Loader {
             anchors.fill: parent
-            active: window.shown && window.gluedToEdge && window.showCard
+            active: window.shown && window.gluedToEdge
             sourceComponent: Item {
                 Shape {
-                    visible: window.gluedToEdge && window.showCard && !window.sideGlued
+                    visible: !window.sideGlued
                     x: card.x - window.earSize
                     y: 0
                     width: window.earSize
@@ -835,7 +839,7 @@ PanelWindow {
                     }
                 }
                 Shape {
-                    visible: window.gluedToEdge && window.showCard && !window.sideGlued
+                    visible: !window.sideGlued
                     x: card.x + card.width
                     y: 0
                     width: window.earSize
@@ -852,7 +856,7 @@ PanelWindow {
                 }
                 // On a side: above and below the card, against the edge.
                 Shape {
-                    visible: window.sideGlued && window.showCard
+                    visible: window.sideGlued
                     x: window.sideLeft ? card.x : card.x + card.width - window.earSize
                     y: card.y - window.earSize
                     width: window.earSize
@@ -875,7 +879,7 @@ PanelWindow {
                 // Below the card: on the left edge the fillet's centre is the
                 // ear's far bottom corner, on the right its near one.
                 Shape {
-                    visible: window.sideGlued && window.showCard
+                    visible: window.sideGlued
                     x: window.sideLeft ? card.x : card.x + card.width - window.earSize
                     y: card.y + card.height
                     width: window.earSize

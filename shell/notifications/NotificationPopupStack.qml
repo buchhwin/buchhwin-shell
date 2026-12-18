@@ -65,7 +65,17 @@ PanelWindow {
     // the session lock either: an urgent popup waits there unseen
     // (NotificationService.sessionLocked).
     visible: place !== null && NotificationService.popups.length > 0 && !PanelService.isOpen("notifications")
-        && !NotificationService.sessionLocked
+        && !NotificationService.sessionLocked && !remapping
+    // A screen that goes away takes a surface mapped there with it for good, even when
+    // `screen` falls back: on every screens change it is let go for a turn and made anew.
+    property bool remapping: false
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            window.remapping = true
+            Qt.callLater(() => { window.remapping = false })
+        }
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     // One pair of anchors for the surface's whole life; only the margins move: a mapped

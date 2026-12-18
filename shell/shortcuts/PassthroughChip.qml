@@ -24,6 +24,17 @@ PanelWindow {
     property bool expanded: true
 
     screen: PanelService.focusedScreen()
+    // A screen that goes away takes a surface mapped there with it for good, even when
+    // `screen` falls back: on every screens change it is let go for a turn and made anew.
+    visible: !remapping
+    property bool remapping: false
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            chip.remapping = true
+            Qt.callLater(() => { chip.remapping = false })
+        }
+    }
     // In the top-right corner - for four seconds in full and then for as
     // long as the keys are away. The notch sits in the middle and leaves the
     // corner free.

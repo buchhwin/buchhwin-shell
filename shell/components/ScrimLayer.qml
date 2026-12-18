@@ -45,7 +45,7 @@ PanelWindow {
 
     // Panels are only as big as their card, so the click beside one lands
     // here; the layer rule `order = 1` keeps this under the bar, notch and dock.
-    readonly property bool catching: PanelService.active.length > 0 && PanelService.outsideCloses && !forSwitcher
+    readonly property bool catching: PanelService.active.length > 0 && !forSwitcher
     mask: catching ? null : noInput
     Region { id: noInput }
     MouseArea {

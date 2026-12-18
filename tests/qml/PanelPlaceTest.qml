@@ -63,9 +63,6 @@ ShellRoot {
              "popups that would come down over it stand above it")
 
         // ---- the surface ------------------------------------------------------
-        // Settings, the one draggable panel, needs the whole screen only for a drag.
-        T.eq(P.fullSurface(true), false, "a panel with a card: the card's surface")
-        T.eq(P.fullSurface(false), true, "no card (the overview): the screen")
         // Settings centred on 1920 x 1200 and moved by (100, -50), the pad 56.
         const settings = { x: (1920 - 980) / 2 + 100, y: (1200 - 680) / 2 - 50, width: 980, height: 680 }
         const surface = P.cardSurface(settings, null, 56, 1920, 1200, false)
@@ -75,6 +72,14 @@ ShellRoot {
              { x: 0, y: 944, width: 366, height: 256 }, "kept inside the screen")
         T.eq(P.cardSurface({ x: 1500, y: 60, width: 400, height: 500 }, { x: 860, y: 0, width: 200, height: 34 }, 56, 1920, 1200, false),
              { x: 804, y: 0, width: 1116, height: 616 }, "with what it grows out of")
+        // Out of the 200 x 34 notch into a 400 x 500 card below it, an easing that peaks at
+        // 1.1: the card's bottom overshoots by a tenth of its 526 px way down, its sides by a
+        // tenth of theirs (100 each), the top stays at the notch's.
+        T.eq(P.cardSurface({ x: 760, y: 0, width: 400, height: 560 }, { x: 860, y: 0, width: 200, height: 34 }, 56, 1920, 1200, false, 0.1),
+             { x: 694, y: 0, width: 532, height: 669 }, "and as far as an overshooting open carries the card")
+        T.eq(P.cardSurface({ x: 760, y: 0, width: 400, height: 560 }, { x: 860, y: 0, width: 200, height: 34 }, 56, 1920, 1200, false, 0),
+             P.cardSurface({ x: 760, y: 0, width: 400, height: 560 }, { x: 860, y: 0, width: 200, height: 34 }, 56, 1920, 1200, false),
+             "no overshoot: as before")
         T.eq(P.cardSurface({ x: 1500, y: 60, width: 400, height: 500 }, null, 56, 1920, 1200, true),
              { x: 1444, y: 0, width: 476, height: 1200 }, "or the screen's whole height for a card that changes height")
         T.eq(P.cardSurface({ x: 5.5, y: 7.25, width: 100.2, height: 50 }, null, 0, 1920, 1200, false),
