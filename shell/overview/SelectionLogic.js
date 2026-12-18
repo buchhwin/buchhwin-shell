@@ -47,10 +47,24 @@ function stops(rows, query, titles) {
     return result
 }
 
-// The stop the overview opens on: the first window - Enter right after Super+W focuses it -
-// else the first stop.
-function openingIndex(list) {
-    const found = (list || []).findIndex(stop => stop.kind === "window")
+// The stop the overview opens on: what is in front - the window focused last on the focused
+// monitor's active workspace - when `rows` (OverviewLogic.groups(), the stops' rows) are
+// given; else, and while a search is typed (no rows), the first window; else the first stop.
+function openingIndex(list, rows) {
+    const all = list || []
+    const lines = rows || []
+    const front = lines.findIndex(row => row && row.focused)
+    let best = -1
+    if (front >= 0) {
+        all.forEach((stop, index) => {
+            if (stop.kind !== "window" || stop.row !== front) return
+            const card = (lines[front].workspaces || [])[stop.card]
+            if (!card || card.active !== true) return
+            if (best < 0 || stop.window.focusOrder < all[best].window.focusOrder) best = index
+        })
+    }
+    if (best >= 0) return best
+    const found = all.findIndex(stop => stop.kind === "window")
     return found >= 0 ? found : 0
 }
 

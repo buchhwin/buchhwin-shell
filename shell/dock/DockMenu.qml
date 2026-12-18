@@ -43,12 +43,10 @@ ShellPanel {
                 // The app went (its last window closed, it was unpinned).
                 onAppChanged: if (root.wanted && app === null) PanelService.close("dockMenu")
 
+                // The name alone: the rows below show its windows and whether it is pinned.
                 PanelHeader {
                     Layout.fillWidth: true
                     title: column.app ? column.app.name : ""
-                    subtitle: column.app && column.app.count > 0
-                        ? (column.app.count === 1 ? "1 window" : column.app.count + " windows")
-                        : column.app && column.app.pinned ? "Pinned" : ""
                     role: "title"
                 }
 
@@ -103,7 +101,7 @@ ShellPanel {
                                 onPointerOverChanged: if (pointerOver) rowsBox.pointed = row
                                 onActiveFocusChanged: if (activeFocus) rowsBox.pointed = row
                                 transform: Entrance { item: row; index: row.index; since: root.openedAt }
-                                interactive: modelData.kind !== "more" && !(modelData.kind === "pin" && modelData.enabled === false)
+                                interactive: !(modelData.kind === "pin" && modelData.enabled === false)
                                 onClicked: root.run(modelData, column.entry)
                             }
                         }
@@ -121,6 +119,15 @@ ShellPanel {
         case "action": DockService.runAction(key, row.id); break
         case "pin": case "unpin": DockService.togglePin(key); break
         case "close": DockService.closeWindows(key); break
+        case "more": {
+            // The windows past the menu's: the app's strip of all of them, which scrolls,
+            // under its icon once the menu is gone (a preview waits for no panel).
+            const name = String(openArgs.onScreen || "")
+            const rect = { x: openArgs.originX, y: openArgs.originY, width: openArgs.originWidth, height: openArgs.originHeight }
+            PanelService.close("dockMenu")
+            if (DockService.showPreview(name, key, rect)) DockService.releasePreview(name)
+            return
+        }
         }
         if (row.kind !== "window") PanelService.close("dockMenu")
     }

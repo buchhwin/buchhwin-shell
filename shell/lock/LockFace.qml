@@ -189,7 +189,8 @@ Item {
                     }
                     LockLabel {
                         Layout.alignment: Qt.AlignHCenter
-                        text: powerButton.confirming ? "Click again" : powerButton.modelData.label
+                        // Armed, the button's own glyph turns into the tick; the word stays.
+                        text: powerButton.modelData.label
                         color: Colors.lockMuted
                         role: "caption"
                     }

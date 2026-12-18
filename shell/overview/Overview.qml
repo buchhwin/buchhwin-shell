@@ -52,8 +52,9 @@ ShellPanel {
     }
     property int selected: 0
     property string selectedKey: ""
-    // Until a key moves the selection, it is on the first window: Enter
-    // right after Super+W, or after typing a search, focuses that one.
+    // Until a key moves the selection, it is on the window in front (the
+    // focused monitor's, SelectionLogic.openingIndex), and on a search's first
+    // match while one is typed: Enter then focuses that one.
     property bool navigated: false
     readonly property var selectedStop: stops.length ? stops[Selection.clamp(selected, stops.length)] : null
     readonly property var selectedWindow: selectedStop && selectedStop.kind === "window" ? selectedStop.window : null
@@ -128,12 +129,14 @@ ShellPanel {
         if (!wanted) return
         search.text = ""
         navigated = false
-        selected = Selection.openingIndex(stops)
+        selected = Selection.openingIndex(stops, groups)
         selectedKey = stops.length ? stops[selected].key : ""
         refresh()
     }
     onStopsChanged: {
-        selected = navigated ? Selection.indexOf(stops, selectedKey, selected) : Selection.openingIndex(stops)
+        // While a search is typed: its first match.
+        selected = navigated ? Selection.indexOf(stops, selectedKey, selected)
+            : Selection.openingIndex(stops, search.text.trim().length ? null : groups)
         selectedKey = stops.length ? stops[selected].key : ""
     }
 
@@ -262,8 +265,8 @@ ShellPanel {
             boundsBehavior: Flickable.StopAtBounds
             ScrollFeel { view: cardsFlick }
 
-            // One row per monitor, in the order the Displays page numbers them and with the
-            // screen the overview opened on first.
+            // One row per monitor, in the order the Displays page numbers them; the focused
+            // one is marked, not moved (OverviewLogic.groups).
             Column {
                 id: cards
                 x: Math.max(0, (cardsFlick.width - width) / 2)

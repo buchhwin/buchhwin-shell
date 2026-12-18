@@ -50,6 +50,22 @@ ShellRoot {
         T.eq(S.openingIndex(S.stops(O.groups(O.build([], monitors, workspaces), monitors), "")), 0,
              "and on the first card without windows")
         T.eq(S.openingIndex([]), 0, "nothing at all is 0")
+        // With the rows: what is in front, the window focused last on the focused monitor's
+        // active workspace.
+        T.eq(list[S.openingIndex(list, rows)].key, "w:0xa", "the focused monitor's workspace, in reading order on a tie")
+        const behind = clients.map(client => Object.assign({}, client, { focusHistoryID: client.address === "0xb" ? 0 : 1 }))
+        const behindRows = O.groups(O.build(behind, monitors, workspaces), monitors)
+        const behindList = S.stops(behindRows, "")
+        T.eq(behindList[S.openingIndex(behindList, behindRows)].key, "w:0xb", "the window focused last there")
+        const second = monitors.map(monitor => Object.assign({}, monitor, { focused: monitor.id === 1,
+            activeWorkspace: { id: monitor.id === 1 ? 12 : 1 } }))
+        const secondRows = O.groups(O.build(clients, second, workspaces), second)
+        const secondList = S.stops(secondRows, "")
+        T.eq(secondList[S.openingIndex(secondList, secondRows)].key, "w:0xc", "Super+W on the second monitor opens on its window")
+        const emptyFront = monitors.map(monitor => Object.assign({}, monitor, { focused: monitor.id === 1 }))
+        const emptyRows = O.groups(O.build(clients, emptyFront, workspaces), emptyFront)
+        const emptyList = S.stops(emptyRows, "")
+        T.eq(emptyList[S.openingIndex(emptyList, emptyRows)].key, "w:0xa", "an empty workspace in front: the first window")
 
         // The selection stays on its stop while the list changes around it.
         const fewer = S.stops(O.groups(O.build(clients.slice(1), monitors, workspaces), monitors), "")

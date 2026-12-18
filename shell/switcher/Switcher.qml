@@ -127,11 +127,11 @@ PanelWindow {
         // Clicks on the strip background do not cancel.
         MouseArea { anchors.fill: parent }
 
+        // The glyph alone, as the overview's empty search.
         EmptyState {
             anchors.centerIn: parent
             visible: !SwitcherService.loading && SwitcherService.windows.length === 0
             icon: Icons.window
-            title: "No open windows"
         }
 
         ListView {
