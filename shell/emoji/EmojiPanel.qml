@@ -82,7 +82,6 @@ ShellPanel {
         ShellTextField {
             id: search
             Layout.fillWidth: true
-            large: true
             icon: Icons.search
             placeholder: "Search emoji …"
             onTextChanged: { root.query = text; root.selected = 0 }

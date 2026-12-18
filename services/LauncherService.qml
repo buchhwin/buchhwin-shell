@@ -40,18 +40,6 @@ Singleton {
     // browsed. The field still shows its glyph and "Run …".
     readonly property var runMode: ({ id: "run", prefix: Run.PREFIX, label: "Run", icon: "󰆍" })
 
-
-    readonly property var categories: [
-        { name: "All", icon: Icons.apps, keys: [] },
-        { name: "Internet", icon: "󰖟", keys: ["Network", "WebBrowser", "Email", "InstantMessaging"] },
-        { name: "Office", icon: "󰈙", keys: ["Office", "Calendar", "ContactManagement"] },
-        { name: "Graphics", icon: "󰋩", keys: ["Graphics", "2DGraphics", "3DGraphics", "Photography"] },
-        { name: "Multimedia", icon: "󰝚", keys: ["AudioVideo", "Audio", "Video", "Player"] },
-        { name: "Development", icon: "󰅩", keys: ["Development", "IDE"] },
-        { name: "System", icon: Icons.settings, keys: ["System", "Settings", "Security", "Monitor"] },
-        { name: "Utilities", icon: "󰦪", keys: ["Utility", "TextEditor", "TerminalEmulator", "FileManager"] },
-        { name: "Games", icon: "󰊴", keys: ["Game"] }
-    ]
     // ---- the desktop entries ---------------------------------------------
     // DesktopEntries fills its list one entry at a time (one `valuesChanged` each) and again
     // for every app installed or removed. Bindings read a copy taken once a scan has settled,
@@ -78,18 +66,6 @@ Singleton {
     function visibleApps() {
         // `app.id` too: an entry removed by a scan is gone before the copy is retaken.
         return entries.filter(app => app && app.id && !app.noDisplay)
-    }
-
-    // Categories that contain at least one visible app, with their app count.
-    readonly property var availableCategories: {
-        const visible = visibleApps()
-        return categories.map(item => Object.assign({}, item, {
-            count: item.keys.length ? visible.filter(app => inCategory(app, item)).length : visible.length
-        })).filter(item => !item.keys.length || item.count > 0)
-    }
-
-    function inCategory(app, category) {
-        return !category || !category.keys.length || category.keys.some(key => (app.categories || []).indexOf(key) >= 0)
     }
 
     // App launch overrides keep session integration (KWallet, the terminal opacity).
@@ -276,12 +252,10 @@ Singleton {
         }
     }
 
-    function apps(query, category) {
+    function apps(query) {
         const q = query.trim().toLowerCase()
         const now = Date.now()
-        const filter = categories.find(item => item.name === category)
         return visibleApps()
-            .filter(app => inCategory(app, filter))
             .map(app => ({
                 app: app,
                 score: Math.max(score(app.name, q) * 1.2, score(app.genericName, q), score((app.keywords || []).join(" "), q) * 0.8)
@@ -374,7 +348,7 @@ Singleton {
         return modes.find(mode => mode.prefix.length && mode.prefix === first) || modes[0]
     }
 
-    function results(text, category) {
+    function results(text) {
         const mode = modeFor(text)
         const query = mode.prefix.length ? text.slice(1) : text
         if (mode.id === "run") {
@@ -415,13 +389,12 @@ Singleton {
         // A typed address: first when it is one beyond doubt ("example.org/page",
         // "https://…"), after the best app when it is a bare host (ResultsLogic.appsMode).
         const address = addressResult(query)
-        const appList = apps(query, category)
+        const appList = apps(query)
         const typed = query.trim().length >= 2
         const commandList = typed ? commandResults(query, 3) : []
         // The other sources only once something is typed: with an empty field the list is
         // every app. Each brings its few best rows.
-        const extras = typed && category === "All"
-            ? windowResults(query).concat(recentResults(query)) : []
+        const extras = typed ? windowResults(query).concat(recentResults(query)) : []
         return Results.appsMode(lead, address, Web.addressLeads(query), appList, commandList, extras)
     }
 

@@ -25,6 +25,9 @@ Rectangle {
     property string confirmText: "Sure?"
     // An armed button always shows its words, even an icon-only one: no doubt about the next click.
     property bool armed: false
+    // When it was armed: the answer counts from half a second on (as in the power menu),
+    // so a double click cannot arm and act at once.
+    property real armedAt: 0
     readonly property string shownText: armed ? confirmText : text
     readonly property string shownVariant: armed ? "danger" : variant
 
@@ -90,9 +93,11 @@ Rectangle {
         if (!root.enabledState) return
         if (root.confirm && !root.armed) {
             root.armed = true
+            root.armedAt = Date.now()
             disarm.restart()
             return
         }
+        if (root.confirm && Date.now() - root.armedAt < 500) return
         root.disarmNow()
         root.clicked()
     }

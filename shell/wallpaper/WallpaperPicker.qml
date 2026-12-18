@@ -139,8 +139,7 @@ ShellPanel {
         // for no reason.
         select(0)
     }
-    // Ctrl+Up and Ctrl+Down walk the chips, as they walk the launcher's
-    // categories.
+    // Ctrl+Up and Ctrl+Down walk the chips.
     function stepFilter(delta) {
         if (filters.length < 2) return
         const keys = filters.map(item => item.key)

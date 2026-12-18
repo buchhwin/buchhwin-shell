@@ -8,7 +8,7 @@ import "../../services/launcher/ResultsLogic.js" as Results
 // Super+D launcher with apps, commands (>), files (/), settings (@), a calculator and
 // conversions (=), and "$ command" to run one; typed without a prefix it also finds open
 // windows and recent files. Keyboard: arrows, PageUp/PageDown, Home/End, Tab switches mode,
-// Ctrl+Up/Down switches category, Enter runs, Ctrl+Enter alternate action (a command in a
+// Enter runs, Ctrl+Enter alternate action (a command in a
 // terminal, a file's folder, a conversion's number alone), Esc clears then closes.
 // A search line over one list (SimpleLauncher).
 ShellPanel {
@@ -24,7 +24,6 @@ ShellPanel {
     scrimColor: Colors.scrim
 
     property string query: ""
-    property string category: "All"
     // The search field lives in SimpleLauncher, so the panel cannot name it
     // by id. The list hands it over instead, which is what `keyForward` and
     // every `focusInput()` below reach it through.
@@ -32,7 +31,7 @@ ShellPanel {
     property int selectedIndex: 0
     readonly property var mode: LauncherService.modeFor(query)
     // Only evaluated while the launcher is visible.
-    readonly property var results: shown ? LauncherService.results(query, category) : []
+    readonly property var results: shown ? LauncherService.results(query) : []
     // The rows run on the results' keys (ResultsLogic.keyed): a result still
     // there after a keystroke keeps its row.
     readonly property var resultRows: Results.keyed(results)
@@ -44,7 +43,6 @@ ShellPanel {
             const typed = typeof PanelService.args.query === "string" ? PanelService.args.query : ""
             if (searchField) searchField.text = typed
             query = typed
-            category = "All"
             selectedIndex = 0
             // No emoji list here: it is read when ":" asks for it (the emoji mode's search
             // loads it), not on every open - parsed it is 2-3 MB of objects. The first ":"
@@ -68,9 +66,7 @@ ShellPanel {
     function handleKey(event) {
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
         event.accepted = true
-        if (event.key === Qt.Key_Down && ctrl) root.cycleCategory(1)
-        else if (event.key === Qt.Key_Up && ctrl) root.cycleCategory(-1)
-        else if (event.key === Qt.Key_Down) root.move(1)
+        if (event.key === Qt.Key_Down) root.move(1)
         else if (event.key === Qt.Key_Up) root.move(-1)
         else if (event.key === Qt.Key_PageDown) root.move(8)
         else if (event.key === Qt.Key_PageUp) root.move(-8)
@@ -85,13 +81,6 @@ ShellPanel {
     function move(delta) {
         if (!results.length) return
         selectedIndex = Math.max(0, Math.min(results.length - 1, selectedIndex + delta))
-    }
-
-    function cycleCategory(step) {
-        const list = LauncherService.availableCategories
-        const index = Math.max(0, list.findIndex(item => item.name === category))
-        category = list[(index + step + list.length) % list.length].name
-        selectedIndex = 0
     }
 
     function cycleMode(step) {

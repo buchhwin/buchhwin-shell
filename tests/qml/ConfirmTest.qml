@@ -52,8 +52,12 @@ ShellRoot {
         T.eq(root.fired, 0, "the first click destroys nothing")
         T.eq([destructive.armed, destructive.shownText, destructive.shownVariant],
              [true, "Forget", "danger"], "it says what the next click will do")
+        // The second half of a double click is no answer: it comes within half a second.
         destructive.activate()
-        T.eq(root.fired, 1, "the second click does it")
+        T.eq([root.fired, destructive.armed], [0, true], "a click at once does nothing and it stays armed")
+        destructive.armedAt -= 500
+        destructive.activate()
+        T.eq(root.fired, 1, "the second click half a second on does it")
         T.eq(destructive.armed, false, "and it goes back to itself")
 
         // An icon on its own grows into the words: there must be no doubt

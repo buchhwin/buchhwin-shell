@@ -10,6 +10,9 @@ ColumnLayout {
     id: root
     spacing: Metrics.settingsGroupGap
 
+    // The cursor themes are looked for once per showing of Settings, as the page comes into view.
+    PageActivity { onFirstOpened: AppearanceService.loadCursors() }
+
     // Every shell surface's colour and transparency; sliders preview live.
     SettingsSection {
         id: panelSection
@@ -114,6 +117,7 @@ ColumnLayout {
             description: Colors.surfaceDark ? ""
                 : "At most " + Math.round((1 - PanelStyleService.lightMinOpacity) * 100) + "% on a light panel"
             ShellSlider {
+                id: opacitySlider
                 slim: true
                 Layout.fillWidth: true
                 from: PanelStyleService.minOpacity; to: 1
@@ -123,7 +127,8 @@ ColumnLayout {
             }
             ShellText {
                 Layout.minimumWidth: Metrics.iconXl
-                text: Math.round((1 - PanelStyleService.defaultOpacity) * 100) + "%"  // digits: font - beside its own level
+                // The figures follow the thumb while it is held, as on the Input page.
+                text: Math.round((1 - (opacitySlider.pressed ? opacitySlider.liveValue : PanelStyleService.defaultOpacity)) * 100) + "%"  // digits: font - beside its own level
                 role: "small"
             }
         }
@@ -146,36 +151,39 @@ ColumnLayout {
                 label: "Blur"
                 wide: true
                 ShellSlider {
+                    id: blurSlider
                     slim: true
                     Layout.fillWidth: true
                     value: SettingsService.blurStrength
                     onReleased: value => SettingsService.set("appearance.blurStrength", Math.round(value * 100) / 100)
                 }
-                ShellText { text: Math.round(SettingsService.blurStrength * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
+                ShellText { text: Math.round((blurSlider.pressed ? blurSlider.liveValue : SettingsService.blurStrength) * 100) + "%"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
             }
             // Whole steps (IntegerSlider): rounded, the slider's own step went nowhere on short ranges.
             SettingRow {
                 label: "Window corners"
                 wide: true
                 IntegerSlider {
+                    id: windowRadiusSlider
                     Layout.fillWidth: true
                     from: 0; to: 32
                     value: SettingsService.windowRadius
                     onPicked: value => SettingsService.set("appearance.windowRadius", value)
                 }
-                ShellText { text: SettingsService.windowRadius + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+                ShellText { text: (windowRadiusSlider.pressed ? Math.round(windowRadiusSlider.liveValue) : SettingsService.windowRadius) + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
             }
             SettingRow {
                 label: "Shell corners"
                 description: "Panels, popups and cards"
                 wide: true
                 IntegerSlider {
+                    id: shellRadiusSlider
                     Layout.fillWidth: true
                     from: 0; to: 32
                     value: SettingsService.value("appearance.shellRadius")
                     onPicked: value => SettingsService.set("appearance.shellRadius", value)
                 }
-                ShellText { text: SettingsService.value("appearance.shellRadius") + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+                ShellText { text: (shellRadiusSlider.pressed ? Math.round(shellRadiusSlider.liveValue) : SettingsService.value("appearance.shellRadius")) + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
             }
             SettingRow {
                 label: "Round the screen corners"
@@ -197,7 +205,8 @@ ColumnLayout {
                         : SettingsService.setAll({ "appearance.borderEnabled": true, "appearance.borderSize": value })
                 }
                 ShellText {
-                    text: Math.round(borderSlider.value) === 0 ? "Off" : Math.round(borderSlider.value) + " px"  // digits: font - beside its own level
+                    readonly property int shown: Math.round(borderSlider.pressed ? borderSlider.liveValue : borderSlider.value)
+                    text: shown === 0 ? "Off" : shown + " px"  // digits: font - beside its own level
                     role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl
                 }
             }
@@ -205,23 +214,25 @@ ColumnLayout {
                 label: "Gap between windows"
                 wide: true
                 IntegerSlider {
+                    id: gapsInSlider
                     Layout.fillWidth: true
                     from: 0; to: 30
                     value: SettingsService.gapsIn
                     onPicked: value => SettingsService.set("appearance.gapsIn", value)
                 }
-                ShellText { text: SettingsService.gapsIn + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+                ShellText { text: (gapsInSlider.pressed ? Math.round(gapsInSlider.liveValue) : SettingsService.gapsIn) + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
             }
             SettingRow {
                 label: "Gap to screen edge"
                 wide: true
                 IntegerSlider {
+                    id: gapsOutSlider
                     Layout.fillWidth: true
                     from: 0; to: 60
                     value: SettingsService.gapsOut
                     onPicked: value => SettingsService.set("appearance.gapsOut", value)
                 }
-                ShellText { text: SettingsService.gapsOut + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl }
+                ShellText { text: (gapsOutSlider.pressed ? Math.round(gapsOutSlider.liveValue) : SettingsService.gapsOut) + " px"; role: "small"; muted: true; Layout.minimumWidth: Metrics.iconXl } // digits: font - beside its own level
             }
         }
     }
@@ -249,7 +260,7 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true
-            visible: !AppearanceService.macCursorInstalled
+            visible: AppearanceService.cursorsScanned && !AppearanceService.macCursorInstalled
             spacing: Metrics.spaceSm
             ShellText {
                 Layout.fillWidth: true
@@ -264,7 +275,7 @@ ColumnLayout {
                     PanelService.close("settings")
                 }
             }
-            ShellButton { icon: Icons.refresh; compact: true; variant: "ghost"; toolTip: "Refresh"; onClicked: AppearanceService.refreshCursorThemes() }
+            ShellButton { icon: Icons.refresh; compact: true; variant: "ghost"; toolTip: "Refresh"; onClicked: AppearanceService.loadCursors() }
         }
     }
 }

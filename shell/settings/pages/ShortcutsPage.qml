@@ -20,7 +20,7 @@ ColumnLayout {
         return table
     }
 
-    PageActivity { onOpened: ShortcutService.refresh() }
+    PageActivity { onFirstOpened: ShortcutService.refresh() }
 
     // What a remote desktop needs from this one's keys (PassthroughLogic.js).
     SettingsSection {

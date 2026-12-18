@@ -39,7 +39,8 @@ ShellPanel {
         PanelHeader {
             Layout.fillWidth: true
             title: "Keyboard shortcuts"
-            subtitle: root.count + " combinations · edit them in Settings > Shortcuts"
+            // The count alone: the Settings button beside it is where they are edited.
+            subtitle: String(root.count)
 
             ShellButton {
                 focusOnTab: false

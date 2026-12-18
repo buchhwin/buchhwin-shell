@@ -19,6 +19,12 @@ Item {
     signal opened()
     signal closed()
     property bool open: false
+    // The first `opened` of each showing of the window, for a scan rather than a tracker:
+    // a block scrolled back into view or a workspace come back asks nothing again.
+    signal firstOpened()
+    property bool openedOnce: false
+    readonly property bool windowShown: QsWindow.window !== null && QsWindow.window.visible
+    onWindowShownChanged: if (!windowShown) openedOnce = false
 
     onActiveChanged: sync()
     Component.onCompleted: sync()
@@ -27,7 +33,9 @@ Item {
     function sync() {
         if (active === open) return
         open = active
-        if (open) opened()
-        else closed()
+        if (open) {
+            opened()
+            if (!openedOnce) { openedOnce = true; firstOpened() }
+        } else closed()
     }
 }

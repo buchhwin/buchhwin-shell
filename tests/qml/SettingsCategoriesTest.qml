@@ -41,13 +41,14 @@ ShellRoot {
         while (item && (item.contentY === undefined || item.contentItem === undefined)) item = item.parent
         return item
     }
-    // The block (or section) stands at the top of the view, or the view is
-    // at its end with it in sight - a page too short to reach the top.
+    // The block (or section) stands at the top of the view, or, too near the
+    // end to get there, in sight under a heading above it (SettingsPanel.headingAbove).
     function atTop(item) {
         const view = flick()
         const top = item.mapToItem(view.contentItem, 0, 0).y
         const end = Math.max(0, view.contentHeight - view.height)
-        return Math.abs(view.contentY - Math.min(end, top)) <= Metrics.spaceLg + 1
+        if (Math.abs(view.contentY - Math.min(end, top)) <= Metrics.spaceLg + 1) return true
+        return top > end && view.contentY <= end && top < view.contentY + view.height
     }
     function findSection(item, title) {
         if (!item) return null
@@ -142,6 +143,14 @@ ShellRoot {
             T.eq(panel.category, "connections", "the first becomes the category")
             T.ok(block("bluetooth").page !== null && atTop(findSection(block("bluetooth").page, "Nearby devices")),
                  "scrolled to the matching section of its first matching page, built for it")
+            // Too near the end to reach the top, it does not stop with a heading cut under the
+            // page title: the view starts at the heading above it.
+            T.eq(flick().contentY, findSection(block("bluetooth").page, "Bluetooth").mapToItem(flick().contentItem, 0, 0).y - Metrics.spaceLg,
+                 "a late section stops at the heading above it, not part-way into one")
+            // A heading that only repeats the one above it is left out (Bluetooth / Bluetooth).
+            T.eq([block("bluetooth").titled, findSection(block("bluetooth").page, "Bluetooth").shownTitle,
+                  findSection(block("bluetooth").page, "Nearby devices").shownTitle], [true, "", "Nearby devices"],
+                 "a section named as its page shows no name of its own")
             panel.search = ""
             panel.stepCategory(1, false)
             T.eq(panel.category, "displays", "Down walks to the next category")

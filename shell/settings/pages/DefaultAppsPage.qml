@@ -19,8 +19,8 @@ ColumnLayout {
         terminal: ShortcutService.keyHint("SUPER + RETURN", true)
     })
 
-    // Read once the section is built: it asks xdg-mime for every category.
-    PageActivity { wanted: appsSection.built; onOpened: DefaultAppsService.refresh() }
+    // Read once the section is built, once per showing of Settings: it asks xdg-mime for every category.
+    PageActivity { wanted: appsSection.built; onFirstOpened: DefaultAppsService.refresh() }
 
     // Rows keyed by id, so a new list keeps the focus and an open select.
     readonly property var categoryIds: DefaultAppsService.categories.map(category => category.id)

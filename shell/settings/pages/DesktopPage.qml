@@ -61,7 +61,7 @@ ColumnLayout {
         SettingToggle {
             path: "desktop.clockIndicators"
             label: "Hints next to the clock"
-            description: "Sharing, events, microphone, charging, low battery"
+            description: "Events, sharing, microphone, notifications, Stay awake, battery"
         }
     }
 
@@ -70,8 +70,8 @@ ColumnLayout {
         title: "Messages on screen"
         SettingToggle {
             path: "desktop.osd"
-            label: "Volume and brightness indicator"
-            description: "At the bottom edge"
+            // Osd.showMessage reads it too: the dock, zoom and microphone keys' answers.
+            label: "Volume, brightness and messages"
         }
     }
 

@@ -31,6 +31,9 @@ Item {
     readonly property string backdrop: lockState.dir.length && screenName.length
         ? "file://" + lockState.dir + "/" + screenName.replace(/[^A-Za-z0-9._-]/g, "_") + ".png" : ""
     property string confirmAction: ""
+    // When it was armed: the second click counts from half a second on, as in the
+    // power menu, so a double click cannot restart or shut down at once.
+    property real armedAt: 0
 
     // Which screen draws the password (LockLogic.showsInput). One surface has
     // the keyboard at a time and Qt marks its window active (the session lock
@@ -169,8 +172,14 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (powerButton.confirming) { root.confirmAction = ""; root.lockState.power(powerButton.modelData.id) }
-                                else { root.confirmAction = powerButton.modelData.id; confirmReset.restart() }
+                                if (!powerButton.confirming) {
+                                    root.confirmAction = powerButton.modelData.id
+                                    root.armedAt = Date.now()
+                                    confirmReset.restart()
+                                } else if (Date.now() - root.armedAt >= 500) {
+                                    root.confirmAction = ""
+                                    root.lockState.power(powerButton.modelData.id)
+                                }
                             }
                         }
                     }

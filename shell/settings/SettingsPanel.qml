@@ -241,8 +241,28 @@ FloatingWindow {
     function scrollTo(item, air) {
         const top = item.mapToItem(contentFlick.contentItem, 0, 0).y - air
         const maxY = Math.max(0, contentFlick.contentHeight - contentFlick.height)
-        contentFlick.contentY = Math.max(0, Math.min(maxY, top))
+        const above = top > maxY + 1 ? headingAbove(top, maxY) : -1
+        contentFlick.contentY = above >= 0 ? above : Math.max(0, Math.min(maxY, top))
         return top <= maxY + 1
+    }
+    // An item too near the end to reach the top stops at the nearest heading above it that
+    // can, so no heading is cut under the page title; -1 when that would push the item out of view.
+    function headingAbove(top, maxY) {
+        let best = -1
+        const consider = y => { if (y <= maxY && y > best && y > top - contentFlick.height + Metrics.rowHeight) best = y }
+        const walk = item => {
+            if (!item || item.visible === false) return
+            if (isSection(item) && item.title.length) {
+                consider(item.mapToItem(contentFlick.contentItem, 0, 0).y - Metrics.spaceLg)
+                return
+            }
+            for (const child of item.children) walk(child)
+        }
+        for (const block of blocks()) {
+            if (block.titled) consider(block.mapToItem(contentFlick.contentItem, 0, 0).y)
+            walk(block.page)
+        }
+        return best
     }
     function revealAsked() {
         if (contentFlick.height <= 0) return false
@@ -616,6 +636,11 @@ FloatingWindow {
                                 readonly property bool settingsPageBlock: true
                                 readonly property string pageId: modelData
                                 readonly property var info: Nav.pageById(pageId) || ({ title: "" })
+                                // The page's name over it, where the category holds more than one and
+                                // the category's own title above does not already say it (Desktop / Desktop).
+                                readonly property bool titled: root.current.pages.length > 1 && info.title !== root.current.title
+                                // What stands over the block's sections: one of them named the same leaves its name out (SettingsSection).
+                                readonly property var titlesAbove: [info.title, root.current.title]
                                 readonly property Item page: pageLoader.item
                                 // The page's lazy sections not built yet (buildNear).
                                 property var lazyLeft: []
@@ -670,11 +695,10 @@ FloatingWindow {
                                     if (above && grown !== 0) contentFlick.contentY = Math.max(0, contentFlick.contentY + grown)
                                 }
 
-                                // The page's name, where the category holds more than one.
                                 ShellText {
                                     Layout.fillWidth: true
                                     Layout.leftMargin: Metrics.settingsCardPadX
-                                    visible: root.current.pages.length > 1
+                                    visible: block.titled
                                     text: block.info.title
                                     role: "title"
                                     font.weight: Typography.semibold

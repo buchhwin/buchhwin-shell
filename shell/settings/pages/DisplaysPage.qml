@@ -287,12 +287,12 @@ ColumnLayout {
                 ShellText {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    // A draft the displays changed under goes with a word.
+                    // A draft the displays changed under goes with a word; with nothing pending the
+                    // glyph and the greyed buttons say it, and the line stays empty.
                     text: DisplayService.confirming ? "Keep these display settings? Reverting in " + DisplayService.countdown + " s"
                         : DisplayService.dirty ? "Unsaved changes"
                         : DisplayService.draftDropped === true ? "The displays changed, so the unsaved changes were discarded"
-                        : "No changes"
-                    muted: !DisplayService.confirming && !DisplayService.dirty && DisplayService.draftDropped !== true
+                        : ""
                 }
                 ShellButton {
                     text: DisplayService.confirming ? "Revert" : "Discard"

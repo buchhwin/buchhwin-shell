@@ -18,7 +18,10 @@ Singleton {
     // display's corners and a maximized window's are the same curve.
     readonly property bool screenCorners: SettingsService.value("appearance.screenCorners") === true
     readonly property int screenCornerRadius: screenCorners ? Math.max(0, SettingsService.windowRadius) : 0
+    // The installed cursor themes, read when Settings' cursor section asks (loadCursors), never
+    // at the start nor in the lock process: nothing else reads them.
     property var cursorThemes: []
+    property bool cursorsScanned: false
     // Nested test sessions also export BUCHHWIN_SHELL_PATH (for the Lua config) but must never
     // touch the host's systemd environment.
     readonly property bool realSession: (Quickshell.env("BUCHHWIN_SHELL_PATH") || "").length > 0
@@ -106,7 +109,7 @@ Singleton {
         if (realSession) Quickshell.execDetached([Paths.script("apply-cursor-env.sh"), theme, size, x11Size, HyprCompat.dialect])
     }
 
-    function refreshCursorThemes() { cursorScan.running = true }
+    function loadCursors() { if (!lockProcess && !cursorScan.running) cursorScan.running = true }
 
     Connections {
         target: SettingsService
@@ -181,7 +184,6 @@ Singleton {
     Process {
         id: cursorScan
         stderr: ErrorLog { label: "AppearanceService.cursorScan" }
-        running: true
         command: ["sh", "-c", "for d in \"$HOME/.local/share/icons\" \"$HOME/.icons\" /usr/share/icons; do [ -d \"$d\" ] && find \"$d\" -mindepth 2 -maxdepth 2 -type d -name cursors; done"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -191,6 +193,7 @@ Singleton {
                     .filter(name => !seen[name] && (seen[name] = true))
                     .sort((a, b) => root.label(a).localeCompare(root.label(b)))
                     .map(name => ({ name: name, label: root.label(name) }))
+                root.cursorsScanned = true
             }
         }
     }

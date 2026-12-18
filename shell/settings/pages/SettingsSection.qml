@@ -21,6 +21,9 @@ ColumnLayout {
         return null
     }
     property bool built: lazyBody === null || block === null
+    // A title the page or its category already shows just above is left out (Lock screen / Lock screen);
+    // `title` stays what a search or `settings open PAGE SECTION` finds it by.
+    readonly property string shownTitle: block !== null && (block.titlesAbove || []).indexOf(title) >= 0 ? "" : title
     // So the page below does not jump much when the body is built.
     property int estimatedRows: 3
     default property alias content: body.data
@@ -31,11 +34,11 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.leftMargin: Metrics.settingsCardPadX
         Layout.rightMargin: Metrics.settingsCardPadX
-        visible: section.title.length > 0 || section.description.length > 0 || actionRow.children.length > 0
+        visible: section.shownTitle.length > 0 || section.description.length > 0 || actionRow.children.length > 0
         spacing: Metrics.spaceSm
         ShellText {
             visible: text.length > 0
-            text: section.title
+            text: section.shownTitle
             role: "small"
             font.weight: Typography.semibold
             color: Colors.mutedText
