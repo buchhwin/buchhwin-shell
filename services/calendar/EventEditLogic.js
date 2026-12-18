@@ -254,6 +254,15 @@ function changeRequest(original, draft, identity, locked, originalRule, rule, sc
         given.endDay = check.endDate || given.day
         given.start = draft.allDay ? "" : Draft.normalizeTime(draft.start)
         given.end = draft.allDay ? "" : Draft.normalizeTime(draft.end)
+        // "All" from a moved occurrence with only its day changed: its times are its own, not
+        // the series', which keeps its times and length (the helper reads them).
+        if (series && identity.isException && !draft.allDay && !original.allDay
+                && given.start === Draft.normalizeTime(original.start)
+                && given.end === Draft.normalizeTime(original.end)) {
+            delete given.start
+            delete given.end
+            delete given.endDay
+        }
     }
     // A single occurrence keeps the series' rule; only the series itself can
     // change how often it repeats.
@@ -282,8 +291,8 @@ function deleteRequest(identity, scope) {
                                                 recurrenceId: identity.recurrenceId,
                                                 exception: identity.exceptionItem || 0 } }
     }
-    // The whole series is the master incidence; deleting it takes its changed
-    // occurrences with it.
+    // The whole series is the master incidence; the helper deletes its changed
+    // occurrences (items of their own) after it.
     return { command: "delete", request: { item: identity.masterItem || identity.item } }
 }
 

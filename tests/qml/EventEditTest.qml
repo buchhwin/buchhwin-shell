@@ -176,6 +176,15 @@ ShellRoot {
              "the series' rule changes from it")
         T.eq(E.changeRequest(original, edit({ title: "x" }), moved, false, weekly, everyDay, "single").request.changes.repeat,
              undefined, "and never in the moved copy")
+        // Its own times are not the series': moved a day with "All", the series keeps its times.
+        const dayOn = E.changeRequest(original, edit({ date: "2026-03-11" }), moved, false, weekly, weekly, "series")
+        T.eq([dayOn.request.changes.day, dayOn.request.changes.start, dayOn.request.changes.end,
+              dayOn.request.changes.endDay, dayOn.request.anchor],
+             ["2026-03-11", undefined, undefined, undefined, "2026-03-10"], "a day sent alone from a moved occurrence")
+        T.eq(E.changeRequest(original, edit({ start: "16:00", end: "17:00" }), moved, false, weekly, weekly, "series")
+              .request.changes.start, "16:00", "new times from it are the series' new times")
+        T.eq(E.changeRequest(original, edit({ date: "2026-03-11" }), occurrence, false, weekly, weekly, "series")
+              .request.changes.start, "14:00", "an occurrence that was not moved has the series' times and sends them")
 
         T.eq(E.deleteRequest(found, "single"), { command: "delete", request: { item: 11 } }, "delete a single event")
         T.eq(E.deleteRequest(occurrence, "series"), { command: "delete", request: { item: 20 } }, "delete the whole series")

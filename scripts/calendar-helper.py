@@ -58,6 +58,7 @@ EVENT_MIME = "application/x-vnd.akonadi.calendar.event"
 # The editor's days are YYYY-MM-DD; anything else would go into DTSTART as
 # is. The `changes` of a modify carry the same fields.
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+TIME = re.compile(r"^\d{2}:\d{2}$")
 # Akonadi answers in milliseconds; nothing here should ever take this long.
 TIMEOUT_MS = 30000
 
@@ -396,12 +397,17 @@ def matches(row, request):
     if bool(event["all_day"]) != bool(request.get("allDay")):
         return False
     day = request.get("day", "")
+    shown = str(request.get("start") or "")[:5]
     # Local, not raw: a value stored in UTC or another zone names another day and time
     # than shown.
     start_day, start_time = ical.local_parts(event["start"], event["tzid"])
     if event["recurrence_id"]:
+        # A changed occurrence is shown where it was moved to; at its time too, or the
+        # series' own occurrence at another time that day would be taken for it.
         recurrence_zone = event.get("recurrence_tzid", event["tzid"])
-        return ical.local_parts(event["recurrence_id"], recurrence_zone)[0] == day or start_day == day
+        at = [ical.local_parts(event["recurrence_id"], recurrence_zone), (start_day, start_time)]
+        return any(found_day == day and (event["all_day"] or found_time[:5] == shown)
+                   for found_day, found_time in at)
     if not event["rrule"]:
         return start_day == day
     # A series: the dashboard already knows the occurrence falls on that day, so only
@@ -410,7 +416,13 @@ def matches(row, request):
         return False
     if event["all_day"]:
         return True
-    return start_time[:5] == str(request.get("start", ""))[:5]
+    if not TIME.match(shown):
+        return False
+    # In the series' own zone: a series in UTC or another zone keeps its time there all
+    # year, so across a change to or from summer time it is shown an hour off the time
+    # its first day is shown at.
+    occurrence = ical.stored_like(day, shown, event["start"], event["tzid"])
+    return ical.parse_value(occurrence)[1][:5] == ical.parse_value(event["start"])[1][:5]
 
 
 def describe(row, request, rows):
@@ -610,14 +622,54 @@ def on_series(request, text):
     if not anchor or "day" not in given or not stored:
         return request
     parse = lambda value: datetime.datetime.strptime(value, "%Y-%m-%d")
-    first = ical.local_parts(stored[0]["start"], stored[0]["tzid"])[0]
+    series = stored[0]
+    first, first_time = ical.local_parts(series["start"], series["tzid"])
     if not first:
         return request
     day = parse(given["day"])
     start = parse(first) + (day - parse(anchor))
-    end = start + (parse(given.get("endDay") or given["day"]) - day)
-    moved = dict(given, day=start.strftime("%Y-%m-%d"), endDay=end.strftime("%Y-%m-%d"))
+    moved = dict(given, day=start.strftime("%Y-%m-%d"))
+    if not given.get("allDay", request.get("allDay")) and "start" not in given:
+        # Sent without its times (moved from a changed occurrence, whose own times are not
+        # the series'): the series keeps its times and its length.
+        last, last_time = ical.local_parts(series["end"], series["tzid"])
+        if not first_time or not last_time:
+            raise Failed("The times of this series cannot be changed here. Use Merkuro.")
+        end = start + (parse(last) - parse(first))
+        moved.update(start=first_time[:5], end=last_time[:5])
+    else:
+        end = start + (parse(given.get("endDay") or given["day"]) - day)
+    moved["endDay"] = end.strftime("%Y-%m-%d")
+    # A rule on one weekday, the series' first, follows the day it moved to; a rule the
+    # editor sent is already the new one.
+    shift = (start - parse(first)).days
+    rule = ical.rule_parts(series["rrule"])
+    days = [part for part in rule.get("BYDAY", "").split(",") if part]
+    if shift % 7 and not {"repeat", "rrule", "weekday", "count", "until"} & set(given) and len(days) == 1 \
+            and days[0] == ical.WEEKDAYS[parse(first).weekday()]:
+        rule["BYDAY"] = ical.WEEKDAYS[(parse(first).weekday() + shift) % 7]
+        moved["rrule"] = ";".join(key + "=" + value for key, value in rule.items())
     return dict(request, changes=moved, day=moved["day"])
+
+
+def series_of(item):
+    """The series an item holds, or None for a single event or a changed occurrence."""
+    stored = ical.events(item["text"])
+    if not stored or not stored[0]["rrule"] or stored[0]["recurrence_id"]:
+        return None
+    return stored[0]
+
+
+def exceptions_of(item, series):
+    """The changed occurrences of a series: items of their own, same UID, same calendar."""
+    found = []
+    for other in (yield from fetch_items(item["collection"])):
+        if int(other["id"]) == int(item["id"]):
+            continue
+        for event in ical.events(other["text"]):
+            if event["uid"] == series["uid"] and event["recurrence_id"]:
+                found.append((other, event))
+    return found
 
 
 def command_modify(request, args):
@@ -625,10 +677,29 @@ def command_modify(request, args):
     if item is None:
         return result(ok=False, error="The event is not there any more.")
     request = on_series(request, item["text"])
-    text = ical.patch(item["text"], change_fields(request), now_stamp())
+    changes = change_fields(request)
+    series = series_of(item)
+    # A series moved in time takes the occurrences it names along: a deleted day
+    # (EXDATE) or a changed one (an exception's RECURRENCE-ID) at the old time names
+    # nothing any more, and the day would come back or show twice.
+    moved = series is not None and "start" in changes
+    if moved and series["exdates"]:
+        changes["exdates"] = [ical.moved_occurrence(value, tzid, series, changes["start"], changes["all_day"])
+                              for value, tzid in zip(series["exdates"], series["exdate_tzids"])]
+    text = ical.patch(item["text"], changes, now_stamp())
     if args.dry_run:
         return result(ok=True, dryRun=True, ical=text)
+    renamed = []
+    if moved:
+        for other, event in (yield from exceptions_of(item, series)):
+            value = ical.moved_occurrence(event["recurrence_id"], event.get("recurrence_tzid", ""), series,
+                                          changes["start"], changes["all_day"])
+            if value != event["recurrence_id"]:
+                renamed.append((other, ical.with_recurrence_id(other["text"], value, changes["all_day"],
+                                                               changes["tzid"], now_stamp())))
     yield from modify(item, text)
+    for other, other_text in renamed:
+        yield from modify(other, other_text)
     return result(ok=True)
 
 
@@ -677,12 +748,26 @@ def command_exclude(request, args):
 
 
 def command_delete(request, args):
+    """An event, or a whole series with its changed occurrences.
+
+    A changed occurrence is an item of its own, and Akonadi does not delete it
+    with its series: left behind, it would still be shown. The series goes
+    first, so a failure leaves everything as it was.
+    """
     item = yield from fetch_item(request.get("item"))
     if item is None:
         return result(ok=False, error="The event is not there any more.")
     if args.dry_run:
         return result(ok=True, dryRun=True)
+    series = series_of(item)
+    exceptions = (yield from exceptions_of(item, series)) if series is not None else []
     yield from remove(item)
+    for other, _event in exceptions:
+        try:
+            yield from remove(other)
+        except Failed:
+            # Gone with its series already: a calendar that deletes them itself.
+            pass
     return result(ok=True)
 
 

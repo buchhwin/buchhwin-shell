@@ -111,7 +111,7 @@ def fields(lines):
     """The properties the shell cares about, from one VEVENT's lines."""
     event = {
         "uid": "", "summary": "", "description": "", "location": "",
-        "rrule": "", "recurrence_id": "", "exdates": [],
+        "rrule": "", "recurrence_id": "", "exdates": [], "exdate_tzids": [],
         "start": "", "end": "", "all_day": False, "tzid": "",
     }
     for line in lines:
@@ -130,7 +130,10 @@ def fields(lines):
             event["recurrence_id"] = value.strip()
             event["recurrence_tzid"] = params.get("TZID", "")
         elif name == "EXDATE":
-            event["exdates"].extend(part for part in value.split(",") if part)
+            parts = [part.strip() for part in value.split(",") if part.strip()]
+            event["exdates"].extend(parts)
+            # Each line may name its own zone; the series' is not always theirs.
+            event["exdate_tzids"].extend(params.get("TZID", "") for _ in parts)
         elif name == "DTSTART":
             event["start"] = value.strip()
             event["all_day"] = params.get("VALUE", "") == "DATE" or bool(DATE.match(value.strip()))
@@ -236,6 +239,58 @@ def stored_like(day, time_of_day, like, tzid=""):
     return moment.strftime("%Y%m%dT%H%M%S") + ("Z" if utc else "")
 
 
+def naive(value):
+    """An iCalendar value as a plain datetime (a date at midnight), or None."""
+    day, time_of_day, _utc = parse_value(value)
+    if not day:
+        return None
+    return datetime.datetime.strptime(day + " " + (time_of_day or "00:00:00"), "%Y-%m-%d %H:%M:%S")
+
+
+def written_like(moment, like):
+    """A plain datetime in the form of the value `like`: a date, or a date-time with its Z."""
+    day, time_of_day, utc = parse_value(like)
+    if day and not time_of_day:
+        return moment.strftime("%Y%m%d")
+    return moment.strftime("%Y%m%dT%H%M%S") + ("Z" if utc else "")
+
+
+def shifted(value, delta):
+    """A value moved by a timedelta, written as it was."""
+    moment = naive(value)
+    return written_like(moment + delta, value) if moment is not None else value
+
+
+def same_form(value, tzid, like, like_tzid):
+    """Whether two values are written alike: both dates, both UTC, or wall times in one zone."""
+    one, two = parse_value(value), parse_value(like)
+    if bool(one[1]) != bool(two[1]):
+        return False
+    if not one[1]:
+        return True
+    return one[2] == two[2] and (one[2] or tzid == like_tzid)
+
+
+def moved_occurrence(value, tzid, series, start, all_day):
+    """An occurrence of `series` (its EXDATE or RECURRENCE-ID) once the series starts at `start`.
+
+    Occurrences are counted in days from the series' first one, which is exact
+    when the value is written as the series' start is (as the shell writes
+    them), and read in the local zone otherwise. The value comes back on the
+    same day after the new first one, at the new start's time and in its form.
+    """
+    if same_form(value, tzid, series["start"], series["tzid"]):
+        before, first = parse_value(value)[0], parse_value(series["start"])[0]
+    else:
+        before, first = local_parts(value, tzid)[0], local_parts(series["start"], series["tzid"])[0]
+    begin = naive(start)
+    if not before or not first or begin is None:
+        return value
+    days = (datetime.date.fromisoformat(before) - datetime.date.fromisoformat(first)).days
+    moment = begin + datetime.timedelta(days=days)
+    return moment.strftime("%Y%m%d") if all_day else written_like(moment, start)
+
+
 def local_until(value):
     """An UNTIL in UTC as the local day it falls on (YYYYMMDD), the editor's 'last day'."""
     day, time_of_day, utc = parse_value(value)
@@ -318,7 +373,7 @@ def time_lines(fields_in):
 
 def recurrence_line(fields_in):
     value = fields_in["recurrence_id"]
-    if fields_in.get("all_day"):
+    if fields_in.get("recurrence_all_day", fields_in.get("all_day")):
         return f"RECURRENCE-ID;VALUE=DATE:{value}"
     tzid = fields_in.get("recurrence_tzid", fields_in.get("tzid", ""))
     return property_line("RECURRENCE-ID", {"TZID": tzid} if tzid else {}, value)
@@ -417,12 +472,23 @@ def vevent_range(lines):
 
 
 def add_exdate(text, value, stamp_value):
-    """Exclude one occurrence from a series."""
-    current = events(text)
-    exdates = list(current[0]["exdates"]) if current else []
-    if value not in exdates:
-        exdates.append(value)
-    return patch(text, {"exdates": exdates}, stamp_value)
+    """Exclude one occurrence from a series.
+
+    The EXDATE lines already there stay as they are written: each may carry a
+    form of its own (VALUE=DATE, another zone), which writing them again in
+    the series' form would lose. The new one is a line of its own.
+    """
+    lines = unfold(text)
+    start, end = vevent_range(lines)
+    if start < 0:
+        return text
+    current = fields(lines[start:end])
+    body = [line for line in lines[start:end] if split_property(line)[0] != "LAST-MODIFIED"]
+    body.append(f"LAST-MODIFIED:{stamp_value}")
+    if value not in current["exdates"]:
+        body.append(exdate_line(value, current))
+    out = lines[:start] + body + lines[end:]
+    return "\r\n".join(fold(line) for line in out) + "\r\n"
 
 
 def occurrence(master_text, recurrence_id, changes, stamp_value):
@@ -439,7 +505,17 @@ def occurrence(master_text, recurrence_id, changes, stamp_value):
     body = [line for line in lines[start:end]
             if split_property(line)[0] not in ("RRULE", "EXDATE", "RDATE", "RECURRENCE-ID")]
     merged = dict(fields(lines[start:end]))
+    if not TIMING & set(changes):
+        # Unmoved, the occurrence is where the series puts it: its RECURRENCE-ID, written as
+        # the series writes its start, and as long as the series' first one. The series' own
+        # DTSTART would draw it on the series' first day.
+        moment, first = naive(recurrence_id), naive(merged["start"])
+        if moment is not None and first is not None:
+            body = [at_delta(line, moment - first) for line in body]
     merged["recurrence_id"] = recurrence_id
+    # Named as the series names its occurrences, whatever this one becomes.
+    merged["recurrence_tzid"] = merged["tzid"]
+    merged["recurrence_all_day"] = merged["all_day"]
     merged["rrule"] = ""
     for key, value in changes.items():
         merged[key] = value
@@ -451,6 +527,24 @@ def occurrence(master_text, recurrence_id, changes, stamp_value):
     body.append(recurrence_line(merged))
     out = lines[:start] + body + lines[end:]
     return "\r\n".join(fold(line) for line in out) + "\r\n"
+
+
+# The fields that move an event in time.
+TIMING = {"start", "end", "all_day", "tzid"}
+
+
+def at_delta(line, delta):
+    """A DTSTART or DTEND line moved by `delta`, its parameters as they were."""
+    if split_property(line)[0] not in ("DTSTART", "DTEND"):
+        return line
+    head, _, value = partition_unquoted(line, ":")
+    return head + ":" + shifted(value.strip(), delta)
+
+
+def with_recurrence_id(text, value, all_day, tzid, stamp_value):
+    """An exception named for another occurrence of its series (the series moved)."""
+    return patch(text, {"recurrence_id": value, "recurrence_tzid": "" if all_day else tzid,
+                        "recurrence_all_day": all_day}, stamp_value)
 
 
 # ---- recurrence rules ----------------------------------------------------
